@@ -1,7 +1,7 @@
 # FRD-04: The gate before code edits
 
 Status: Approved (2026-11-26)
-Approval: content uL6Edt_koZHn; rests on ../PRD.md CCI95Z47mmmD
+Approval: content uL6Edt_koZHn; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
