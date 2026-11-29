@@ -1,7 +1,7 @@
 # FRD-10: Specs checked against the code
 
 Status: Approved (2026-11-22)
-Approval: content _9JVArVmxyzY; rests on ../PRD.md OZpNPTgEi9vt
+Approval: content _9JVArVmxyzY; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 

@@ -6,6 +6,7 @@ import { runDocChecks, checksFor } from "../scripts/hook-doc-check.ts";
 import { lintFile, CAPS } from "../scripts/lint-docs.ts";
 import { traceFails } from "../scripts/trace.ts";
 import { docStatus, checkPrd, checkFrds, checkUx, checkTp, checkAdr, checkSpec, checkSummary, chainStatus, excerpt } from "../scripts/check.ts";
+import { gate } from "../scripts/format.ts";
 
 const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
 
@@ -238,6 +239,12 @@ test("spec: document ids in Tests first are not row ids", () => {
 test("spec: at most 3 Files rows and exactly one command in Done when", () => {
   expect(sp(SPEC.replace("| a.ts | new |", "| a.ts | new |\n| b.ts | new |\n| c.ts | new |"))).toEqual([]);
   expect(sp(SPEC.replace("| a.ts | new |", "| a.ts | new |\n| b.ts | new |\n| c.ts | new |\n| d.ts | new |")).some((f) => f.includes("Files lists 4 rows"))).toBe(true);
+  const three = SPEC.replace("| a.ts | new |", "| a.ts | new |\n| b.ts | new |\n| c.ts | new |");
+  expect(sp(three.replace("| c.ts | new |", "| c.ts | new |\n| test/c.test.ts | new |\n| x.spec.ts | new |"))).toEqual([]); // test files do not count
+  expect(sp(three.replace("| c.ts | new |", "| c.ts | new |\n| d.ts | new |\n| test/c.test.ts | new |")).some((f) => f.includes("Files lists 4 rows"))).toBe(true);
+  const bullets = (rows: string[]) => SPEC.replace("| File | Change |\n|---|---|\n| a.ts | new |", rows.map((r) => "- `" + r + "` new").join("\n"));
+  expect(sp(bullets(["a.ts", "b.ts", "c.ts", "test/c.test.ts"]))).toEqual([]); // the same rules for bullet rows
+  expect(sp(bullets(["a.ts", "b.ts", "c.ts", "d.ts", "test/c.test.ts"])).some((f) => f.includes("Files lists 4 rows"))).toBe(true);
   expect(sp(SPEC.replace("`bun test`", "`bun test` and `bun run typecheck`"))).toContain("Done when must hold exactly one backticked command, found 2");
   expect(sp(SPEC.replace("`bun test`", "bun test"))).toContain("Done when must hold exactly one backticked command, found 0");
 });
@@ -389,6 +396,23 @@ test("status: a TP-NN rests on the cross-cutting TP, and a TP cites only Accepte
   expect(run(ok, "Accepted")).toEqual([]);
   expect(run("Status: Draft\n", "Accepted").some((f) => f.includes("TP-01-a.md: approved, but") && /[\\/]tp[\\/]TP\.md is still Draft/.test(f))).toBe(true);
   expect(run(ok, "Proposed").some((f) => f.includes("TP-01-a.md: approved, but ADR-001 is still Proposed"))).toBe(true);
+});
+
+// issue 7: status finds a cited ADR by the one file rule, and fails one it cannot find
+test("status: a cited ADR is found by any accepted name form, and a missing one fails", () => {
+  const ok = "Status: Approved (2026-11-18)\n";
+  const cite = (id: string, adrFile: string | undefined, status = "Proposed") => chainStatus(project(ok, ok, { "docs/tp/TP.md": ok, "docs/inbox/tp/TP-01-a.md": ok + "### TD-1: x\nADR: " + id + "\n", ...(adrFile ? { ["docs/adr/" + adrFile]: "## Status\n" + status + "\n" } : {}) })).fails;
+  expect(cite("ADR-0029", "ADR-0029-x.md", "Accepted")).toEqual([]);
+  expect(cite("ADR-0029", "ADR-0029-x.md").some((f) => f.includes("ADR-0029 is still Proposed"))).toBe(true); // four digits
+  expect(cite("ADR-0021", "0021-x.md").some((f) => f.includes("ADR-0021 is still Proposed"))).toBe(true); // legacy name
+  expect(cite("ADR-0029", undefined).some((f) => f.includes("TP-01-a.md: approved, but ADR-0029 has no ADR file"))).toBe(true);
+  expect(cite("ADR-0029", "ADR-00290-x.md").some((f) => f.includes("ADR-0029 has no ADR file"))).toBe(true); // a longer number is another ADR
+  // the missing-ADR rule is format 5: a warning at pin 4, a failure at pin 5
+  const missing = cite("ADR-0029", undefined);
+  const at4 = gate(missing, 4);
+  expect(at4.fails).toEqual([]);
+  expect(at4.warnings.some((w) => w.startsWith("WARN (format 5): ") && w.includes("ADR-0029 has no ADR file"))).toBe(true);
+  expect(gate(missing, 5).fails.some((f) => f.includes("ADR-0029 has no ADR file"))).toBe(true);
 });
 
 // covers: chain/FRD-02/EX-14
@@ -734,7 +758,15 @@ test("EX-3: a Reuses path that leaves the project fails even when the file exist
 test("EX-2: a Reuses entry with no bullet still says what to write", () => {
   const r = reuses("`scripts/paths.ts` `typed`: reads a path", 3);
   expect(r.code).toBe(1);
-  expect(r.out).toContain("name the code and the precedent spec it builds on, or Nothing to reuse: <reason>");
+  expect(r.out).toContain("Reuses section has no valid entry, write one of: - `path` `name`, Nothing to reuse: <reason>, Precedent: SPEC-....md");
+  expect(r.out).not.toContain("no Reuses section"); // the section is there, so it is not called absent
+});
+
+// issue 13
+test("a Reuses entry naming a directory fails without a throw", () => {
+  const r = reuses("- `scripts` `typed`: a folder", 3);
+  bad(r, "Reuses: scripts is a directory, name a file");
+  expect(r.out).not.toContain("EISDIR");
 });
 
 function uxTpRoot(pin: number, q: string) {
@@ -1483,9 +1515,16 @@ test("EX-32: status lists docs/adr/0031-x.md with the kind ADR and the status Ac
 
 // covers: chain/FRD-08/EX-34
 test("EX-34: an FRD numbered 100 and its spec are listed by status, checked by the hook and traced", () => {
-  const frd = "# FRD-100: x\n\nStatus: Approved (2026-11-21)\n\n| Example | Rule |\n|---|---|\n| EX-1 | a |\n";
-  const specText = "Status: Draft\nRests on: ../frd/FRD-100-x.md\n";
-  const root = kindProject({ ".scriptorium/config.json": '{"format":2}', "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n", "docs/chain/PRD.md": "Status: Approved (2026-11-17)\n", "docs/chain/frd/FRD-100-x.md": frd, "docs/chain/specs/SPEC-100-1-x.md": specText, "test/a.test.ts": "// nothing\n" });
+  const frd = "# FRD-100: x\n\nStatus: Approved (2026-11-21)\n\n| Example | Rule |\n|---|---|\n| EX-1 | a |\n| EX-2 | b |\n";
+  const specText = "Status: Approved (2026-11-21)\nRests on: ../frd/FRD-100-x.md\n\n## Rows\n\n| EX-1 | a |\n| EX-2 | b |\n\n## Files\n"; // D-37: started once EX-2 is tagged
+  const root = kindProject({
+    ".scriptorium/config.json": '{"format":2}',
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/chain/PRD.md": "Status: Approved (2026-11-17)\n",
+    "docs/chain/frd/FRD-100-x.md": frd,
+    "docs/chain/specs/SPEC-100-1-x.md": specText,
+    "test/a.test.ts": "// " + "cov" + "ers: chain/FRD-100/EX-2\n",
+  });
   const docs = chainStatus(root).docs;
   const kindOfPath = (name: string) => docs.find((d) => d.path.replace(/\\/g, "/").endsWith(name))?.kind;
   expect(kindOfPath("frd/FRD-100-x.md")).toBe("FRD");
@@ -1495,7 +1534,7 @@ test("EX-34: an FRD numbered 100 and its spec are listed by status, checked by t
   expect(first("docs/chain/specs/SPEC-100-1-x.md")).toContain("spec");
   const fails = traceFails(join(root, "docs"), [join(root, "test")]).fails;
   expect(fails.some((f) => f.includes("FRD-100/EX-1"))).toBe(true);
-  writeFileSync(join(root, "test", "a.test.ts"), "// " + "cov" + "ers: chain/FRD-100/EX-1\n");
+  writeFileSync(join(root, "test", "a.test.ts"), "// " + "cov" + "ers: chain/FRD-100/EX-1\n// " + "cov" + "ers: chain/FRD-100/EX-2\n");
   expect(traceFails(join(root, "docs"), [join(root, "test")]).fails).toEqual([]); // mutant: with its tag it is covered
 });
 
@@ -1518,7 +1557,9 @@ test("EX-35: a file with a near-miss name is no chain document to status, the ho
   expect(traced.fails).toEqual([]); // trace reads no FRD from FRD-1-x.md
   expect(traced.warnings).toEqual([]);
   // mutant: the same file with a two-digit number is an FRD, and its uncovered example is a failure
-  const real = kindProject({ ...files, "docs/chain/frd/FRD-01-x.md": files["docs/chain/frd/FRD-1-x.md"] as string });
+  // the spec is started (EX-2 is tagged), so the untagged EX-1 it also quotes is a failure and not a pending note (D-37)
+  const spec = "Status: Approved (2026-11-21)\nRests on: ../frd/FRD-01-x.md\n\n## Rows\n\n| EX-1 | a |\n| EX-2 | b |\n\n## Files\n";
+  const real = kindProject({ ...files, "docs/chain/frd/FRD-01-x.md": (files["docs/chain/frd/FRD-1-x.md"] as string) + "| EX-2 | b |\n", "docs/chain/specs/SPEC-01-1-x.md": spec, "test/a.test.ts": "// " + "cov" + "ers: chain/FRD-01/EX-2\n" });
   expect(traceFails(join(real, "docs"), [join(real, "test")]).fails.some((f) => f.includes("FRD-01/EX-1"))).toBe(true);
 });
 

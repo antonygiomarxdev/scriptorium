@@ -1,4 +1,4 @@
-# REQ-21: Cost per accepted change, and a score for the reviewer
+# REQ-35: Cost per accepted change, and a score for the reviewer
 
 Status: Open
 

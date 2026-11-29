@@ -1,4 +1,4 @@
-# REQ-22: A verdict for every prevention, and the two lenses named
+# REQ-36: A verdict for every prevention, and the two lenses named
 
 Status: Accepted
 

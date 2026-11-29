@@ -1,6 +1,7 @@
 # FRD-12: Near misses for every behavior row
 
-Status: Draft
+Status: Approved (2026-11-29)
+Approval: content Oc8V52irxvNq; rests on ../PRD.md ml-3mwDvadhP
 Written by: lead (the session that coordinates this work)
 Near misses by: near-miss writer (independent agent), 2026-11-27
 
@@ -13,7 +14,7 @@ Last change: 2026-11-27, v2 after the near-miss writer's review: quoted text hol
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
 ## Why
-[REQ-23](../../requests/REQ-23-near-misses-for-c1.md): C-1 has 49 open findings and no prevention ([research](../../research/2026-11-27-near-misses.md)). v1 read only the one-line rule texts; 12 of the 49 findings never passed through an FRD, and most qualifiers that slipped were not written as a qualifier word.
+[REQ-37](../../requests/REQ-37-near-misses-for-c1.md): C-1 has 49 open findings and no prevention ([research](../../research/2026-11-27-near-misses.md)). v1 read only the one-line rule texts; 12 of the 49 findings never passed through an FRD, and most qualifiers that slipped were not written as a qualifier word.
 
 ## Requirements covered
 R-CHAIN-40.

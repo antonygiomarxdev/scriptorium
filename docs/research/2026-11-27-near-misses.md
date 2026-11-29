@@ -28,7 +28,7 @@ The other findings (R-4, R-6, R-32, R-34, R-44, R-45, R-73, R-76, R-79, R-81, R-
 
 ## What it means here
 
-A near-miss table per FRD rule: the qualifier, its class, the near miss, and the negative or boundary example that kills it. A check finds qualifier words in each rule and fails a word with no row; it cannot judge whether the near miss is the one that matters, so the FRD reviewer reads the table. The verdict of REQ-22 then shows whether C-1 findings fall after it ships.
+A near-miss table per FRD rule: the qualifier, its class, the near miss, and the negative or boundary example that kills it. A check finds qualifier words in each rule and fails a word with no row; it cannot judge whether the near miss is the one that matters, so the FRD reviewer reads the table. The verdict of REQ-36 then shows whether C-1 findings fall after it ships.
 
 ## Sources
 - Ostrand, Balcer, "The category-partition method for specifying and generating functional tests", CACM 31(6), 1988.

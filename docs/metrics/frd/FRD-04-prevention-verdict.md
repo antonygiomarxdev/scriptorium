@@ -1,6 +1,7 @@
 # FRD-04: A verdict for every prevention
 
-Status: Draft
+Status: Approved (2026-11-29)
+Approval: content eIo1i481D_g0; rests on ../PRD.md CMC7bbPAE2y0
 Written by: lead (the session that coordinates this work)
 Near misses by: near-miss writer (independent agent), 2026-11-27
 
@@ -13,7 +14,7 @@ Last change: 2026-11-27, v2 after the near-miss writer's review: the review wind
 One feature of the [metrics PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
 ## Why
-[REQ-22](../../requests/REQ-22-a-verdict-for-every-prevention.md). v1 counted findings per week, so a quiet week read as helped; the queue got 41, 36, 13 and 1 findings on four days and none since, so reviewer effort alone would decide the verdict; the cause table says C-1 has 24 open findings where the check counts 49.
+[REQ-36](../../requests/REQ-36-a-verdict-for-every-prevention.md). v1 counted findings per week, so a quiet week read as helped; the queue got 41, 36, 13 and 1 findings on four days and none since, so reviewer effort alone would decide the verdict; the cause table says C-1 has 24 open findings where the check counts 49.
 
 ## Requirements covered
 R-METRICS-10.

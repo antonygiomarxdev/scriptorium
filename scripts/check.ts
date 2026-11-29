@@ -15,8 +15,8 @@
 //   bun scripts/check.ts trace [root] [test dir]...  covers tags against the ids the FRDs define (default test dir: test)
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { fromDoc, toPosix, typed } from "./paths.ts";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails } from "./trace.ts";
@@ -331,6 +331,7 @@ function reusesFails(text: string, specPath: string): string[] {
       const abs = resolve(root, file);
       const inside = !relative(root, abs).startsWith("..") && !isAbsolute(file); // a path that leaves the project counts as not existing
       if (!inside || !existsSync(abs)) fails.push("Reuses: " + file + " does not exist");
+      else if (statSync(abs).isDirectory()) fails.push("Reuses: " + file + " is a directory, name a file");
       else if (!new RegExp("(?<![\\w$])" + code[2]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w$])").test(readFileSync(abs, "utf8"))) fails.push("Reuses: " + code[2] + " is not in " + file);
     } else if (nothing) {
       entries++;
@@ -342,7 +343,7 @@ function reusesFails(text: string, specPath: string): string[] {
       if (!found) fails.push("Reuses: precedent " + prec[1] + " does not exist");
     }
   }
-  if (!entries) return ["no Reuses section: name the code and the precedent spec it builds on, or Nothing to reuse: <reason>"].map((f) => "[format 3] " + f);
+  if (!entries) return [body === undefined ? "no Reuses section: name the code and the precedent spec it builds on, or Nothing to reuse: <reason>" : "Reuses section has no valid entry, write one of: - `path` `name`, Nothing to reuse: <reason>, Precedent: SPEC-....md"].map((f) => "[format 3] " + f);
   return fails.map((f) => "[format 3] " + f);
 }
 
@@ -493,7 +494,9 @@ export function checkSpec(text: string, specPath: string): string[] {
   for (const id of rowIds) if (!tested.has(id)) fails.push(id + " is in Rows but Tests first does not cite it");
   for (const id of tested) if (!rowIds.has(id)) fails.push(id + " is in Tests first but not in Rows");
   const files = filesLines(text);
-  const nFiles = files.filter((l) => !l.trim().startsWith("|")).length + Math.max(0, files.filter((l) => l.trim().startsWith("|")).length - 1);
+  // The cap counts code files: a table's header row and any test file (skills/spec/SKILL.md) do not count.
+  const rowPath = (l: string) => typed((l.trim().startsWith("|") ? l.split("|")[1]! : l.replace(/^\s*[-*]\s+/, "").split(/\s/)[0]!).trim().replace(/`/g, ""));
+  const nFiles = files.filter((l, i) => !(l.trim().startsWith("|") && files.findIndex((x) => x.trim().startsWith("|")) === i) && !isTest(rowPath(l))).length;
   if (nFiles > 3) fails.push("Files lists " + nFiles + " rows; the cap is 3");
   const cmds = (section(text, "Done when") ?? "").match(/`[^`\n]+`/g) ?? [];
   if (cmds.length !== 1) fails.push("Done when must hold exactly one backticked command, found " + cmds.length);
@@ -688,8 +691,12 @@ export function chainStatus(root: string): { docs: Doc[]; fails: string[] } {
     // A TP is approved only when every ADR it cites ("ADR: ADR-NNN") is Accepted.
     if (x.kind === "TP")
       for (const id of new Set([...readFileSync(x.path, "utf8").matchAll(/\bADR:\s*(ADR-\d{3,})/g)].map((m) => m[1]))) {
-        const a = docs.find((y) => y.kind === "ADR" && y.path.split(/[\\/]/).pop()!.startsWith(id));
-        if (a && !a.approved) fails.push(x.path + ": approved, but " + id + " is still " + a.status);
+        const name = (y: { path: string }) => y.path.split(/[\\/]/).pop()!;
+        const f = adrFileFor(docs.filter((y) => y.kind === "ADR").map(name), id); // the same file rule as the tp check, legacy names included
+        const a = docs.find((y) => y.kind === "ADR" && name(y) === f);
+        if (!a)
+          fails.push("[format 5] " + x.path + ": approved, but " + id + " has no ADR file"); // new rule: a warning below pin 5
+        else if (!a.approved) fails.push(x.path + ": approved, but " + id + " is still " + a.status);
       }
   }
   return { docs, fails: fails.map(toPosix) };

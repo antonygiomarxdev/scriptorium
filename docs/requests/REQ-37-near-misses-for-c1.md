@@ -1,4 +1,4 @@
-# REQ-23: Near misses in the FRD, the prevention for C-1
+# REQ-37: Near misses in the FRD, the prevention for C-1
 
 Status: Accepted
 
@@ -21,4 +21,4 @@ The FRD check requires one negative or boundary example per rule, and that is me
 [research/2026-11-27-near-misses.md](../research/2026-11-27-near-misses.md): the 49 findings in six classes (scope, variant, failure, absence, enumeration, guard), and the category-partition method.
 
 ## Decision
-Accepted. Chain FRD-12 (R-CHAIN-40), approved by the owner 2026-11-27 in its second version (it stays Draft in the repository until its tests land, because an approved FRD needs a test or a waiver for every example; then the same content is approved), specifies the table and its check; its replay runs the check on the FRDs behind R-55, R-74 and R-84. The owner moves the project's pin to the format that adds it once it is built. C-1's prevention row names the CHECK-n that ships it, and REQ-22's verdict reports its effect.
+Accepted. Chain FRD-12 (R-CHAIN-40), approved by the owner 2026-11-27 in its second version (it stays Draft in the repository until its tests land, because an approved FRD needs a test or a waiver for every example; then the same content is approved), specifies the table and its check; its replay runs the check on the FRDs behind R-55, R-74 and R-84. The owner moves the project's pin to the format that adds it once it is built. C-1's prevention row names the CHECK-n that ships it, and REQ-36's verdict reports its effect.

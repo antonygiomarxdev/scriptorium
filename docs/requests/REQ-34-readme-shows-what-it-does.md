@@ -1,4 +1,4 @@
-# REQ-20: The README shows what Scriptorium does at a glance
+# REQ-34: The README shows what Scriptorium does at a glance
 
 Status: Accepted
 
