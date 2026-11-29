@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-11-29, R-6, R-79 and R-81 moved out of C-1, and C-15 added (owner, 2026-11-27)
+Last change: 2026-11-29, R-107 logged: the gate reads a merge's files as the branch's change; R-6, R-79 and R-81 moved out of C-1 and C-15 added (owner, 2026-11-27)
 
 - Blocking today: C-1 (13 open), C-2 (2), C-8 (2) and C-9 (2). None has a prevention.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -143,3 +143,4 @@ A new cause needs the owner. Prevention: a CHECK-n of the project's checks, with
 | R-104 | 2026-11-26 | SPEC-11-3 | C-10 | A built spec had to be re-approved because it quotes an FRD row verbatim and the row changed. A built spec cannot say it is history. No cause fits exactly. |
 | R-105 | 2026-11-26 | SPEC-11-4, SPEC-11-5 | C-3 | The Done when command `bun test test/install.test.ts` times out on EX-23 at bun's 5 s default; package.json runs the suite with --timeout 120000, and the spec did not say so. |
 | R-106 | 2026-11-26 | Issue 15 prototype | C-10 | The FRD placement warning gave 8 of 8 false positives on this repository's own FRDs. It was held and the code removed; the evidence is on issue 15. No cause fits exactly. |
+| R-107 | 2026-11-29 | Merge of main into claude/practical-ptolemy-yb5icg | C-9 | The pre-commit gate judged every staged file of a merge commit as the branch's change: .claude-plugin/plugin.json and CHANGELOG.md, byte for byte main's release commits, were refused as files no spec names and as a change with no changeset. CI's checks compare against the base branch and pass; the gate has no notion of a merge. |
