@@ -1,5 +1,12 @@
 # scriptorium
 
+## 0.9.1
+
+### Patch Changes
+
+- 4eec004: The README shows what Scriptorium does at a glance: a quick start, diagrams of one step, of a document's states and of the rework loop, the acronyms spelled out, and how it pairs with Puppeteering.
+- cfb5fdb: The README names the two lenses: Scriptorium holds what a practitioner knows, Puppeteering how the agent works.
+
 ## 0.9.0
 
 ### Minor Changes
