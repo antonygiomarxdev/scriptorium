@@ -1703,3 +1703,46 @@ test("EX-12: at format 5 the same spec is not built, so it is listed", async () 
   expect(r.code).toBe(0);
   expect(r.out).toContain("SPEC-01-1");
 });
+
+// The same project, with the spec quoting EX-1 and EX-2 (EX-2 untagged, so the spec is not built), run with the given command at format 6.
+async function nestedAt6(edit: boolean, ...cmd: string[]) {
+  const root = mkdtempSync(join(tmpdir(), "check14-"));
+  const rows = ["| EX-1 | RULE-1 | positive | g | w | t |", "| EX-2 | RULE-1 | positive | g | w | t |"];
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/frd/FRD-01-a.md": "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + rows.join("\n") + "\n",
+    "docs/chain/specs/SPEC-01-1-a.md": "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" + SUM + "\n## Rows\n\n" + rows.join("\n") + "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n",
+    "apps/x/test/a.test.ts": "// cov" + "ers: FRD-01/EX-1\n",
+    ".scriptorium/config.json": '{"format":6}',
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  for (const d of ["docs/PRODUCT.md", "docs/chain/PRD.md", "docs/chain/frd/FRD-01-a.md", "docs/chain/specs/SPEC-01-1-a.md"]) approveDoc(join(root, d), root, "2026-12-04");
+  if (edit) {
+    const f = join(root, "docs/chain/frd/FRD-01-a.md");
+    writeFileSync(f, readFileSync(f, "utf8").replace(rows[0]!, "| EX-1 | RULE-1 | positive | g | w | changed |")); // the quoted row changes after approval
+  }
+  const plug = join(mkdtempSync(join(tmpdir(), "check14-plug-")), "six.js");
+  writeFileSync(plug, NEWEST_SIX);
+  const p = Bun.spawn(["bun", "--preload", plug, join(import.meta.dir, "..", "scripts", "check.ts"), ...cmd], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  return { code, out: (out + err).replaceAll("\\", "/") };
+}
+
+// covers: chain/FRD-14/EX-11
+test("EX-11: at format 6 status names the nested test file that tags a changed quoted row", async () => {
+  const r = await nestedAt6(true, "status");
+  const w = r.out.split("\n").find((l) => l.startsWith("WARN") && l.includes("EX-1") && l.includes("changed"));
+  expect(w).toBeDefined();
+  expect(w).toContain("apps/x/test/a.test.ts");
+});
+
+// covers: chain/FRD-14/EX-11
+test("EX-11: at format 6 impact of a row lists the nested test file that tags it", async () => {
+  const r = await nestedAt6(false, "impact", "docs/chain/frd/FRD-01-a.md#EX-1");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("apps/x/test/a.test.ts");
+});
