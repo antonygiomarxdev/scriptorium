@@ -95,9 +95,9 @@ const record = (content: string, ps: [string, string][], rows = "") => "Approval
 const parentHashes = (docPath: string, root: string): [string, string][] => parents(docPath, root).map((p) => [rel(docPath, p), fingerprint(read(p))]);
 
 // SPEC-13-1: a spec's record lists the rows it quotes and the rows those name, not the whole parent; "" for any other document.
-function specRows(docPath: string, root: string, d?: { kind: string; parent?: string }): string {
+function specRows(docPath: string, root: string, d?: { kind: string; parent?: string }, graph?: ReturnType<typeof buildGraph>): string {
   if (d?.kind !== "SPEC") return "";
-  const deps = rowDeps(buildGraph(root, []), toPosix(relative(root, docPath)));
+  const deps = rowDeps(graph ?? buildGraph(root, []), toPosix(relative(root, docPath)));
   return deps && d.parent ? "; rows " + rel(docPath, d.parent) + " " + deps.rows.map((x) => x.id + "=" + x.hash).join(",") : "";
 }
 
@@ -160,6 +160,30 @@ export function changes(docPath: string, root: string): string[] {
   return out.length ? out : ["no changed rows"];
 }
 
+// SPEC-13-5: each approved spec with a whole-parent record that is not suspect gets the row record; the suspect ones are returned untouched. Run once, at any format pin.
+export function rowRecordRewrites(root: string): { rewritten: string[]; suspect: string[] } {
+  const graph = buildGraph(root, []),
+    drifted = new Set(driftReport(root, graph.docs, graph).map((x) => resolve(x.path))),
+    out = { rewritten: [] as string[], suspect: [] as string[] };
+  for (const d of graph.docs) {
+    if (d.kind !== "SPEC" || !d.approved) continue;
+    const text = read(d.path),
+      { eol, ls } = lines(text),
+      i = ls.findIndex((l) => STATUS.test(l)),
+      rec = parseApproval(ls[i + 1]);
+    if (!rec || rec.rows.size) continue; // no record to rewrite, or already the row form
+    if (drifted.has(resolve(d.path))) {
+      out.suspect.push(d.path);
+      continue;
+    }
+    ls[i + 1] = record(rec.content, parentHashes(d.path, root), specRows(d.path, root, d, graph));
+    if (ls.join(eol) === text) continue; // a spec on a request has no rows to list: nothing changes, nothing to report
+    writeFileSync(d.path, ls.join(eol));
+    out.rewritten.push(d.path);
+  }
+  return out;
+}
+
 export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent?: string; gone?: boolean };
 
 // Every approved document (not ADR or request) checked against its record. First matching row of the decision table wins.
@@ -211,12 +235,16 @@ export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["
 
 if (import.meta.main) {
   const [cmd, path, root = process.cwd()] = process.argv.slice(2);
-  if (!["approve", "clear", "check", "changes"].includes(cmd ?? "") || !path) {
-    console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root]");
+  if (!["approve", "clear", "check", "changes", "rewrite-records"].includes(cmd ?? "") || (!path && cmd !== "rewrite-records")) {
+    console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root] | rewrite-records [root]");
     process.exit(2);
   }
   try {
-    if (cmd === "approve") approve(path, root, new Date().toISOString().slice(0, 10));
+    if (cmd === "rewrite-records") {
+      const done = rowRecordRewrites(path ?? process.cwd());
+      for (const p of done.rewritten) console.log("rewritten: " + toPosix(p));
+      for (const p of done.suspect) console.log("left as it is: " + toPosix(p) + " (suspect: clear or approve it)");
+    } else if (cmd === "approve") approve(path, root, new Date().toISOString().slice(0, 10));
     else if (cmd === "clear") clear(path, root);
     else if (cmd === "changes") console.log(changes(path, root).join("\n"));
     else {

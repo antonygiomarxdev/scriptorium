@@ -638,3 +638,90 @@ test("EX-18: clearing a spec suspect with the old record writes the rows and cha
   expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
   expect(specFails13(root)).toEqual([]);
 });
+
+// SPEC-13-5 (REQ-44): `drift.ts rewrite-records [root]` rewrites the old record of each spec that is not suspect, at any pin, and lists each suspect spec untouched.
+function rewrite(root: string) {
+  const p = Bun.spawnSync(["bun", join(import.meta.dir, "..", "scripts", "drift.ts"), "rewrite-records", root], { cwd: root });
+  return { code: p.exitCode, out: (p.stdout.toString() + p.stderr.toString()).replaceAll("\\", "/") };
+}
+// A second FRD and a spec on it, approved, in the old form.
+function second13(root: string) {
+  const frd = join(root, "docs/chain/frd/FRD-02-b.md"),
+    spec = join(root, "docs/chain/specs/SPEC-02-1-b.md");
+  writeFileSync(frd, FRD13.replaceAll("FRD-01", "FRD-02").replaceAll("FR-CHAIN-01", "FR-CHAIN-02"));
+  writeFileSync(spec, SPEC13.replace("SPEC-01-1", "SPEC-02-1").replace("FRD-01-a.md", "FRD-02-b.md"));
+  approve(frd, root, "2026-12-04");
+  approve(spec, root, "2026-12-04");
+  const ls = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  ls[i] = ls[i]!.split("; rows ")[0] + "; rests on ../frd/FRD-02-b.md " + fingerprint(rd(frd));
+  writeFileSync(spec, ls.join("\n"));
+  return { frd, spec };
+}
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: at format 5, a spec that is not suspect gets the row record and no other line changes", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  const before = rd(spec).split("\n");
+  const r = rewrite(root);
+  expect(r.code).toBe(0);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after[i]).toMatch(rowsRecord);
+  expect(after[i]!.split(";")[0]).toBe(before[i]!.split(";")[0]); // the body fingerprint is the same
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-20
+test("EX-20: a suspect spec is left as it is and listed", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  const two = second13(root);
+  writeFileSync(two.frd, rd(two.frd).replace(EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |")); // the second spec is now suspect
+  const fails = driftFails(root).fails.map((f) => f.replaceAll("\\", "/"));
+  expect(fails.some((f) => f.includes("SPEC-02-1-b.md") && f.includes("suspect"))).toBe(true); // the premise: it is suspect, the first spec is not
+  expect(fails.some((f) => f.includes("SPEC-01-1-a.md"))).toBe(false);
+  const [mineBefore, suspectBefore] = [rd(spec), rd(two.spec)];
+  const r = rewrite(root);
+  expect(r.code).toBe(0);
+  expect(rd(two.spec)).toBe(suspectBefore);
+  expect(r.out).toContain("left as it is");
+  expect(r.out).toContain("SPEC-02-1-b.md");
+  expect(rd(spec)).not.toBe(mineBefore); // the other spec, not suspect, was rewritten
+  expect(rd(spec).split("\n")[approvalAt(rd(spec))]).toMatch(rowsRecord);
+});
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: a second run rewrites and prints nothing, and a spec already in row form is not rewritten", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  expect(rewrite(root).out).toContain("rewritten: ");
+  const once = rd(spec);
+  const again = rewrite(root);
+  expect(again.code).toBe(0);
+  expect(again.out).not.toContain("rewritten");
+  expect(rd(spec)).toBe(once);
+  const fresh = chain13(5); // approved in the row form from the start
+  const before = rd(paths13(fresh.root).spec);
+  expect(rewrite(fresh.root).out).not.toContain("rewritten");
+  expect(rd(paths13(fresh.root).spec)).toBe(before);
+});
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: a spec resting on a request, whose record has no rows to list, is neither rewritten nor reported", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  const reqPath = join(root, "docs/requests/REQ-1-x.md");
+  mkdirSync(join(root, "docs/requests"), { recursive: true });
+  writeFileSync(reqPath, "# REQ-1: x\n\nStatus: Accepted\n\n" + SUM13);
+  writeFileSync(spec, rd(spec).replace("Rests on: ../frd/FRD-01-a.md", "Rests on: ../../requests/REQ-1-x.md"));
+  approve(spec, root, "2026-12-04");
+  const before = rd(spec);
+  expect(rewrite(root).out).not.toContain("SPEC-01-1-a.md");
+  expect(rd(spec)).toBe(before);
+});
