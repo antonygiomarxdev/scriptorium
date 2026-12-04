@@ -23,10 +23,10 @@ export const linksLine = (lines: string[]): number => headerLine(lines, "Links")
 
 // The form fingerprints had before FRD-08: kept so a document approved then still matches until it is approved again.
 export function normalizeV1(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .map((l) => l.replace(/\s+$/, ""))
-    .filter((l, i, all) => !IGNORED(l) && ![linksLine(all), headerLine(all, STATUS), headerLine(all, APPROVAL)].includes(i)) // only the header Status, Approval and Links lines
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+$/, ""));
+  const skip = new Set([linksLine(lines), headerLine(lines, STATUS), headerLine(lines, APPROVAL)]); // only the header Status, Approval and Links lines, looked up once
+  return lines
+    .filter((l, i) => !IGNORED(l) && !skip.has(i))
     .join("\n")
     .trim();
 }

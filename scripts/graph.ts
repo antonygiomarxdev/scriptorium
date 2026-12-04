@@ -43,6 +43,8 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
   const idOf = (p: string) => toPosix(isAbsolute(p) ? relative(root, p) : p);
   const node = (id: string, kind: Node["kind"], text: string) => nodes.has(id) || nodes.set(id, { id, kind, hash: fingerprint(text) });
   const edge = (from: string, to: string, kind: Edge["kind"]) => edges.set(from + "|" + to + "|" + kind, { from, to, kind });
+  const files = new Map<string, string>(), // file text, read once per build however many specs name it
+    fileText = (p: string) => files.get(p) ?? (files.set(p, readFileSync(p, "utf8")), files.get(p)!);
   const text = new Map<string, string>(), // document path -> text, read once
     ids = new Map<string, Set<string>>(); // document id -> the row ids it defines
   for (const d of docs) {
@@ -67,7 +69,7 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
     const parent = d.parent && text.has(resolve(d.parent)) ? idOf(d.parent) : undefined;
     if (parent) for (const [rid] of rowLines(section(t, "Rows"))) if (ids.get(parent)!.has(rid)) edge(id, parent + "#" + rid, "quotes");
     for (const f of filesRows(t)) {
-      const at = resolve(root, f), path = existsSync(at) && statSync(at).isFile() ? readFileSync(at, "utf8") : ""; // a folder row has no text
+      const at = resolve(root, f), path = existsSync(at) && statSync(at).isFile() ? fileText(at) : ""; // a folder row has no text
       node(f, "file", path);
       edge(id, f, "names");
     }
@@ -83,7 +85,7 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
   for (const t of scanTags(...testDirs)) {
     const frds = docs.filter((d) => d.kind === "FRD" && new RegExp("(^|/)" + t.frd + "-").test(toPosix(d.path)) && (!t.slice || toPosix(d.path).includes("/" + t.slice + "/")));
     const tid = idOf(t.file);
-    node(tid, "test", readFileSync(t.file, "utf8"));
+    node(tid, "test", fileText(t.file));
     for (const f of frds) if (ids.get(idOf(f.path))!.has(t.id)) edge(tid, idOf(f.path) + "#" + t.id, "covers");
   }
   return { root, nodes: [...nodes.values()], edges: [...edges.values()], docs, fails };

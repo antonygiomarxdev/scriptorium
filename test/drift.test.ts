@@ -3,7 +3,8 @@ import * as check from "../scripts/check.ts";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { approve, clear, driftFails, driftReport, fingerprint } from "../scripts/drift.ts";
+import { approve, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1 } from "../scripts/drift.ts";
+import { createHash } from "node:crypto";
 
 const PRODUCT = "# Product\n\nStatus: Draft\n\n## Summary\n\nA.\n\nLast change: 2026-11-01, x\n\nR-1 the system shall work.\n";
 const PRD = "# PRD\n\nStatus: Draft\n\n## Summary\n\nB.\n\nLast change: 2026-11-01, x\n\nThe system shall do RULE-1.\n";
@@ -314,5 +315,76 @@ test("LD-3: driftReport reads the chain once, however many approved documents th
     expect(cs.mock.calls.length).toBe(1);
   } finally {
     cs.mockRestore();
+  }
+});
+
+// SPEC-01-11: fingerprints stay as they were, and are fast. The functions below are the ones before the speed fix, frozen, as an oracle outside the new code.
+const OLD_STATUS = /^\**Status:?\**\s*(Draft|Approved)/i;
+const OLD_APPROVAL = /^Approval: /;
+const oldHeader = (lines: string[], key: string | RegExp): number => {
+  const i = lines.findIndex((l) => (typeof key === "string" ? l.startsWith(key + ":") : key.test(l)));
+  const h = lines.findIndex((l) => /^## /.test(l));
+  return i >= 0 && (h < 0 || i < h) ? i : -1;
+};
+function oldNormalizeV1(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+$/, ""))
+    .filter((l, i, all) => !/^Last change:/.test(l) && ![oldHeader(all, "Links"), oldHeader(all, OLD_STATUS), oldHeader(all, OLD_APPROVAL)].includes(i))
+    .join("\n")
+    .trim();
+}
+function oldNormalize(text: string): string {
+  return oldNormalizeV1(text)
+    .split("\n")
+    .map((l) => l.replace(/ {2,}/g, " "))
+    .filter((l) => l.trim() !== "")
+    .map((l) =>
+      /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/.test(l)
+        ? "|" +
+          l
+            .trim()
+            .slice(1, -1)
+            .split("|")
+            .map(() => "---")
+            .join("|") +
+          "|"
+        : l,
+    )
+    .join("\n");
+}
+const oldHash = (s: string) => createHash("sha256").update(s).digest("base64url").slice(0, 12);
+
+// covers: chain/FRD-01/EX-59
+test("EX-59: the fingerprint of a text of 20,000 lines takes under 2 s", () => {
+  const head = ["# Doc", "", "Status: Approved (2026-12-04)", "Approval: content abc", "Links: x", ""];
+  const body = Array.from({ length: 20_000 - head.length }, (_, i) => "line " + i + " of the body");
+  const text = [...head, ...body].join("\n");
+  expect(text.split("\n").length).toBe(20_000);
+  const t0 = performance.now();
+  const f = fingerprint(text);
+  const ms = performance.now() - t0;
+  expect(f.length).toBe(12);
+  expect(ms).toBeLessThan(2000);
+});
+
+// covers: chain/FRD-01/EX-59
+// property: chain/FRD-01/EX-59
+test("EX-59: for 400 seeded random texts, normalizeV1, normalize and both fingerprints equal the frozen old functions", () => {
+  let s = 20260512; // mulberry32, seeded
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const POOL = ["Status: Draft", "Status: Approved (2026-12-04)", "**Status:** Draft", "Approval: content abc", "Links: a.md", "Last change: 2026-12-04, x", "## Heading", "# Title", "", "   ", "text  with   spaces   ", "| a | b |", "|---|---|", "| :--- | ---: |", "body line", "Links: second", "Status: Approved", "tab\there"];
+  for (let n = 0; n < 400; n++) {
+    const eol = rnd() < 0.3 ? "\r\n" : "\n";
+    const text = Array.from({ length: Math.floor(rnd() * 40) }, () => POOL[Math.floor(rnd() * POOL.length)]).join(eol);
+    expect([n, normalizeV1(text)]).toEqual([n, oldNormalizeV1(text)]);
+    expect([n, normalize(text)]).toEqual([n, oldNormalize(text)]);
+    expect([n, fingerprint(text)]).toEqual([n, oldHash(oldNormalize(text))]);
+    expect([n, fingerprintV1(text)]).toEqual([n, oldHash(oldNormalizeV1(text))]);
   }
 });

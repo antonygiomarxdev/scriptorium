@@ -1,4 +1,5 @@
-import { test, expect } from "bun:test";
+import { test, expect, spyOn } from "bun:test";
+import * as fs from "node:fs";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -203,4 +204,18 @@ test("EX-51: an ADR no TP cites and an accepted request no PRD or FRD cites are 
   expect(r.out).toContain("REQ-1-x.md");
   expect(r.out).not.toContain("ADR-002-x.md");
   expect(r.out).not.toContain("REQ-2-x.md");
+});
+
+// covers: chain/FRD-01/EX-60
+test("EX-60: a code file that three specs name is read once when the graph is built", () => {
+  const named = (n: number) => spec("| EX-1 | a |", "| `scripts/a.ts` | Create | x |").replace("SPEC-01-1", "SPEC-01-" + n);
+  const root = proj({ more: { "scripts/a.ts": "export const a = 1;\n", "docs/chain/specs/SPEC-01-2-b.md": named(2), "docs/chain/specs/SPEC-01-3-c.md": named(3) } });
+  const spy = spyOn(fs, "readFileSync");
+  try {
+    const g = buildGraph(root, [join(root, "test")]);
+    expect(g.edges.filter((e) => e.kind === "names" && e.to === "scripts/a.ts").length).toBe(3); // three specs do name it
+    expect(spy.mock.calls.filter((c) => String(c[0]).replaceAll("\\", "/").endsWith("scripts/a.ts")).length).toBe(1);
+  } finally {
+    spy.mockRestore();
+  }
 });
