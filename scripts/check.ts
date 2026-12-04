@@ -775,7 +775,7 @@ if (import.meta.main) {
 
   if (kind === "status") {
     const root = a && !a.startsWith("--") ? a : ".";
-    const graph = buildGraph(root, [join(root, "test")].filter(existsSync)), // the tests are read for the warning of a changed quoted row
+    const graph = buildGraph(root, testFiles(root, readFormat(root) >= 6)), // the tests are read for the warning of a changed quoted row
       { docs, fails: chainFails } = graph;
     const rel = (p: string) => toPosix(relative(root, p));
     const drift = driftFails(root, docs, graph);
@@ -835,7 +835,7 @@ if (import.meta.main) {
   }
   if (kind === "impact" || kind === "orphans") {
     const root = (kind === "impact" ? b : a) ?? ".";
-    const g = buildGraph(root, [join(root, "test")].filter(existsSync));
+    const g = buildGraph(root, testFiles(root, readFormat(root) >= 6));
     if (kind === "orphans") {
       for (const o of orphans(g)) console.log(toPosix(o));
       process.exit(0);
@@ -852,7 +852,7 @@ if (import.meta.main) {
   }
   if (kind === "independent") {
     const root = a ?? ".";
-    independent(buildGraph(root, [join(root, "test")].filter(existsSync))).forEach((grp, i) => console.log("group " + (i + 1) + ": " + grp.map((id) => basename(id, ".md")).join(", ")));
+    independent(buildGraph(root, testFiles(root, readFormat(root) >= 6))).forEach((grp, i) => console.log("group " + (i + 1) + ": " + grp.map((id) => basename(id, ".md")).join(", ")));
     process.exit(0);
   }
   if (kind === "migrate") {

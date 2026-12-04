@@ -7,6 +7,7 @@ import { lintFile, CAPS } from "../scripts/lint-docs.ts";
 import { traceFails } from "../scripts/trace.ts";
 import { docStatus, checkPrd, checkFrds, checkUx, checkTp, checkAdr, checkSpec, checkSummary, chainStatus, excerpt } from "../scripts/check.ts";
 import { gate } from "../scripts/format.ts";
+import { approve as approveDoc } from "../scripts/drift.ts";
 
 const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
 
@@ -1640,4 +1641,65 @@ test("EX-37: a file under research, retro or decisions is no chain document, wha
   }
   // mutant: the same names outside those folders are chain documents
   for (const p of ["chain/PRD.md", "chain/frd/FRD-01-a.md", "chain/specs/SPEC-01-1-a.md", "adr/ADR-001-a.md"]) expect([p, kindOf(p) !== undefined]).toEqual([p, true]);
+});
+
+// SPEC-14-4 (REQ-47): status, impact and independent specs read the list of test files from format 6. A spec is built when every row it quotes is tagged; `independent` lists only specs not built.
+// Format 6 is not released (NEWEST is 5), so the format 6 run raises NEWEST to 6 in an in-memory copy of format.ts.
+const NEWEST_SIX = String.raw`import { plugin } from "bun";
+plugin({
+  name: "newest-6",
+  setup(build) {
+    build.onLoad({ filter: /scripts.format\.ts$/ }, async (args) => {
+      const src = (await Bun.file(args.path).text()).replace(/^#![^\n]*\n/, "");
+      if (!/NEWEST = \d+/.test(src)) throw new Error("NEWEST not found");
+      return { contents: src.replace(/NEWEST = \d+/, "NEWEST = 6"), loader: "ts" };
+    });
+  },
+});
+`;
+// An approved spec quotes EX-1 of its FRD; the only tag for EX-1 is in apps/x/test/a.test.ts; the project is pinned to `pin`.
+async function nestedTag(pin: number) {
+  const root = mkdtempSync(join(tmpdir(), "check14-"));
+  const row = "| EX-1 | RULE-1 | positive | g | w | t |";
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/frd/FRD-01-a.md": "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + row + "\n",
+    "docs/chain/specs/SPEC-01-1-a.md":
+      "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" +
+      SUM +
+      "\n## Rows\n\n" +
+      row +
+      "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n",
+    "apps/x/test/a.test.ts": "// cov" + "ers: FRD-01/EX-1\n",
+    ".scriptorium/config.json": '{"format":' + pin + "}",
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  for (const d of ["docs/PRODUCT.md", "docs/chain/PRD.md", "docs/chain/frd/FRD-01-a.md", "docs/chain/specs/SPEC-01-1-a.md"]) approveDoc(join(root, d), root, "2026-12-04");
+  const args: string[] = [];
+  if (pin >= 6) {
+    const f = join(mkdtempSync(join(tmpdir(), "check14-plug-")), "six.js");
+    writeFileSync(f, NEWEST_SIX);
+    args.push("--preload", f);
+  }
+  const p = Bun.spawn(["bun", ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "independent"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  return { code, out: (out + err).replaceAll("\\", "/") };
+}
+
+// covers: chain/FRD-14/EX-11
+test("EX-11: at format 6 a spec whose rows are tagged only in apps/x/test is built, so it is not listed as independent work", async () => {
+  const r = await nestedTag(6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("SPEC-01-1");
+});
+
+// covers: chain/FRD-14/EX-12
+test("EX-12: at format 5 the same spec is not built, so it is listed", async () => {
+  const r = await nestedTag(5);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("SPEC-01-1");
 });
