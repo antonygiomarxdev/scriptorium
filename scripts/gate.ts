@@ -35,16 +35,23 @@ function untested(root: string, specPath: string, text: string): string[] {
 }
 const names = (row: string, file: string) => row === file || (row.endsWith("/") && file.startsWith(row));
 
+// The chain documents and the drifted paths, built once per run and handed to every gateFile call.
+export function chainState(root: string) {
+  return {
+    docs: chainStatus(root).docs,
+    drifted: new Set(
+      driftReport(root)
+        .filter((d) => d.cause !== "missing")
+        .map((d) => toPosix(d.path)),
+    ),
+  };
+}
+
 // undefined when the edit may go ahead, else the refusal text.
-export function gateFile(root: string, file: string): string | undefined {
+export function gateFile(root: string, file: string, state?: ReturnType<typeof chainState>): string | undefined {
   const f = typed(isAbsolute(file) ? toPosix(relative(root, file)) : file);
   if (exempt(f)) return undefined;
-  const { docs } = chainStatus(root);
-  const drifted = new Set(
-    driftReport(root)
-      .filter((d) => d.cause !== "missing")
-      .map((d) => toPosix(d.path)),
-  );
+  const { docs, drifted } = state ?? chainState(root); // after exempt(), so a docs edit pays nothing
   const notApproved: string[] = [];
   const noTests: string[] = [];
   for (const d of docs) {

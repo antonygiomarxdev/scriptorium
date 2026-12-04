@@ -1,4 +1,5 @@
-import { test, expect } from "bun:test";
+import { test, expect, spyOn } from "bun:test";
+import * as check from "../scripts/check.ts";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -301,5 +302,17 @@ test("FRD-08/EX-27: a document approved before this change, with Status and Appr
     expect([form, driftFails(root).fails]).toEqual([form, []]);
     writeFileSync(product, doc.replace("PLACEHOLDER", stored).replace("one | two", "one | three")); // mutant: a real change still fails
     expect([form, driftFails(root).fails.length]).toEqual([form, 1]);
+  }
+});
+
+// covers: ops/REQ-45/LD-3
+test("LD-3: driftReport reads the chain once, however many approved documents there are", () => {
+  const p = approved();
+  const cs = spyOn(check, "chainStatus");
+  try {
+    expect(driftReport(p.root)).toEqual([]);
+    expect(cs.mock.calls.length).toBe(1);
+  } finally {
+    cs.mockRestore();
   }
 });
