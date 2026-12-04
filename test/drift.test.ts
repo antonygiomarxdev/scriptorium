@@ -378,7 +378,26 @@ test("EX-59: for 400 seeded random texts, normalizeV1, normalize and both finger
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const POOL = ["Status: Draft", "Status: Approved (2026-12-04)", "**Status:** Draft", "Approval: content abc", "Links: a.md", "Last change: 2026-12-04, x", "## Heading", "# Title", "", "   ", "text  with   spaces   ", "| a | b |", "|---|---|", "| :--- | ---: |", "body line", "Links: second", "Status: Approved", "tab\there"];
+  const POOL = [
+    "Status: Draft",
+    "Status: Approved (2026-12-04)",
+    "**Status:** Draft",
+    "Approval: content abc",
+    "Links: a.md",
+    "Last change: 2026-12-04, x",
+    "## Heading",
+    "# Title",
+    "",
+    "   ",
+    "text  with   spaces   ",
+    "| a | b |",
+    "|---|---|",
+    "| :--- | ---: |",
+    "body line",
+    "Links: second",
+    "Status: Approved",
+    "tab\there",
+  ];
   for (let n = 0; n < 400; n++) {
     const eol = rnd() < 0.3 ? "\r\n" : "\n";
     const text = Array.from({ length: Math.floor(rnd() * 40) }, () => POOL[Math.floor(rnd() * POOL.length)]).join(eol);

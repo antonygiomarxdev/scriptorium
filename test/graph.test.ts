@@ -52,7 +52,12 @@ test("EX-42: the graph holds the nodes of the FRD, the row, the spec, the test a
 // covers: chain/FRD-01/EX-42
 test("EX-42: every node has a hash of its text, and editing a document changes only its hash", () => {
   const p = project("| EX-1 | a |", "| EX-1 | a |");
-  const hashes = () => Object.fromEntries(buildGraph(p.root, p.tests).nodes.filter((n) => n.kind === "doc").map((n) => [n.id, n.hash]));
+  const hashes = () =>
+    Object.fromEntries(
+      buildGraph(p.root, p.tests)
+        .nodes.filter((n) => n.kind === "doc")
+        .map((n) => [n.id, n.hash]),
+    );
   const before = hashes();
   expect(Object.keys(before).length).toBeGreaterThanOrEqual(4);
   expect(Object.values(before).every((h) => typeof h === "string" && h.length > 0)).toBe(true);

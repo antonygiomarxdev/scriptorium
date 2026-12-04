@@ -19,7 +19,11 @@ export type Node = {
 export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" };
 
 const rowLines = (text: string): [string, string][] => text.split(/\r?\n/).flatMap((l) => frdIds(l).map((id): [string, string] => [id, l]));
-const section = (text: string, name: string) => text.split(/^## /m).find((s) => s.startsWith(name))?.slice(name.length) ?? "";
+const section = (text: string, name: string) =>
+  text
+    .split(/^## /m)
+    .find((s) => s.startsWith(name))
+    ?.slice(name.length) ?? "";
 
 // What trace needs of a spec: whether it is approved, the FRD it rests on (an absolute path, "" when it rests on no FRD), the ids its Rows quote, and whether it has a Fix of: line.
 function specData(path: string, text: string): NonNullable<Node["spec"]> {
@@ -69,7 +73,8 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
     const parent = d.parent && text.has(resolve(d.parent)) ? idOf(d.parent) : undefined;
     if (parent) for (const [rid] of rowLines(section(t, "Rows"))) if (ids.get(parent)!.has(rid)) edge(id, parent + "#" + rid, "quotes");
     for (const f of filesRows(t)) {
-      const at = resolve(root, f), path = existsSync(at) && statSync(at).isFile() ? fileText(at) : ""; // a folder row has no text
+      const at = resolve(root, f),
+        path = existsSync(at) && statSync(at).isFile() ? fileText(at) : ""; // a folder row has no text
       node(f, "file", path);
       edge(id, f, "names");
     }
@@ -118,7 +123,7 @@ export function impact(g: Pick<Graph, "nodes" | "edges">, id: string): Node[] {
     const at = queue.shift()!;
     for (const e of g.edges) {
       const next = (e.kind === "quotes" || e.kind === "covers") && e.to === at ? e.from : e.kind === "names" && e.from === at ? e.to : undefined;
-      if (next && !seen.has(next)) (seen.set(next, seen.get(at)! + 1), queue.push(next));
+      if (next && !seen.has(next)) seen.set(next, seen.get(at)! + 1), queue.push(next);
     }
   }
   const rank = { doc: 0, test: 1, file: 2, row: 3 };
@@ -139,7 +144,6 @@ export function orphans(g: Graph): string[] {
   }
   return out;
 }
-
 
 // Each cycle of restsOn edges, as the document ids from the repeated one back to it (SPEC-01-8). Depth first, with an in-progress path and a visited set.
 export function cycles(g: Pick<Graph, "edges">): string[][] {
