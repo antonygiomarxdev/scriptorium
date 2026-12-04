@@ -1,7 +1,7 @@
 # SPEC-01-8: A cycle of parents fails
 
 Status: Approved (2026-12-04)
-Approval: content cxhgpzfXSvm8; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
+Approval: content cxhgpzfXSvm8; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary

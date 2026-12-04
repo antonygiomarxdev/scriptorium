@@ -1,7 +1,7 @@
 # SPEC-01-6: Trace and the gate read the graph
 
 Status: Approved (2026-12-04)
-Approval: content 9hp0pnhiNKMz; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
+Approval: content 9hp0pnhiNKMz; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary

@@ -1,7 +1,7 @@
 # SPEC-01-3: The trace report
 
 Status: Approved (2026-12-03)
-Approval: content VEPXcXcegJS6; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
+Approval: content VEPXcXcegJS6; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary
