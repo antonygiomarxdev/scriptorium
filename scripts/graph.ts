@@ -16,9 +16,16 @@ export type Node = {
   frd?: { approved: boolean; superseded: boolean; ids: string[]; waive: Record<string, string> };
   spec?: { approved: boolean; frd: string; ids: string[]; fix: boolean };
 };
-export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" };
+export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" | "needs" };
 
-const rowLines = (text: string): [string, string][] => text.split(/\r?\n/).flatMap((l) => frdIds(l).map((id): [string, string] => [id, l]));
+// A row of a table, by the id in its first cell: EX, DT, ST, INV, an FR and a RULE (SPEC-13-1). trace keeps its own narrower `frdIds`.
+const ROWID = /^\|\s*((?:EX|DT|ST|INV)-\d+|FR-[A-Z]+-\d+-\d+|RULE-\d+)\s*\|/;
+const IDS = /\b(?:(?:EX|DT|ST|INV)-\d+|FR-[A-Z]+-\d+-\d+|RULE-\d+)\b/g;
+const rowLines = (text: string): [string, string][] =>
+  text.split(/\r?\n/).flatMap((l) => {
+    const m = ROWID.exec(l);
+    return m ? [[m[1]!, l] as [string, string]] : [];
+  });
 const section = (text: string, name: string) =>
   text
     .split(/^## /m)
@@ -69,6 +76,8 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
     const id = idOf(d.path),
       t = text.get(resolve(d.path))!;
     for (const p of [d.parent, ...(d.also ?? [])]) if (p && text.has(resolve(p))) edge(id, idOf(p), "restsOn");
+    // needs: a row names another row of its own document in its text
+    for (const [rid, line] of rowLines(t)) for (const other of line.matchAll(IDS)) if (other[0] !== rid && ids.get(id)!.has(other[0])) edge(id + "#" + rid, id + "#" + other[0], "needs");
     if (d.kind !== "SPEC") continue;
     const parent = d.parent && text.has(resolve(d.parent)) ? idOf(d.parent) : undefined;
     if (parent) for (const [rid] of rowLines(section(t, "Rows"))) if (ids.get(parent)!.has(rid)) edge(id, parent + "#" + rid, "quotes");
@@ -208,4 +217,14 @@ export function independent(g: Graph): string[][] {
   const groups = new Map<string, string[]>();
   for (const id of ids) groups.set(find(id), [...(groups.get(find(id)) ?? []), id]);
   return [...groups.values()].map((x) => x.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
+}
+
+// The rows a spec quotes and the rows of that document they name, followed through, in the order of the parent, with the hash of each row node (SPEC-13-1).
+export function rowDeps(g: Pick<Graph, "nodes" | "edges">, specId: string): { parent: string; rows: { id: string; hash: string }[] } | undefined {
+  const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === specId)?.to;
+  if (!parent) return undefined;
+  const seen = new Set(g.edges.filter((e) => e.kind === "quotes" && e.from === specId).map((e) => e.to));
+  for (const at of seen) for (const e of g.edges) if (e.kind === "needs" && e.from === at) seen.add(e.to); // a Set visits what is added while it is walked
+  const rows = g.nodes.filter((n) => seen.has(n.id)).map((n) => ({ id: n.id.slice(parent.length + 1), hash: n.hash }));
+  return rows.length ? { parent, rows } : undefined;
 }

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1 } from "../scripts/drift.ts";
 import { createHash } from "node:crypto";
+import { buildGraph } from "../scripts/graph.ts";
 
 const PRODUCT = "# Product\n\nStatus: Draft\n\n## Summary\n\nA.\n\nLast change: 2026-11-01, x\n\nR-1 the system shall work.\n";
 const PRD = "# PRD\n\nStatus: Draft\n\n## Summary\n\nB.\n\nLast change: 2026-11-01, x\n\nThe system shall do RULE-1.\n";
@@ -406,4 +407,321 @@ test("EX-59: for 400 seeded random texts, normalizeV1, normalize and both finger
     expect([n, fingerprint(text)]).toEqual([n, oldHash(oldNormalize(text))]);
     expect([n, fingerprintV1(text)]).toEqual([n, oldHash(oldNormalizeV1(text))]);
   }
+});
+
+// SPEC-13-1 (REQ-44, D-55): the record of a spec lists the rows it quotes and the rows those name, and no hash of the whole FRD.
+const SUM13 = "## Summary\n\ns\n\nLast change: 2026-12-04, written\n";
+const EX1 = "| EX-1 | RULE-1 | positive | g | w | t |";
+const FRD13 =
+  "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" +
+  SUM13 +
+  "\n## Behavior\n\n| ID | Kind | Requirement |\n|---|---|---|\n| FR-CHAIN-01-1 | WHEN | the system shall x |\n| FR-CHAIN-01-2 | WHEN | the system shall y |\n" +
+  "\n## Rules and examples\n\n| ID | Rule | Covers |\n|---|---|---|\n| RULE-1 | A rule that holds. | FR-CHAIN-01-1 |\n| RULE-2 | Another rule. | FR-CHAIN-01-2 |\n" +
+  "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" +
+  EX1 +
+  "\n| EX-9 | RULE-2 | positive | g | w | t |\n";
+const SPEC13 =
+  "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" +
+  SUM13 +
+  "\n## Rows\n\n" +
+  EX1 +
+  "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n";
+function chain13(pin?: number) {
+  const root = mkdtempSync(join(tmpdir(), "drift13-"));
+  const files: Record<string, string> = { "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM13, "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM13, "docs/chain/frd/FRD-01-a.md": FRD13, "docs/chain/specs/SPEC-01-1-a.md": SPEC13 };
+  if (pin) files[".scriptorium/config.json"] = '{"format":' + pin + "}";
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  const spec = join(root, "docs/chain/specs/SPEC-01-1-a.md");
+  for (const d of ["docs/PRODUCT.md", "docs/chain/PRD.md", "docs/chain/frd/FRD-01-a.md"]) approve(join(root, d), root, "2026-12-04");
+  approve(spec, root, "2026-12-04");
+  return {
+    root,
+    line: rd(spec)
+      .split("\n")
+      .find((l) => l.startsWith("Approval: "))!,
+  };
+}
+const rowsRecord = /^Approval: content \S+; rows \.\.\/frd\/FRD-01-a\.md FR-CHAIN-01-1=\S+,RULE-1=\S+,EX-1=\S+$/;
+
+// covers: chain/FRD-13/EX-3
+test("EX-3: approving a spec lists the hash of the row it quotes and of the rows that row names, followed through, and no hash of the whole FRD", () => {
+  const { root, line } = chain13();
+  expect(line).toMatch(rowsRecord); // in the order of the FRD; EX-9, which nothing names, and FR-CHAIN-01-2 are absent
+  expect(line).not.toContain("rests on");
+  const nodes = new Map(buildGraph(root, []).nodes.map((n) => [n.id, n.hash]));
+  const f = "docs/chain/frd/FRD-01-a.md#";
+  expect(line.split("; rows ")[1]).toBe("../frd/FRD-01-a.md FR-CHAIN-01-1=" + nodes.get(f + "FR-CHAIN-01-1") + ",RULE-1=" + nodes.get(f + "RULE-1") + ",EX-1=" + nodes.get(f + "EX-1"));
+});
+
+// covers: chain/FRD-13/EX-17
+test("EX-17: a project pinned to format 5 gets the same row record", () => {
+  const { line } = chain13(5);
+  expect(line).toMatch(rowsRecord);
+  expect(line).not.toContain("rests on");
+});
+
+// SPEC-13-2 (REQ-44): a spec with a row record is suspect only when a row it lists changed. The chain is the one of SPEC-13-1: the spec quotes EX-1, which names RULE-1, which covers FR-CHAIN-01-1.
+const EX9 = "| EX-9 | RULE-2 | positive | g | w | t |";
+function after13(edit: (frd: string) => string) {
+  const { root } = chain13();
+  const frd = join(root, "docs/chain/frd/FRD-01-a.md");
+  const before = rd(frd);
+  const next = edit(before);
+  expect(next).not.toBe(before); // the edit did something
+  writeFileSync(frd, next);
+  const fails = driftFails(root).fails.map((f) => f.replaceAll("\\", "/"));
+  return { spec: fails.filter((f) => f.includes("SPEC-01-1-a.md")), fails, root };
+}
+
+// covers: chain/FRD-13/EX-1
+test("EX-1: a new row in the FRD leaves the spec passing", () => {
+  expect(after13((t) => t.replace(EX9, EX9 + "\n| EX-10 | RULE-2 | positive | g | w | t |")).spec).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-2
+test("EX-2: a row the spec neither quotes nor names, reworded, leaves the spec passing", () => {
+  expect(after13((t) => t.replace(EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |")).spec).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-5
+test("EX-5: the quoted row changes: the spec is suspect and the failure names EX-1", () => {
+  const r = after13((t) => t.replace(EX1, "| EX-1 | RULE-1 | positive | g | w | changed |")).spec;
+  expect(r.length).toBe(1);
+  expect(r[0]).toContain("suspect");
+  expect(r[0]).toContain("EX-1");
+});
+
+// covers: chain/FRD-13/EX-6
+test("EX-6: the row it names changes while the quoted row does not: suspect, naming RULE-1", () => {
+  const r = after13((t) => t.replace("A rule that holds.", "A rule that no longer holds.")).spec;
+  expect(r.length).toBe(1);
+  expect(r[0]).toContain("suspect");
+  expect(r[0]).toContain("RULE-1");
+});
+
+// covers: chain/FRD-13/EX-7
+test("EX-7: the quoted row is removed: suspect, naming EX-1 as missing", () => {
+  const r = after13((t) => t.replace(EX1 + "\n", "")).spec;
+  expect(r.length).toBe(1);
+  expect(r[0]).toContain("suspect");
+  expect(r[0]).toContain("EX-1");
+  expect(r[0]).toContain("missing");
+});
+
+// covers: chain/FRD-13/EX-8
+test("EX-8: runs of spaces, blank lines and line endings in the quoted row change nothing", () => {
+  const spaced = after13((t) => t.replace(EX1, "\n| EX-1   | RULE-1    | positive | g | w | t |\n").replace(/\n/g, "\r\n"));
+  expect(spaced.spec).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-4
+test("EX-4: a PRD row reworded makes its FRD suspect, because only a spec has a row record", () => {
+  const { root } = chain13();
+  const prd = join(root, "docs/chain/PRD.md");
+  writeFileSync(prd, rd(prd) + "\n| R-1 | reworded |\n");
+  const fails = driftFails(root).fails.map((f) => f.replaceAll("\\", "/"));
+  const frd = fails.filter((f) => f.includes("/frd/FRD-01-a.md: "));
+  expect(frd.length).toBe(1);
+  expect(frd[0]).toContain("suspect");
+});
+
+// SPEC-13-2: one status run builds the graph once, though a spec has a row record. The counter wraps buildGraph in an in-memory copy of graph.ts.
+const GRAPHS = String.raw`import { plugin } from "bun";
+plugin({
+  name: "count-buildGraph",
+  setup(build) {
+    build.onLoad({ filter: /scripts.graph\.ts$/ }, async (args) => {
+      const src = (await Bun.file(args.path).text()).replace(/^#![^\n]*\n/, "");
+      const head = "export function buildGraph(";
+      if (!src.includes(head)) throw new Error("buildGraph signature not found");
+      const pre = "let __n = 0;\nprocess.on('exit', () => console.error('BUILDGRAPH_CALLS=' + __n));\n";
+      return { contents: pre + src.replace(head, "function __buildGraph(") + "\nexport const buildGraph: typeof __buildGraph = (...a) => (__n++, __buildGraph(...a));\n", loader: "ts" };
+    });
+  },
+});
+`;
+
+// covers: chain/FRD-13/EX-5
+test("a status run over a chain with a row-record spec builds the graph once", async () => {
+  const { root } = chain13();
+  const plug = join(mkdtempSync(join(tmpdir(), "drift13-count-")), "count.js");
+  writeFileSync(plug, GRAPHS);
+  const proc = Bun.spawn(["bun", "--preload", plug, join(import.meta.dir, "..", "scripts", "check.ts"), "status", root], { stdout: "pipe", stderr: "pipe" });
+  const [err] = await Promise.all([new Response(proc.stderr).text(), new Response(proc.stdout).text(), proc.exited]);
+  expect(Number(/BUILDGRAPH_CALLS=(\d+)/.exec(err)?.[1])).toBe(1);
+});
+
+// SPEC-13-3 (REQ-44): clear rewrites the rows, and records of the old form keep working.
+const paths13 = (root: string) => ({ frd: join(root, "docs/chain/frd/FRD-01-a.md"), spec: join(root, "docs/chain/specs/SPEC-01-1-a.md") });
+const edit13 = (root: string, from: string, to: string) => {
+  const f = paths13(root).frd;
+  writeFileSync(f, rd(f).replace(from, to));
+};
+const approvalAt = (text: string) => text.split("\n").findIndex((l) => l.startsWith("Approval: "));
+const specFails13 = (root: string) =>
+  driftFails(root)
+    .fails.map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.includes("SPEC-01-1-a.md"));
+// the spec as an older Scriptorium approved it: the hash of the whole FRD, no rows
+function oldForm(root: string) {
+  const { frd, spec } = paths13(root);
+  const ls = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  ls[i] = ls[i]!.split("; rows ")[0] + "; rests on ../frd/FRD-01-a.md " + fingerprint(rd(frd));
+  writeFileSync(spec, ls.join("\n"));
+}
+
+// covers: chain/FRD-13/EX-9
+test("EX-9: clearing a spec suspect by EX-1 changes only the row hashes of its Approval line, and the spec then passes", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  const before = rd(spec).split("\n");
+  edit13(root, EX1, "| EX-1 | RULE-1 | positive | g | w | changed |");
+  expect(specFails13(root).length).toBe(1); // suspect first
+  clear(spec, root);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i)); // no other line changes
+  const [b, a] = [before[i]!, after[i]!];
+  expect(a).toMatch(rowsRecord);
+  expect(a.split(";")[0]).toBe(b.split(";")[0]); // content hash as it was
+  expect(a.match(/(\w[\w-]*)=/g)).toEqual(b.match(/(\w[\w-]*)=/g)); // the same rows, in the same order
+  expect(a).not.toBe(b);
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-10
+test("EX-10: clear is refused when the body of the spec changed, and the file is untouched", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  edit13(root, EX1, "| EX-1 | RULE-1 | positive | g | w | changed |");
+  writeFileSync(spec, rd(spec).replace("## Out of scope\nn\n", "## Out of scope\nn, edited\n"));
+  const before = rd(spec);
+  expect(() => clear(spec, root)).toThrow("body changed since approval: approve it again");
+  expect(rd(spec)).toBe(before);
+});
+
+// covers: chain/FRD-13/EX-15
+test("EX-15: a spec with the old whole-FRD record passes while the FRD is unchanged", () => {
+  const { root } = chain13();
+  oldForm(root);
+  expect(rd(paths13(root).spec)).toContain("; rests on ../frd/FRD-01-a.md");
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-16
+test("EX-16: the same spec is suspect when any row of the FRD is reworded, and the failure names the FRD", () => {
+  const { root } = chain13();
+  oldForm(root);
+  edit13(root, EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |");
+  const f = specFails13(root);
+  expect(f.length).toBe(1);
+  expect(f[0]).toContain("suspect");
+  expect(f[0]).toContain("../frd/FRD-01-a.md");
+  expect(f[0]).not.toContain("#");
+});
+
+// covers: chain/FRD-13/EX-18
+test("EX-18: clearing a spec suspect with the old record writes the rows and changes no other line", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  oldForm(root);
+  edit13(root, EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |");
+  const before = rd(spec).split("\n");
+  clear(spec, root);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after[i]).toMatch(rowsRecord);
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
+  expect(specFails13(root)).toEqual([]);
+});
+
+// SPEC-13-5 (REQ-44): `drift.ts rewrite-records [root]` rewrites the old record of each spec that is not suspect, at any pin, and lists each suspect spec untouched.
+function rewrite(root: string) {
+  const p = Bun.spawnSync(["bun", join(import.meta.dir, "..", "scripts", "drift.ts"), "rewrite-records", root], { cwd: root });
+  return { code: p.exitCode, out: (p.stdout.toString() + p.stderr.toString()).replaceAll("\\", "/") };
+}
+// A second FRD and a spec on it, approved, in the old form.
+function second13(root: string) {
+  const frd = join(root, "docs/chain/frd/FRD-02-b.md"),
+    spec = join(root, "docs/chain/specs/SPEC-02-1-b.md");
+  writeFileSync(frd, FRD13.replaceAll("FRD-01", "FRD-02").replaceAll("FR-CHAIN-01", "FR-CHAIN-02"));
+  writeFileSync(spec, SPEC13.replace("SPEC-01-1", "SPEC-02-1").replace("FRD-01-a.md", "FRD-02-b.md"));
+  approve(frd, root, "2026-12-04");
+  approve(spec, root, "2026-12-04");
+  const ls = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  ls[i] = ls[i]!.split("; rows ")[0] + "; rests on ../frd/FRD-02-b.md " + fingerprint(rd(frd));
+  writeFileSync(spec, ls.join("\n"));
+  return { frd, spec };
+}
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: at format 5, a spec that is not suspect gets the row record and no other line changes", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  const before = rd(spec).split("\n");
+  const r = rewrite(root);
+  expect(r.code).toBe(0);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after[i]).toMatch(rowsRecord);
+  expect(after[i]!.split(";")[0]).toBe(before[i]!.split(";")[0]); // the body fingerprint is the same
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-20
+test("EX-20: a suspect spec is left as it is and listed", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  const two = second13(root);
+  writeFileSync(two.frd, rd(two.frd).replace(EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |")); // the second spec is now suspect
+  const fails = driftFails(root).fails.map((f) => f.replaceAll("\\", "/"));
+  expect(fails.some((f) => f.includes("SPEC-02-1-b.md") && f.includes("suspect"))).toBe(true); // the premise: it is suspect, the first spec is not
+  expect(fails.some((f) => f.includes("SPEC-01-1-a.md"))).toBe(false);
+  const [mineBefore, suspectBefore] = [rd(spec), rd(two.spec)];
+  const r = rewrite(root);
+  expect(r.code).toBe(0);
+  expect(rd(two.spec)).toBe(suspectBefore);
+  expect(r.out).toContain("left as it is");
+  expect(r.out).toContain("SPEC-02-1-b.md");
+  expect(rd(spec)).not.toBe(mineBefore); // the other spec, not suspect, was rewritten
+  expect(rd(spec).split("\n")[approvalAt(rd(spec))]).toMatch(rowsRecord);
+});
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: a second run rewrites and prints nothing, and a spec already in row form is not rewritten", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  oldForm(root);
+  expect(rewrite(root).out).toContain("rewritten: ");
+  const once = rd(spec);
+  const again = rewrite(root);
+  expect(again.code).toBe(0);
+  expect(again.out).not.toContain("rewritten");
+  expect(rd(spec)).toBe(once);
+  const fresh = chain13(5); // approved in the row form from the start
+  const before = rd(paths13(fresh.root).spec);
+  expect(rewrite(fresh.root).out).not.toContain("rewritten");
+  expect(rd(paths13(fresh.root).spec)).toBe(before);
+});
+
+// covers: chain/FRD-13/EX-19
+test("EX-19: a spec resting on a request, whose record has no rows to list, is neither rewritten nor reported", () => {
+  const { root } = chain13(5);
+  const { spec } = paths13(root);
+  const reqPath = join(root, "docs/requests/REQ-1-x.md");
+  mkdirSync(join(root, "docs/requests"), { recursive: true });
+  writeFileSync(reqPath, "# REQ-1: x\n\nStatus: Accepted\n\n" + SUM13);
+  writeFileSync(spec, rd(spec).replace("Rests on: ../frd/FRD-01-a.md", "Rests on: ../../requests/REQ-1-x.md"));
+  approve(spec, root, "2026-12-04");
+  const before = rd(spec);
+  expect(rewrite(root).out).not.toContain("SPEC-01-1-a.md");
+  expect(rd(spec)).toBe(before);
 });
