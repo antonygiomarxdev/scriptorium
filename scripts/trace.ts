@@ -129,12 +129,19 @@ export function traceFails(docsRoot: string, testDirs: string[], pin = readForma
       if (!f.ids.includes(id)) fails.push("waiver for an id the FRD does not define: " + name(id));
       else if (!why) fails.push("waiver without a reason: " + name(id));
     }
+    // D-42: once an Approved spec rests on this FRD and every such spec is built (each row it quotes is tagged), an untagged row fails, with no pending note
+    const mine = specs.filter((s) => s.frd === resolve(f.path));
+    const allBuilt = mine.length > 0 && mine.every((s) => [...s.ids].every((o) => hit.has(f.path + "|" + o)));
     for (const id of f.ids) {
       if (hit.has(f.path + "|" + id) || f.waive[id] !== undefined) continue;
       if (id.startsWith("DT-")) notes.push("untagged: " + name(id) + " (" + relative(docsRoot, f.path) + ")");
       else if (f.approved) {
         const where = name(id) + " (" + relative(docsRoot, f.path) + ")";
         // D-37: an untagged row is pending, a NOTE, unless an Approved spec that quotes it is started: at least one other row it quotes carries a tag
+        if (allBuilt) {
+          fails.push("[format 6] uncovered: " + where);
+          continue;
+        }
         const started = specs.some((s) => s.frd === resolve(f.path) && s.ids.has(id) && [...s.ids].some((o) => o !== id && hit.has(f.path + "|" + o)));
         if (started) fails.push("[format 2] uncovered: " + where);
         else notes.push("pending: " + where + ", not built yet: no started Approved spec quotes it");
@@ -156,4 +163,25 @@ if (import.meta.main) {
   for (const w of warnings) console.log(w);
   for (const f of fails) console.log("FAIL " + f);
   process.exit(fails.length ? 1 : 0);
+}
+
+// SPEC-01-3: "<FRD> <test file>: <ids it tags>" per FRD and file, then "<FRD>: <n> untagged" per approved FRD (non-DT rows with no tag and no waiver).
+export function traceReport(docsRoot: string, testDirs: string[]): string[] {
+  const frds = loadFrds(docsRoot).filter((f) => !f.superseded),
+    per = new Map<Frd, Map<string, Set<string>>>();
+  for (const t of scanTags(...testDirs)) {
+    const cands = frds.filter((f) => f.frd === t.frd && (!t.slice || f.slice === t.slice));
+    const f = cands.length === 1 ? cands[0]! : undefined; // ambiguous and dead tags are the scan's failures, not report lines
+    if (!f || !f.ids.includes(t.id)) continue;
+    const files = per.get(f) ?? new Map<string, Set<string>>();
+    files.set(t.file, (files.get(t.file) ?? new Set()).add(t.id));
+    per.set(f, files);
+  }
+  const lines: string[] = [];
+  for (const [f, files] of per) for (const [file, ids] of files) lines.push(f.frd + " " + toPosix(file) + ": " + [...ids].join(", "));
+  for (const f of frds.filter((x) => x.approved)) {
+    const tagged = new Set([...(per.get(f)?.values() ?? [])].flatMap((x) => [...x]));
+    lines.push(f.frd + ": " + f.ids.filter((id) => !id.startsWith("DT-") && !tagged.has(id) && f.waive[id] === undefined).length + " untagged");
+  }
+  return lines;
 }

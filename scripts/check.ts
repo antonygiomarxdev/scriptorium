@@ -12,14 +12,14 @@
 //   bun scripts/check.ts approve <doc> [root] [--date YYYY-MM-DD]   write Status and the Approval record (default: today)
 //   bun scripts/check.ts clear <doc> [root]        rewrite the parent fingerprints of a suspect document
 //   bun scripts/check.ts drift [root]              fail an approved document whose body or parent changed since approval
-//   bun scripts/check.ts trace [root] [test dir]...  covers tags against the ids the FRDs define (default test dir: test)
+//   bun scripts/check.ts trace [root] [test dir]... [--report]  covers tags against the ids the FRDs define (default test dir: test); --report lists the ids each test file tags
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
-import { traceFails } from "./trace.ts";
+import { traceFails, traceReport } from "./trace.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -721,7 +721,7 @@ const USAGE = [
   "check.ts summary <file>",
   "check.ts approve|clear <doc> [root]",
   "check.ts drift [root]",
-  "check.ts trace [root] [test dir]...",
+  "check.ts trace [root] [test dir]... [--report]",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
 ];
@@ -807,13 +807,16 @@ if (import.meta.main) {
     finish(r.fails, "drift");
   }
   if (kind === "trace") {
-    const root = a ?? ".";
-    const dirs = args.slice(2).length ? args.slice(2) : [join(root, "test")].filter(existsSync);
+    const report = args.includes("--report"),
+      rest = args.slice(1).filter((x) => x !== "--report"),
+      root = rest[0] ?? ".";
+    const dirs = rest.slice(1).length ? rest.slice(1) : [join(root, "test")].filter(existsSync);
     if (!dirs.length || !dirs.every(existsSync)) {
       console.error("no test directory to scan");
       process.exit(2);
     }
     const r = traceFails(join(root, "docs"), dirs);
+    if (report) for (const l of traceReport(join(root, "docs"), dirs)) console.log(l);
     for (const n of r.notes) console.log("NOTE", n);
     finish(r.fails, "trace", r.warnings);
   }
