@@ -1712,7 +1712,12 @@ async function nestedAt6(edit: boolean, ...cmd: string[]) {
     "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
     "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM,
     "docs/chain/frd/FRD-01-a.md": "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + rows.join("\n") + "\n",
-    "docs/chain/specs/SPEC-01-1-a.md": "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" + SUM + "\n## Rows\n\n" + rows.join("\n") + "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n",
+    "docs/chain/specs/SPEC-01-1-a.md":
+      "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" +
+      SUM +
+      "\n## Rows\n\n" +
+      rows.join("\n") +
+      "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n",
     "apps/x/test/a.test.ts": "// cov" + "ers: FRD-01/EX-1\n",
     ".scriptorium/config.json": '{"format":6}',
   };
