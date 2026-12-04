@@ -219,3 +219,59 @@ test("EX-60: a code file that three specs name is read once when the graph is bu
     spy.mockRestore();
   }
 });
+
+// SPEC-01-8: a cycle of parents. Format 6 is not released (NEWEST is 5), so the EX-52 run raises NEWEST to 6 in an in-memory copy of format.ts.
+const NEWEST6 = String.raw`import { plugin } from "bun";
+plugin({
+  name: "newest-6",
+  setup(build) {
+    build.onLoad({ filter: /scripts.format\.ts$/ }, async (args) => {
+      const src = (await Bun.file(args.path).text()).replace(/^#![^\n]*\n/, "");
+      if (!/NEWEST = \d+/.test(src)) throw new Error("NEWEST not found");
+      return { contents: src.replace(/NEWEST = \d+/, "NEWEST = 6"), loader: "ts" };
+    });
+  },
+});
+`;
+const TP = (rests: string) => "# TP\n\nStatus: Draft\nRests on: " + rests + "\n\n" + SUM;
+const loop = () => proj({ more: { "docs/chain/tp/TP-01-a.md": TP("./TP-01-b.md"), "docs/chain/tp/TP-01-b.md": TP("./TP-01-a.md") } });
+const pinned = (root: string, n: number) => {
+  mkdirSync(join(root, ".scriptorium"), { recursive: true });
+  writeFileSync(join(root, ".scriptorium", "config.json"), '{"format":' + n + "}");
+  return root;
+};
+async function status(root: string, preload?: string) {
+  const args = [preload ? "--preload" : "", preload ?? ""].filter(Boolean);
+  const p = Bun.spawn(["bun", ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "status"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  return { code, out: (out + err).replaceAll("\\", "/") };
+}
+const six = () => {
+  const f = join(mkdtempSync(join(tmpdir(), "scriptorium-six-")), "six.js");
+  writeFileSync(f, NEWEST6);
+  return f;
+};
+
+// covers: chain/FRD-01/EX-52
+test("EX-52: two TPs resting on each other fail status, naming both; a chain with no cycle does not", async () => {
+  const r = await status(pinned(loop(), 6), six());
+  expect(r.code).toBe(1);
+  const line = r.out.split("\n").find((l) => l.startsWith("FAIL") && l.includes("cycle"));
+  expect(line).toBeDefined();
+  expect(line).toContain("TP-01-a.md");
+  expect(line).toContain("TP-01-b.md");
+  const ok = await status(pinned(proj(), 6), six());
+  expect(ok.code).toBe(0);
+  expect(ok.out).not.toContain("cycle");
+});
+
+// covers: chain/FRD-01/EX-53
+test("EX-53: under a pin before format 6 the cycle is a warning and status passes", async () => {
+  const r = await status(pinned(loop(), 5));
+  expect(r.code).toBe(0);
+  const line = r.out.split("\n").find((l) => l.startsWith("WARN") && l.includes("(format 6)") && l.includes("cycle"));
+  expect(line).toBeDefined();
+  expect(line).toContain("TP-01-a.md");
+  expect(line).toContain("TP-01-b.md");
+  expect(r.out).not.toMatch(/^FAIL/m);
+});

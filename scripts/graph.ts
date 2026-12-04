@@ -123,3 +123,27 @@ export function orphans(g: Graph): string[] {
   return out;
 }
 
+
+// Each cycle of restsOn edges, as the document ids from the repeated one back to it (SPEC-01-8). Depth first, with an in-progress path and a visited set.
+export function cycles(g: Pick<Graph, "edges">): string[][] {
+  const next = new Map<string, string[]>();
+  for (const e of g.edges) if (e.kind === "restsOn") next.set(e.from, [...(next.get(e.from) ?? []), e.to]);
+  const done = new Set<string>(),
+    found = new Map<string, string[]>(),
+    path: string[] = [];
+  const visit = (id: string) => {
+    const at = path.indexOf(id);
+    if (at >= 0) {
+      const cycle = [...path.slice(at), id];
+      found.set([...new Set(cycle)].sort().join("|"), cycle); // one report per set of documents
+      return;
+    }
+    if (done.has(id)) return;
+    path.push(id);
+    for (const to of next.get(id) ?? []) visit(to);
+    path.pop();
+    done.add(id);
+  };
+  for (const id of next.keys()) visit(id);
+  return [...found.values()];
+}

@@ -22,7 +22,7 @@ import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
-import { buildGraph, impact, orphans } from "./graph.ts";
+import { buildGraph, cycles, impact, orphans } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -772,10 +772,11 @@ if (import.meta.main) {
 
   if (kind === "status") {
     const root = a && !a.startsWith("--") ? a : ".";
-    const { docs, fails: chainFails } = buildGraph(root, []);
+    const graph = buildGraph(root, []),
+      { docs, fails: chainFails } = graph;
     const rel = (p: string) => toPosix(relative(root, p));
     const drift = driftFails(root, docs);
-    const g = gate([...chainFails, ...drift.fails, ...reworkFails(root)], readFormat(root));
+    const g = gate([...chainFails, ...cycles(graph).map((c) => "[format 6] cycle: " + c.join(", ")), ...drift.fails, ...reworkFails(root)], readFormat(root));
     const fails = g.fails;
     console.log("| Document | Kind | Status |\n|---|---|---|");
     for (const d of docs) console.log("| " + rel(d.path) + " | " + d.kind + " | " + d.status + " |");
