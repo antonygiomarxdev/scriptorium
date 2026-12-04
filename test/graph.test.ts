@@ -314,3 +314,45 @@ test("EX-54: of two quoted rows only the one that changed gets a warning", async
   expect(warnLine(r.out)).toBeDefined();
   expect(r.out.split("\n").filter((l) => l.startsWith("WARN") && l.includes("EX-2") && l.includes("changed"))).toEqual([]);
 });
+
+// SPEC-01-10: which specs are independent. Specs are approved and tagged as the row says; the command prints one line per group of the specs not built.
+function indep(specs: Record<string, { quoted: string; files: string[] }>, tagged: string[]) {
+  const more: Record<string, string> = { "test/a.test.ts": "// nothing\n" + tagged.map((t) => "// " + cov("FRD-01/" + t)).join("\n") + "\n" };
+  for (const [name, s] of Object.entries(specs)) more["docs/chain/specs/" + name + "-x.md"] = spec(s.quoted, s.files.map((f) => "| `" + f + "` | Create | x |").join("\n"));
+  const root = proj({ rows: "| EX-1 | a |\n| EX-2 | b |", more });
+  const d = (p: string) => approve(join(root, p), root, "2026-12-04");
+  ["docs/PRODUCT.md", "docs/chain/PRD.md", FRD_ID, SPEC_ID, ...Object.keys(more).filter((p) => p.includes("/specs/"))].forEach(d);
+  return root;
+}
+const groups = (out: string) => out.split("\n").filter((l) => /^group \d+:/.test(l));
+const ONE = { quoted: "| EX-1 | a |", files: [] as string[] };
+
+// covers: chain/FRD-01/EX-56
+test("EX-56: two specs not built that name different files are in groups of their own", async () => {
+  const root = indep({ "SPEC-01-2": { ...ONE, files: ["scripts/a.ts"] }, "SPEC-01-3": { ...ONE, files: ["scripts/b.ts"] } }, []);
+  const r = await cli(root, "independent");
+  expect(r.code).toBe(0);
+  const g = groups(r.out).filter((l) => l.includes("SPEC-01-2") || l.includes("SPEC-01-3"));
+  expect(g.length).toBe(2);
+  expect(g.every((l) => !(l.includes("SPEC-01-2") && l.includes("SPEC-01-3")))).toBe(true);
+});
+
+// covers: chain/FRD-01/EX-57
+test("EX-57: two specs that also share a file are in one group", async () => {
+  const files = ["scripts/c.ts"];
+  const root = indep({ "SPEC-01-2": { ...ONE, files: ["scripts/a.ts", ...files] }, "SPEC-01-3": { ...ONE, files: ["scripts/b.ts", ...files] } }, []);
+  const r = await cli(root, "independent");
+  expect(r.code).toBe(0);
+  expect(groups(r.out).filter((l) => l.includes("SPEC-01-2") && l.includes("SPEC-01-3")).length).toBe(1);
+});
+
+// covers: chain/FRD-01/EX-58
+test("EX-58: a built spec is not listed, and the spec not built that shares its file is in a group of its own", async () => {
+  const root = indep({ "SPEC-01-2": { quoted: "| EX-1 | a |", files: ["scripts/a.ts"] }, "SPEC-01-3": { quoted: "| EX-2 | b |", files: ["scripts/a.ts"] } }, ["EX-1"]);
+  const r = await cli(root, "independent");
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("SPEC-01-2");
+  const g = groups(r.out).filter((l) => l.includes("SPEC-01-3"));
+  expect(g.length).toBe(1);
+  expect(g[0]).not.toContain("SPEC-01-1");
+});

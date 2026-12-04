@@ -15,6 +15,7 @@
 //   bun scripts/check.ts trace [root] [test dir]... [--report]  covers tags against the ids the FRDs define (default test dir: test); --report lists the ids each test file tags
 //   bun scripts/check.ts impact <doc>#<ID> [root]  what rests on a row: its specs, tests and files
 //   bun scripts/check.ts orphans [root]            rows no spec quotes, ADRs and requests nothing cites (prints, never fails)
+//   bun scripts/check.ts independent [root]        the specs not built, grouped by the files they name: groups can be built at the same time
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -22,7 +23,7 @@ import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
-import { buildGraph, changedQuotes, cycles, impact, orphans, rested } from "./graph.ts";
+import { buildGraph, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -727,6 +728,7 @@ const USAGE = [
   "check.ts trace [root] [test dir]... [--report]",
   "check.ts impact <doc>#<ID> [root]",
   "check.ts orphans [root]",
+  "check.ts independent [root]",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
 ];
@@ -845,6 +847,11 @@ if (import.meta.main) {
     } catch (e) {
       finish([(e as Error).message], "impact");
     }
+    process.exit(0);
+  }
+  if (kind === "independent") {
+    const root = a ?? ".";
+    independent(buildGraph(root, [join(root, "test")].filter(existsSync))).forEach((grp, i) => console.log("group " + (i + 1) + ": " + grp.map((id) => basename(id, ".md")).join(", ")));
     process.exit(0);
   }
   if (kind === "migrate") {

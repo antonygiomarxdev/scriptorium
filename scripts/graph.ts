@@ -157,15 +157,34 @@ export function rested(g: Pick<Graph, "edges">, specId: string, rowId: string): 
   };
 }
 
-// The quoted rows of approved specs that are not built (a quoted row has no covers edge yet) and that their parent no longer has as quoted: gone, or with other text.
-export function changedQuotes(g: Graph): { spec: string; id: string }[] {
-  const hash = new Map(g.nodes.map((n) => [n.id, n.hash])),
-    covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to)),
-    out: { spec: string; id: string }[] = [];
-  for (const n of g.nodes) {
+// The approved specs that are not built: some row they quote has no test tagging it yet. Built specs are history.
+function notBuilt(g: Graph): { spec: Node; parent: string }[] {
+  const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
+  return g.nodes.flatMap((n) => {
     const parent = n.spec?.approved ? g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to : undefined;
-    if (!parent || n.spec!.ids.every((id) => covered.has(parent + "#" + id))) continue; // built: history
-    for (const id of n.spec!.ids) if (hash.get(n.id + "#" + id) !== hash.get(parent + "#" + id)) out.push({ spec: n.id, id });
+    return parent && !n.spec!.ids.every((id) => covered.has(parent + "#" + id)) ? [{ spec: n, parent }] : [];
+  });
+}
+
+// The quoted rows of those specs that their parent no longer has as quoted: gone, or with other text.
+export function changedQuotes(g: Graph): { spec: string; id: string }[] {
+  const hash = new Map(g.nodes.map((n) => [n.id, n.hash]));
+  return notBuilt(g).flatMap(({ spec, parent }) => spec.spec!.ids.filter((id) => hash.get(spec.id + "#" + id) !== hash.get(parent + "#" + id)).map((id) => ({ spec: spec.id, id })));
+}
+
+// The specs not built, grouped so that two share a group only through a path in their Files tables (SPEC-01-10); each group sorted by id.
+export function independent(g: Graph): string[][] {
+  const ids = notBuilt(g).map((x) => x.spec.id),
+    root = new Map(ids.map((id) => [id, id]));
+  const find = (id: string): string => (root.get(id) === id ? id : find(root.get(id)!));
+  const owner = new Map<string, string>(); // file -> the first spec that names it
+  for (const e of g.edges) {
+    if (e.kind !== "names" || !root.has(e.from)) continue;
+    const first = owner.get(e.to);
+    if (first === undefined) owner.set(e.to, e.from);
+    else root.set(find(e.from), find(first));
   }
-  return out;
+  const groups = new Map<string, string[]>();
+  for (const id of ids) groups.set(find(id), [...(groups.get(find(id)) ?? []), id]);
+  return [...groups.values()].map((x) => x.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
 }
