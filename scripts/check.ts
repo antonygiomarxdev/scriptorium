@@ -23,6 +23,7 @@ import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
+import { testFiles } from "./testfiles.ts";
 import { buildGraph, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
@@ -822,7 +823,7 @@ if (import.meta.main) {
     const report = args.includes("--report"),
       rest = args.slice(1).filter((x) => x !== "--report"),
       root = rest[0] ?? ".";
-    const dirs = rest.slice(1).length ? rest.slice(1) : [join(root, "test")].filter(existsSync);
+    const dirs = rest.slice(1).length ? rest.slice(1) : testFiles(root); // no folder given: every test file of the project (SPEC-14-3)
     if (!dirs.length || !dirs.every(existsSync)) {
       console.error("no test directory to scan");
       process.exit(2);

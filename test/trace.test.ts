@@ -348,3 +348,90 @@ test("EX-39: a property tag on a row the fix spec does not quote does not satisf
   expect(noProp(r.fails).length).toBe(1);
   expect(noProp(r.fails)[0]).toContain("SPEC-01-1");
 });
+
+// SPEC-14-3 (REQ-47): trace with no folder reads the list of test files from format 6. Format 6 is not released (NEWEST is 5), so those runs raise NEWEST to 6 in an in-memory copy of format.ts.
+const NEWEST_6 = String.raw`import { plugin } from "bun";
+plugin({
+  name: "newest-6",
+  setup(build) {
+    build.onLoad({ filter: /scripts.format\.ts$/ }, async (args) => {
+      const src = (await Bun.file(args.path).text()).replace(/^#![^\n]*\n/, "");
+      if (!/NEWEST = \d+/.test(src)) throw new Error("NEWEST not found");
+      return { contents: src.replace(/NEWEST = \d+/, "NEWEST = 6"), loader: "ts" };
+    });
+  },
+});
+`;
+// An approved FRD-01 with EX-1 and EX-2, and the given test files; the project is pinned to `pin`.
+function project14(tests: Record<string, string>, pin: number, more: Record<string, string> = {}) {
+  const root = mkdtempSync(join(tmpdir(), "trace14-"));
+  const files: Record<string, string> = { "docs/chain/frd/FRD-01-x.md": frdText(APPROVED, ROWS), ".scriptorium/config.json": '{"format":' + pin + "}", ...more, ...tests };
+  for (const [p, c] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, p)), { recursive: true });
+    writeFileSync(join(root, p), c);
+  }
+  return root;
+}
+async function trace14(root: string, six: boolean, ...dirs: string[]) {
+  const args: string[] = [];
+  if (six) {
+    const f = join(mkdtempSync(join(tmpdir(), "trace14-plug-")), "six.js");
+    writeFileSync(f, NEWEST_6);
+    args.push("--preload", f);
+  }
+  const p = Bun.spawn(["bun", ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "trace", root, ...dirs], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  return { code, out: (out + err).replaceAll("\\", "/") };
+}
+const both = cov("FRD-01/EX-1", "FRD-01/EX-2");
+const dead = cov("FRD-01/EX-1", "FRD-01/EX-2", "FRD-01/EX-99");
+
+// covers: chain/FRD-14/EX-8
+test("EX-8: at format 6 the tags in apps/x/test cover every approved example", async () => {
+  const r = await trace14(project14({ "apps/x/test/a.test.ts": both }, 6), true);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("uncovered");
+});
+
+// covers: chain/FRD-14/EX-9
+test("EX-9: at format 6 a dead tag in apps/x/test fails and is named", async () => {
+  const r = await trace14(project14({ "apps/x/test/a.test.ts": dead }, 6), true);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAIL");
+  expect(r.out).toContain("dead tag FRD-01/EX-99");
+});
+
+// covers: chain/FRD-14/EX-10
+test("EX-10: at format 5 the same dead tag is a warning and trace passes", async () => {
+  const r = await trace14(project14({ "apps/x/test/a.test.ts": dead, "test/a.test.ts": both }, 5), false);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 6)");
+  expect(r.out).toContain("dead tag FRD-01/EX-99");
+});
+
+// covers: chain/FRD-14/EX-15
+test("EX-15: with a folder given, trace reads only the files of that folder", async () => {
+  const root = project14({ "apps/x/test/a.test.ts": dead, "test/a.test.ts": both }, 6);
+  const r = await trace14(root, true, join(root, "test"));
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("EX-99"); // the dead tag in apps/x/test is not read
+});
+
+// covers: chain/FRD-14/EX-16
+test("EX-16: with only a root test folder, trace with no folder gives the output it gave with that folder", async () => {
+  const root = project14({ "test/a.test.ts": cov("FRD-01/EX-1") }, 6); // EX-2 uncovered, so the output has a line to compare
+  const [none, given] = [await trace14(root, true), await trace14(root, true, join(root, "test"))];
+  expect(none).toEqual(given);
+  expect(none.out).toContain("PASS");
+});
+
+// covers: chain/FRD-14/EX-8
+test("EX-8: trace with no folder reads the nested test folders at every format, so a tag kept only there still covers its example", async () => {
+  const tests = { "test/a.test.ts": cov("FRD-01/EX-1"), "apps/x/test/b.test.ts": cov("FRD-01/EX-2") }; // EX-2 is tagged only in a nested folder
+  const specs = Object.fromEntries(Object.entries(QUOTE(ROWS)).map(([k, v]) => ["docs/" + k, v])); // a started spec quotes both rows, so an untagged one fails
+  const [five, six] = [await trace14(project14(tests, 5, specs), false), await trace14(project14(tests, 6, specs), true)];
+  for (const r of [five, six]) {
+    expect(r.out).not.toContain("uncovered");
+    expect(r.code).toBe(0);
+  }
+});
