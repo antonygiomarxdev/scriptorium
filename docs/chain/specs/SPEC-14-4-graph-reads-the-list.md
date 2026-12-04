@@ -1,7 +1,7 @@
 # SPEC-14-4: Status, impact and independent specs read the list from format 6
 
 Status: Approved (2026-12-04)
-Approval: content celfolSsWWms; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,RULE-3=nfwjWZsn5E6J,EX-11=5iY0H5sq1mdH,EX-12=RPkLxysSg7j4
+Approval: content celfolSsWWms; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,RULE-3=dD4EcEVli4eN,EX-11=5iY0H5sq1mdH,EX-12=RPkLxysSg7j4
 Rests on: ../frd/FRD-14-where-tests-live.md
 
 ## Summary

@@ -1,11 +1,11 @@
 # FRD-14: One list of where the tests are
 
 Status: Approved (2026-12-04)
-Approval: content mSL1Y5UrhoUP; rests on ../PRD.md ml-3mwDvadhP
+Approval: content SWAGWikHbyU5; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
-The gate, trace, the graph and the hooks read `covers:` tags from one list of the project's test files: the files git lists, tracked or not ignored, that the test-file rule accepts, at any depth. The gate reads the whole list at every format. Trace, the graph and the coverage scan read it from format 6; below that they read the root `test/` and `tests/` as before, and a dead tag only the list finds is a warning. A project with only a root `test/` behaves as today.
+The gate, trace, the graph and the hooks read `covers:` tags from one list of the project's test files: the files git lists, tracked or not ignored, that the test-file rule accepts, at any depth. The gate, trace and the document check hook read the whole list at every format; below format 6 a dead tag only the list finds is a warning. The graph and the coverage scan read it from format 6, and the root `test/` and `tests/` below that. A project with only a root `test/` behaves as today.
 
 Last change: 2026-12-04, first draft for the owner, answering REQ-47 (D-56)
 
@@ -35,7 +35,7 @@ R-CHAIN-15, R-CHAIN-23.
 |---|---|---|
 | RULE-1 | The test files of a project are one list: what git lists and the test-file rule accepts, with no configuration. | FR-CHAIN-14-1 |
 | RULE-2 | The gate reads the whole list at every format, because reading more tags only removes refusals. | FR-CHAIN-14-2 |
-| RULE-3 | Trace, the graph, the hook and the coverage scan read the whole list from format 6; below it they read the root folders and only warn of what the list adds. | FR-CHAIN-14-3, FR-CHAIN-14-4, FR-CHAIN-14-5, FR-CHAIN-14-6 |
+| RULE-3 | Trace and the hook read the whole list at every format, and below format 6 what only the list finds is a warning; the graph and the coverage scan read the whole list from format 6 and the root folders below it. | FR-CHAIN-14-3, FR-CHAIN-14-4, FR-CHAIN-14-5, FR-CHAIN-14-6 |
 | RULE-4 | Folders given to trace are read as given, and a project with only a root test folder sees no change. | FR-CHAIN-14-7 |
 
 | Example | Rule | Kind | Given | When | Then |
@@ -52,7 +52,7 @@ R-CHAIN-15, R-CHAIN-23.
 | EX-10 | RULE-3 | boundary | The same, and the project is pinned to format 5 | trace runs with no folder | it passes and prints the dead tag as a warning |
 | EX-11 | RULE-3 | positive | The project is pinned to format 6, and every row an approved spec quotes is tagged only in apps/x/test/a.test.ts | status runs | the spec is built |
 | EX-12 | RULE-3 | boundary | The same, and the project is pinned to format 5 | status runs | the spec is not built |
-| EX-13 | RULE-3 | positive | The project is pinned to format 6 and has tests only under apps/x/test | the document check hook runs trace | trace runs and is not skipped |
+| EX-13 | RULE-3 | positive | The project is pinned to format 5 and has tests only under apps/x/test | the document check hook runs trace | trace runs and is not skipped |
 | EX-14 | RULE-3 | boundary | The project is pinned to format 5, and apps/x/test/a.test.ts holds a dead tag | the migration to format 6 is run as a dry run | it lists the dead tag as failing under format 6 |
 | EX-15 | RULE-4 | positive | A project with tests in apps/x/test and in test/, and one folder given | trace runs with that folder | it reads only the files of that folder |
 | EX-16 | RULE-4 | boundary | A project with only a root test folder | the gate and trace run | their output is the same as before this change |
@@ -104,7 +104,7 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-10** (EX-10): Given The same, and the project is pinned to format 5, when trace runs with no folder, then it passes and prints the dead tag as a warning.
 - **AC-11** (EX-11): Given The project is pinned to format 6, and every row an approved spec quotes is tagged only in apps/x/test/a.test.ts, when status runs, then the spec is built.
 - **AC-12** (EX-12): Given The same, and the project is pinned to format 5, when status runs, then the spec is not built.
-- **AC-13** (EX-13): Given The project is pinned to format 6 and has tests only under apps/x/test, when the document check hook runs trace, then trace runs and is not skipped.
+- **AC-13** (EX-13): Given The project is pinned to format 5 and has tests only under apps/x/test, when the document check hook runs trace, then trace runs and is not skipped.
 - **AC-14** (EX-14): Given The project is pinned to format 5, and apps/x/test/a.test.ts holds a dead tag, when the migration to format 6 is run as a dry run, then it lists the dead tag as failing under format 6.
 - **AC-15** (EX-15): Given A project with tests in apps/x/test and in test/, and one folder given, when trace runs with that folder, then it reads only the files of that folder.
 - **AC-16** (EX-16): Given A project with only a root test folder, when the gate and trace run, then their output is the same as before this change.

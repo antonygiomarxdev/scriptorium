@@ -1,7 +1,7 @@
 # SPEC-14-5: The document check hook runs trace when tests are nested
 
 Status: Approved (2026-12-04)
-Approval: content LGQCEv1dKWnl; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,RULE-3=nfwjWZsn5E6J,EX-13=MSwZXv4z5wCv
+Approval: content Vaaup-x3m_K-; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,RULE-3=dD4EcEVli4eN,EX-13=XSg45ZHvq96w
 Rests on: ../frd/FRD-14-where-tests-live.md
 
 ## Summary
@@ -14,7 +14,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 
 ## Rows
 
-| EX-13 | RULE-3 | positive | The project is pinned to format 6 and has tests only under apps/x/test | the document check hook runs trace | trace runs and is not skipped |
+| EX-13 | RULE-3 | positive | The project is pinned to format 5 and has tests only under apps/x/test | the document check hook runs trace | trace runs and is not skipped |
 
 ## Files
 | Path | Create or change | Holds |
@@ -31,7 +31,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 EX-13, written before the code, without it in view. It fails before the build because `runTrace` returns no failure when there is no `root/test`, so the dead tag in `apps/x/test` is not reported.
 
 ## Build
-In `runTrace`, the condition becomes `testFiles(root, readFormat(root) >= 6).length > 0`. The command it runs is unchanged: `trace .` reads the same list.
+In `runTrace`, the condition becomes `testFiles(root).length > 0` at every format, as trace reads the whole list at every format. The command it runs is unchanged.
 
 ## Done when
 `bun test test/hooks.test.ts`
