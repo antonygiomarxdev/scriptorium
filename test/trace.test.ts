@@ -340,3 +340,11 @@ test("EX-43: under a pin before format 6 the failure is a warning and the scan p
   expect(noProp(r.warnings).length).toBe(1);
   expect(noProp(r.warnings)[0]).toContain("WARN (format 6)");
 });
+
+// covers: chain/FRD-02/EX-39
+test("EX-39: a property tag on a row the fix spec does not quote does not satisfy it", () => {
+  const rows = ROW1 + "\n| EX-2 | b |";
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") + "\n" + prop("FRD-01/EX-2") }, rows, fixSpec(ROW1)), 6);
+  expect(noProp(r.fails).length).toBe(1);
+  expect(noProp(r.fails)[0]).toContain("SPEC-01-1");
+});
