@@ -1,5 +1,11 @@
 # scriptorium
 
+## 0.10.1
+
+### Patch Changes
+
+- 78ce615: The pre-commit gate reads the chain once per commit instead of once per staged file, so a commit of many files is faster.
+
 ## 0.10.0
 
 ### Minor Changes
