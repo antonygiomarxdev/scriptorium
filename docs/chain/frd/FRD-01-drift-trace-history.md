@@ -1,13 +1,13 @@
 # FRD-01: Drift, traceability and history
 
-Status: Approved (2026-11-26)
-Approval: content ARVnO3EuD2Rz; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-03)
+Approval: content 8pUlr78AnQIn; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
-An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started. An approval counts only when the owner merged it, and a built spec is history that drift skips.
+An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started; once every spec resting on the FRD is built, an untagged example fails. A trace report lists which test file tags which ids and how many rows of each FRD have no tag. An approval counts only when the owner merged it, and a built spec is history that drift skips.
 
-Last change: 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
+Last change: 2026-12-03, draft for the owner: an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -37,6 +37,9 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | FR-CHAIN-01-16 | IF | IF the merger cannot be known, because the project names no owners or no host answers, THEN status shall print "not verifiable" for the merger and claim nothing about who approved. |
 | FR-CHAIN-01-17 | WHERE | WHERE a project is pinned to a format before 6, the one that adds the merger check, status shall print each failure as a warning and pass. |
 | FR-CHAIN-01-18 | always | The drift check shall skip a built spec. |
+| FR-CHAIN-01-19 | IF | IF an example, state or invariant of an approved FRD has no covers tag and no waiver, and at least one approved spec that is not superseded rests on that FRD, and every such spec is built, meaning every row it quotes carries a covers tag in the tests the scan reads, THEN the scan shall fail it as uncovered and shall no longer report it as pending. |
+| FR-CHAIN-01-20 | WHEN | WHEN the trace report is asked for, the scan shall print one line per FRD id and test file that holds a covers tag, naming the ids that file tags, then one line per FRD id with the count of its rows that carry no covers tag and no waiver, and shall fail exactly as it does without the report. |
+| FR-CHAIN-01-21 | WHERE | WHERE a project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19, the scan shall print the failure of that rule as a warning and pass. |
 | FR-CHAIN-01-12 | WHEN | WHEN history is asked for a document, the system shall print one line per commit that touched it, newest first, from git, and shall write no file. |
 | FR-CHAIN-01-13 | IF | IF a document carries a version number THEN the lint shall fail it. |
 
@@ -49,11 +52,12 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | RULE-3 | An approved document whose body fingerprint differs from its record fails. | FR-CHAIN-01-4 |
 | RULE-4 | An approved document whose parent fingerprint differs from its record is suspect and fails. | FR-CHAIN-01-5, FR-CHAIN-01-8 |
 | RULE-5 | Clearing rewrites only the parent fingerprints, and only for a suspect approved document whose own body is unchanged. | FR-CHAIN-01-6, FR-CHAIN-01-7 |
-| RULE-6 | Every covers tag names a defined id, with a slice prefix unless one slice has that FRD number. Every example, state and invariant of an approved FRD has a tag or a waiver with a reason, written "uncovered: \<id\> \<reason\>" in that FRD's Coverage waivers list, so the owner approves it with the FRD; a row with neither is pending until a started spec quotes it, and then it fails. | FR-CHAIN-01-9, FR-CHAIN-01-10, FR-CHAIN-01-11, FR-CHAIN-01-14 |
+| RULE-6 | Every covers tag names a defined id, with a slice prefix unless one slice has that FRD number. Every example, state and invariant of an approved FRD has a tag or a waiver with a reason, written "uncovered: \<id\> \<reason\>" in that FRD's Coverage waivers list, so the owner approves it with the FRD; a row with neither is pending until a started spec quotes it, and then it fails; it also fails once every approved spec that rests on the FRD is built, because then nothing is left to start it (D-42); built here means every row a spec quotes is tagged in the scanned tests, not that the tags are committed on the default branch, which status checks, and no slice is ever marked built by hand (owner, 2026-12-03). | FR-CHAIN-01-9, FR-CHAIN-01-10, FR-CHAIN-01-11, FR-CHAIN-01-14, FR-CHAIN-01-19, FR-CHAIN-01-21 |
 | RULE-7 | History comes from git and is never stored in a document. | FR-CHAIN-01-12 |
 | RULE-8 | No document carries a version number. | FR-CHAIN-01-13 |
 | RULE-9 | An approval counts only when an owner the project names merged it; where that cannot be known, status says so and claims nothing. | FR-CHAIN-01-15, FR-CHAIN-01-16, FR-CHAIN-01-17 |
 | RULE-10 | A built spec is history: drift skips it. | FR-CHAIN-01-18 |
+| RULE-11 | The trace report shows which test file tags which ids of each FRD and how many rows of it have no tag, so the agent and the reviewer can paste it into their report; it changes no verdict. | FR-CHAIN-01-20 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -89,6 +93,13 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | EX-28 | RULE-9 | boundary | The project is pinned to format 5 and a pull request merged by "ben" approves docs/chain/PRD.md | status runs in the continuous-integration run on the main branch | it passes and prints the failure as a warning |
 | EX-31 | RULE-9 | boundary | The project names the owner "ana", no host answers, and a pull request approves docs/chain/PRD.md | status runs | it prints "not verifiable: no host answers" and fails nothing |
 | EX-32 | RULE-6 | boundary | Approved FRD-01 defines EX-3 and EX-4, a spec resting on it that is Draft quotes both, and a test tags EX-4 but none tags EX-3 | the scan runs | it passes with a note "pending: FRD-01/EX-3", the same for a superseded spec |
+| EX-35 | RULE-6 | negative | Approved FRD-01 defines EX-1, EX-2 and EX-3, one approved spec resting on it quotes only EX-1, and a test tags EX-1 | the scan runs | it fails with "uncovered: FRD-01/EX-2" and with "uncovered: FRD-01/EX-3", and prints no note for either |
+| EX-36 | RULE-6 | boundary | The same FRD and spec, and a second approved spec resting on FRD-01 quotes EX-2 and no test tags EX-2 | the scan runs | it passes with a note "pending: FRD-01/EX-2" and a note "pending: FRD-01/EX-3", because not every spec is built |
+| EX-37 | RULE-6 | boundary | The same as EX-35, and FRD-01's Coverage waivers list holds "uncovered: EX-3 needs a real clock" | the scan runs | it fails with "uncovered: FRD-01/EX-2" and not for EX-3 |
+| EX-38 | RULE-6 | boundary | The same as EX-35, with DT-1 defined by FRD-01 and tagged by no test | the scan runs | it notes "untagged: FRD-01/DT-1" and does not fail it |
+| EX-41 | RULE-6 | boundary | The same as EX-35, and the project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19 | the scan runs | it passes and prints the two failures as warnings |
+| EX-39 | RULE-11 | positive | Approved FRD-01 defines EX-1, EX-2 and EX-3, a.test.ts tags EX-1 and b.test.ts tags EX-2, and nothing waives EX-3 | the trace report is asked for | it prints a line for FRD-01 and a.test.ts naming EX-1, a line for FRD-01 and b.test.ts naming EX-2, and a line "FRD-01: 1 untagged" |
+| EX-40 | RULE-11 | boundary | Approved FRD-01 defines EX-1 and EX-2, no test tags either, and one approved spec resting on it quotes EX-1 and EX-2 | the trace report is asked for | it prints the line "FRD-01: 2 untagged" and no test file line, and the exit code is the one the scan gives without the report |
 | EX-29 | RULE-10 | positive | A built spec quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it reports nothing for that spec |
 | EX-30 | RULE-10 | negative | A spec that is pending quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it fails the spec as suspect, naming the FRD |
 
@@ -131,7 +142,7 @@ n/a: the repository keeps no invariants register yet; RULE-1 to RULE-10 are cove
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 34 examples pass in the test run: 34 of 34, and the scan reports 0 uncovered examples of this FRD. |
+| QC-1 | Functional suitability | All 41 examples pass in the test run: 41 of 41, and the scan reports 0 uncovered examples of this FRD. |
 | QC-2 | Performance efficiency | The drift check of a generated chain of 200 documents finishes in under 2 s on the CI runner, measured in one test. |
 | QC-3 | Compatibility | EX-1 passes on both CI systems (Windows and Linux): equal fingerprints for LF and CRLF copies. |
 | QC-4 | Interaction capability | Every failure message names the document, the cause and the owner's next step, asserted in one test per row of the decision table. |
@@ -195,3 +206,10 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-39** (EX-31): Given The project names the owner "ana", no host answers, and a pull request approves docs/chain/PRD.md, when status runs, then it prints "not verifiable: no host answers" and fails nothing.
 - **AC-40** (EX-32): Given Approved FRD-01 defines EX-3 and EX-4, a spec resting on it that is Draft quotes both, and a test tags EX-4 but none tags EX-3, when the scan runs, then it passes with a note "pending: FRD-01/EX-3", the same for a superseded spec.
 - **AC-38** (EX-30): Given A spec that is pending quotes a row of an approved FRD, and the row changed after the spec was approved, when the drift check runs, then it fails the spec as suspect, naming the FRD.
+- **AC-43** (EX-35): Given Approved FRD-01 defines EX-1, EX-2 and EX-3, one approved spec resting on it quotes only EX-1, and a test tags EX-1, when the scan runs, then it fails with "uncovered: FRD-01/EX-2" and with "uncovered: FRD-01/EX-3", and prints no note for either.
+- **AC-44** (EX-36): Given The same FRD and spec, and a second approved spec resting on FRD-01 quotes EX-2 and no test tags EX-2, when the scan runs, then it passes with a note "pending: FRD-01/EX-2" and a note "pending: FRD-01/EX-3", because not every spec is built.
+- **AC-45** (EX-37): Given The same as EX-35, and FRD-01's Coverage waivers list holds "uncovered: EX-3 needs a real clock", when the scan runs, then it fails with "uncovered: FRD-01/EX-2" and not for EX-3.
+- **AC-46** (EX-38): Given The same as EX-35, with DT-1 defined by FRD-01 and tagged by no test, when the scan runs, then it notes "untagged: FRD-01/DT-1" and does not fail it.
+- **AC-47** (EX-39): Given Approved FRD-01 defines EX-1, EX-2 and EX-3, a.test.ts tags EX-1 and b.test.ts tags EX-2, and nothing waives EX-3, when the trace report is asked for, then it prints a line for FRD-01 and a.test.ts naming EX-1, a line for FRD-01 and b.test.ts naming EX-2, and a line "FRD-01: 1 untagged".
+- **AC-48** (EX-40): Given Approved FRD-01 defines EX-1 and EX-2, no test tags either, and one approved spec resting on it quotes EX-1 and EX-2, when the trace report is asked for, then it prints the line "FRD-01: 2 untagged" and no test file line, and the exit code is the one the scan gives without the report.
+- **AC-49** (EX-41): Given The same as EX-35, and the project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19, when the scan runs, then it passes and prints the two failures as warnings.
