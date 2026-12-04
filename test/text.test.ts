@@ -99,3 +99,14 @@ test("EX-48: a copy of the fix skill without the watched failing step fails and 
     .join("\n");
   expect(missing(copy)).toEqual(["the regression test watched failing"]);
 });
+
+// covers: chain/FRD-02/EX-44
+test("EX-44: the invariant skill has the pass that lists assumed invariants, writes INVARIANTS rows and names the counterexample", () => {
+  const s = read("skills/invariant/SKILL.md");
+  const at = s.search(/^#+ .*Find the invariants the code assumes/m);
+  expect(at).toBeGreaterThan(-1);
+  const section = s.slice(at + 1).split(/\n## /)[0];
+  expect(section).toMatch(/assum/i);
+  expect(section).toContain("INVARIANTS");
+  expect(section).toContain("counterexample");
+});

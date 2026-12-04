@@ -24,6 +24,15 @@ Argument: $ARGUMENTS is the rule. Ask for it if missing.
 - **Check**: a command or test name that can fail. Bad: "reviewed by the team". Good: "`bun test test/slots.invariant.test.ts` (property test over 1,000 random booking sequences)".
 - A rule that has exceptions is not an invariant: write it as an FRD rule with examples instead.
 
+## Find the invariants the code assumes
+
+Run this pass on code that already exists, one slice at a time.
+
+1. Read the code of the slice and list each rule it relies on without a row in `docs/INVARIANTS.md`: a count that never goes negative, a key that is always set, an order that always holds.
+2. Write each as an INVARIANTS row (steps 2 to 4 above), with its check.
+3. Attack each one with a property test: a seeded `bun:test` loop over many random inputs, no new dependency, no shrinking. It cites the row with `covers`.
+4. The test either holds or yields a counterexample. A counterexample is a bug to report to the owner, not a row to drop.
+
 ## Summary (D-24)
 
 `## Summary` sits in the first 20 lines and ends with `Last change: YYYY-MM-DD, <what>`. Update it when you add or change a row.
