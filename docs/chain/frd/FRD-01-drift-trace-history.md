@@ -1,18 +1,18 @@
 # FRD-01: Drift, traceability and history
 
-Status: Approved (2026-12-03)
-Approval: content 8pUlr78AnQIn; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-04)
+Approval: content vqL6gfxHTJPX; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
-An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started; once every spec resting on the FRD is built, an untagged example fails. A trace report lists which test file tags which ids and how many rows of each FRD have no tag. An approval counts only when the owner merged it, and a built spec is history that drift skips.
+An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started; once every spec resting on the FRD is built, an untagged example fails. A trace report lists which test file tags which ids and how many rows of each FRD have no tag. An approval counts only when the owner merged it, and a built spec is history that drift skips. The chain is held as one graph per run, which status, drift, trace and the gate read, and which answers the impact of a row, the orphans (a request counts as cited by a PRD, an FRD, a spec or a decision row, and superseded or non-accepted pieces are skipped), a cycle of parents, a warning on what rested on a changed row, and which specs are independent.
 
-Last change: 2026-12-03, draft for the owner: an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
+Last change: 2026-12-04, orphans count a request cited by a spec or named in the decision register, and skip superseded and non-accepted ones (FR-CHAIN-01-25, EX-61 to EX-64, D-54); before that 2026-12-04, draft for the owner: the chain is one graph per run, with impact, orphan, cycle and independent-spec queries and a warning on what rested on a changed row (FR-CHAIN-01-22 to FR-CHAIN-01-29, RULE-12 to RULE-16, EX-42 to EX-60, REQ-46, D-52); before that 2026-12-03, an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
 ## Why
-It answers D-28 and L-14 in [the decision inbox](../../DECISIONS.md), with the [research](../../research/2026-11-20-traceability-tools.md) behind them. The pending rows answer [REQ-22](../../requests/REQ-22-approve-then-build.md) (D-37), the merger check [REQ-31](../../requests/REQ-31-only-the-owner-approves.md) (D-38) and built specs [REQ-32](../../requests/REQ-32-a-built-spec-says-it-is-built.md) (D-39); D-40 holds the build picks.
+It answers D-28 and L-14 in [the decision inbox](../../DECISIONS.md), with the [research](../../research/2026-11-20-traceability-tools.md) behind them. The pending rows answer [REQ-22](../../requests/REQ-22-approve-then-build.md) (D-37), the merger check [REQ-31](../../requests/REQ-31-only-the-owner-approves.md) (D-38) and built specs [REQ-32](../../requests/REQ-32-a-built-spec-says-it-is-built.md) (D-39); D-40 holds the build picks. The graph answers [REQ-46](../../requests/REQ-46-chain-as-one-graph.md) (D-52). It sits here because drift and trace are its first readers and the specs that depend on this FRD are the fewest.
 
 ## Requirements covered
 R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
@@ -40,6 +40,14 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | FR-CHAIN-01-19 | IF | IF an example, state or invariant of an approved FRD has no covers tag and no waiver, and at least one approved spec that is not superseded rests on that FRD, and every such spec is built, meaning every row it quotes carries a covers tag in the tests the scan reads, THEN the scan shall fail it as uncovered and shall no longer report it as pending. |
 | FR-CHAIN-01-20 | WHEN | WHEN the trace report is asked for, the scan shall print one line per FRD id and test file that holds a covers tag, naming the ids that file tags, then one line per FRD id with the count of its rows that carry no covers tag and no waiver, and shall fail exactly as it does without the report. |
 | FR-CHAIN-01-21 | WHERE | WHERE a project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19, the scan shall print the failure of that rule as a warning and pass. |
+| FR-CHAIN-01-22 | always | The system shall hold the chain as one graph for the length of a run: each document and each row of a document as a node with a hash of its text, each test and each file a spec names as a node, and typed edges between them (rests on, quotes, covers, names, cites); nothing of it is stored. |
+| FR-CHAIN-01-23 | always | Status, drift, trace and the gate shall read the chain from that graph, walk the documents nowhere else, and give the verdicts they gave before. |
+| FR-CHAIN-01-24 | WHEN | WHEN the impact of a row is asked for, the system shall list every spec, test and file that reaches it by reverse edges, nearest first. |
+| FR-CHAIN-01-25 | WHEN | WHEN orphans are asked for, the system shall list each example, state or invariant of an approved FRD that no spec quotes and no waiver covers, each ADR no TP cites, and each accepted request that no PRD, FRD or spec cites, by Rests on or a link, and no row of the decision register names, and shall fail nothing; a superseded FRD, a superseded request and a request that is not accepted are not listed. |
+| FR-CHAIN-01-26 | IF | IF the rests-on edges of documents form a cycle THEN status shall fail it and name the documents on the cycle. |
+| FR-CHAIN-01-27 | WHERE | WHERE a project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-26, status shall print the failure of that rule as a warning and pass. |
+| FR-CHAIN-01-28 | IF | IF a row a spec that is not built quotes is not found in its parent THEN status shall also print, as a warning, each test that tags that id and each file the spec names. |
+| FR-CHAIN-01-29 | WHEN | WHEN independent specs are asked for, the system shall group the specs that are not built so that two specs share a group only through a shared path in their Files tables, and specs in different groups are independent. |
 | FR-CHAIN-01-12 | WHEN | WHEN history is asked for a document, the system shall print one line per commit that touched it, newest first, from git, and shall write no file. |
 | FR-CHAIN-01-13 | IF | IF a document carries a version number THEN the lint shall fail it. |
 
@@ -58,6 +66,11 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | RULE-9 | An approval counts only when an owner the project names merged it; where that cannot be known, status says so and claims nothing. | FR-CHAIN-01-15, FR-CHAIN-01-16, FR-CHAIN-01-17 |
 | RULE-10 | A built spec is history: drift skips it. | FR-CHAIN-01-18 |
 | RULE-11 | The trace report shows which test file tags which ids of each FRD and how many rows of it have no tag, so the agent and the reviewer can paste it into their report; it changes no verdict. | FR-CHAIN-01-20 |
+| RULE-12 | The chain is one graph per run, built once and read by status, drift, trace and the gate; it changes no verdict and stores nothing. | FR-CHAIN-01-22, FR-CHAIN-01-23 |
+| RULE-13 | The impact of a row is what reaches it by reverse edges: the specs that quote it, the tests that tag it, the files those specs name. | FR-CHAIN-01-24 |
+| RULE-14 | Loose pieces are listed and fail nothing; a cycle of rests-on edges fails. | FR-CHAIN-01-25, FR-CHAIN-01-26, FR-CHAIN-01-27 |
+| RULE-15 | A changed quoted row reports what else rested on it, as a warning and never a failure. | FR-CHAIN-01-28 |
+| RULE-16 | Two specs are independent when they share no path in their Files tables. | FR-CHAIN-01-29 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -100,6 +113,29 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | EX-41 | RULE-6 | boundary | The same as EX-35, and the project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19 | the scan runs | it passes and prints the two failures as warnings |
 | EX-39 | RULE-11 | positive | Approved FRD-01 defines EX-1, EX-2 and EX-3, a.test.ts tags EX-1 and b.test.ts tags EX-2, and nothing waives EX-3 | the trace report is asked for | it prints a line for FRD-01 and a.test.ts naming EX-1, a line for FRD-01 and b.test.ts naming EX-2, and a line "FRD-01: 1 untagged" |
 | EX-40 | RULE-11 | boundary | Approved FRD-01 defines EX-1 and EX-2, no test tags either, and one approved spec resting on it quotes EX-1 and EX-2 | the trace report is asked for | it prints the line "FRD-01: 2 untagged" and no test file line, and the exit code is the one the scan gives without the report |
+| EX-42 | RULE-12 | positive | FRD-01 defines EX-1, a spec rests on it, quotes EX-1 and names scripts/a.ts in its Files table, and a test tags EX-1 | the graph is built | it holds a node for the FRD, the row EX-1, the spec, the test and scripts/a.ts, with the edges spec rests on FRD, spec quotes EX-1, test covers EX-1 and spec names scripts/a.ts |
+| EX-43 | RULE-12 | boundary | A chain of several documents | status runs | the chain is walked once for status, drift and the rest, not once for each |
+| EX-44 | RULE-12 | negative | A spec quotes a row that its FRD no longer has | the graph is built and status runs | the graph has no quotes edge for that row, and status fails as before with "quoted row not found" |
+| EX-45 | RULE-12 | boundary | The sources of drift, trace and the gate | a test reads them | none of them lists a folder or calls the chain walk itself: they take their documents from the graph |
+| EX-46 | RULE-13 | positive | The chain of EX-42 | the impact of FRD-01 EX-1 is asked for | it lists the spec, then the test, then scripts/a.ts |
+| EX-47 | RULE-13 | boundary | An FRD row that no spec quotes and no test tags | its impact is asked for | it prints "nothing rests on it" and exits 0 |
+| EX-48 | RULE-13 | negative | FRD-01 defines no EX-99 | the impact of FRD-01 EX-99 is asked for | it fails and names EX-99 |
+| EX-49 | RULE-14 | positive | An approved FRD defines EX-1 and EX-2, and its one spec quotes only EX-1 | orphans are asked for | it lists FRD-01 EX-2 as quoted by no spec and exits 0 |
+| EX-50 | RULE-14 | boundary | The same, and the FRD's Coverage waivers list holds "uncovered: EX-2 needs a real clock" | orphans are asked for | it does not list EX-2 |
+| EX-51 | RULE-14 | boundary | An ADR that no TP cites, and an accepted request that no PRD or FRD cites | orphans are asked for | it lists each of the two and exits 0 |
+| EX-52 | RULE-14 | negative | Two TPs each name the other as the document they rest on | status runs | it fails and names both on the cycle |
+| EX-53 | RULE-14 | boundary | The same, and the project is pinned to a format before 6 | status runs | it passes and prints the failure as a warning |
+| EX-54 | RULE-15 | positive | A spec that is not built quotes EX-1, a row of its FRD that has since changed, a test tags FRD-01 EX-1, and the spec names scripts/a.ts | status runs | besides "quoted row not found" it prints a warning naming that test file and scripts/a.ts, and the warning does not change the exit code |
+| EX-55 | RULE-15 | boundary | The same spec is built | status runs | it prints no such warning, because a built spec is history |
+| EX-56 | RULE-16 | positive | Two specs that are not built, one naming scripts/a.ts and the other scripts/b.ts | independent specs are asked for | each is in its own group |
+| EX-57 | RULE-16 | positive | The same, and both also name scripts/c.ts | independent specs are asked for | both are in one group |
+| EX-58 | RULE-16 | boundary | A built spec and a spec that is not built both name scripts/a.ts | independent specs are asked for | the built spec is not listed, and the other is in a group of its own |
+| EX-59 | RULE-1 | boundary | A text of 20,000 lines whose header holds a Links, a Status and an Approval line | its fingerprint is computed | it finishes in under 2 s on the CI runner and equals the fingerprint the same text gave before the speed fix, whatever the text |
+| EX-60 | RULE-12 | boundary | A code file that three specs name in their Files tables | the graph is built | the file is read once |
+| EX-61 | RULE-14 | boundary | An accepted request that no PRD or FRD cites, and an approved spec rests on it | orphans are asked for | it does not list the request |
+| EX-62 | RULE-14 | boundary | An accepted request that nothing cites, and a row of the decision register names it | orphans are asked for | it does not list the request |
+| EX-63 | RULE-14 | boundary | A superseded FRD defines EX-1, and no spec quotes it | orphans are asked for | it does not list FRD-01 EX-1 |
+| EX-64 | RULE-14 | boundary | A request whose status is Open, and nothing cites it | orphans are asked for | it does not list the request |
 | EX-29 | RULE-10 | positive | A built spec quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it reports nothing for that spec |
 | EX-30 | RULE-10 | negative | A spec that is pending quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it fails the spec as suspect, naming the FRD |
 
@@ -142,7 +178,7 @@ n/a: the repository keeps no invariants register yet; RULE-1 to RULE-10 are cove
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 41 examples pass in the test run: 41 of 41, and the scan reports 0 uncovered examples of this FRD. |
+| QC-1 | Functional suitability | All 64 examples pass in the test run: 64 of 64, and the scan reports 0 uncovered examples of this FRD. |
 | QC-2 | Performance efficiency | The drift check of a generated chain of 200 documents finishes in under 2 s on the CI runner, measured in one test. |
 | QC-3 | Compatibility | EX-1 passes on both CI systems (Windows and Linux): equal fingerprints for LF and CRLF copies. |
 | QC-4 | Interaction capability | Every failure message names the document, the cause and the owner's next step, asserted in one test per row of the decision table. |
@@ -213,3 +249,26 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-47** (EX-39): Given Approved FRD-01 defines EX-1, EX-2 and EX-3, a.test.ts tags EX-1 and b.test.ts tags EX-2, and nothing waives EX-3, when the trace report is asked for, then it prints a line for FRD-01 and a.test.ts naming EX-1, a line for FRD-01 and b.test.ts naming EX-2, and a line "FRD-01: 1 untagged".
 - **AC-48** (EX-40): Given Approved FRD-01 defines EX-1 and EX-2, no test tags either, and one approved spec resting on it quotes EX-1 and EX-2, when the trace report is asked for, then it prints the line "FRD-01: 2 untagged" and no test file line, and the exit code is the one the scan gives without the report.
 - **AC-49** (EX-41): Given The same as EX-35, and the project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-01-19, when the scan runs, then it passes and prints the two failures as warnings.
+- **AC-50** (EX-42): Given FRD-01 defines EX-1, a spec rests on it, quotes EX-1 and names scripts/a.ts in its Files table, and a test tags EX-1, when the graph is built, then it holds a node for the FRD, the row EX-1, the spec, the test and scripts/a.ts, with the edges spec rests on FRD, spec quotes EX-1, test covers EX-1 and spec names scripts/a.ts.
+- **AC-51** (EX-43): Given A chain of several documents, when status runs, then the chain is walked once for status, drift and the rest, not once for each.
+- **AC-52** (EX-44): Given A spec quotes a row that its FRD no longer has, when the graph is built and status runs, then the graph has no quotes edge for that row, and status fails as before with "quoted row not found".
+- **AC-53** (EX-45): Given The sources of drift, trace and the gate, when a test reads them, then none of them lists a folder or calls the chain walk itself: they take their documents from the graph.
+- **AC-54** (EX-46): Given The chain of EX-42, when the impact of FRD-01 EX-1 is asked for, then it lists the spec, then the test, then scripts/a.ts.
+- **AC-55** (EX-47): Given An FRD row that no spec quotes and no test tags, when its impact is asked for, then it prints "nothing rests on it" and exits 0.
+- **AC-56** (EX-48): Given FRD-01 defines no EX-99, when the impact of FRD-01 EX-99 is asked for, then it fails and names EX-99.
+- **AC-57** (EX-49): Given An approved FRD defines EX-1 and EX-2, and its one spec quotes only EX-1, when orphans are asked for, then it lists FRD-01 EX-2 as quoted by no spec and exits 0.
+- **AC-58** (EX-50): Given The same, and the FRD's Coverage waivers list holds "uncovered: EX-2 needs a real clock", when orphans are asked for, then it does not list EX-2.
+- **AC-59** (EX-51): Given An ADR that no TP cites, and an accepted request that no PRD or FRD cites, when orphans are asked for, then it lists each of the two and exits 0.
+- **AC-60** (EX-52): Given Two TPs each name the other as the document they rest on, when status runs, then it fails and names both on the cycle.
+- **AC-61** (EX-53): Given The same, and the project is pinned to a format before 6, when status runs, then it passes and prints the failure as a warning.
+- **AC-62** (EX-54): Given A spec that is not built quotes EX-1, a row of its FRD that has since changed, a test tags FRD-01 EX-1, and the spec names scripts/a.ts, when status runs, then besides "quoted row not found" it prints a warning naming that test file and scripts/a.ts, and the warning does not change the exit code.
+- **AC-63** (EX-55): Given The same spec is built, when status runs, then it prints no such warning, because a built spec is history.
+- **AC-64** (EX-56): Given Two specs that are not built, one naming scripts/a.ts and the other scripts/b.ts, when independent specs are asked for, then each is in its own group.
+- **AC-65** (EX-57): Given The same, and both also name scripts/c.ts, when independent specs are asked for, then both are in one group.
+- **AC-66** (EX-58): Given A built spec and a spec that is not built both name scripts/a.ts, when independent specs are asked for, then the built spec is not listed, and the other is in a group of its own.
+- **AC-67** (EX-59): Given A text of 20,000 lines whose header holds a Links, a Status and an Approval line, when its fingerprint is computed, then it finishes in under 2 s on the CI runner and equals the fingerprint the same text gave before the speed fix, whatever the text.
+- **AC-68** (EX-60): Given A code file that three specs name in their Files tables, when the graph is built, then the file is read once.
+- **AC-69** (EX-61): Given An accepted request that no PRD or FRD cites, and an approved spec rests on it, when orphans are asked for, then it does not list the request.
+- **AC-70** (EX-62): Given An accepted request that nothing cites, and a row of the decision register names it, when orphans are asked for, then it does not list the request.
+- **AC-71** (EX-63): Given A superseded FRD defines EX-1, and no spec quotes it, when orphans are asked for, then it does not list FRD-01 EX-1.
+- **AC-72** (EX-64): Given A request whose status is Open, and nothing cites it, when orphans are asked for, then it does not list the request.

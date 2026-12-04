@@ -1,7 +1,7 @@
 # SPEC-01-1: Approve stamps the local day
 
 Status: Approved (2026-11-26)
-Approval: content aCGjLGVmJZXc; rests on ../frd/FRD-01-drift-trace-history.md 8pUlr78AnQIn
+Approval: content aCGjLGVmJZXc; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary

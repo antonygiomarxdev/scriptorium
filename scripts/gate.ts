@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { chainStatus, restsOn } from "./check.ts";
 import { driftReport } from "./drift.ts";
+import { buildGraph } from "./graph.ts";
 import { kindOf } from "./kinds.ts";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { frdIds, scanTags } from "./trace.ts";
@@ -11,7 +12,7 @@ import { frdIds, scanTags } from "./trace.ts";
 const exempt = (p: string) => p.startsWith("docs/") || p.startsWith(".changeset/") || isTest(p);
 
 // First cell of each row under "## Files", backticks removed; a trailing slash names a folder.
-function filesRows(text: string): string[] {
+export function filesRows(text: string): string[] {
   const body = text.split(/^## /m).find((s) => /^Files\b/i.test(s)) ?? "";
   return body
     .split(/\r?\n/)
@@ -37,10 +38,11 @@ const names = (row: string, file: string) => row === file || (row.endsWith("/") 
 
 // The chain documents and the drifted paths, built once per run and handed to every gateFile call.
 export function chainState(root: string) {
+  const { docs } = buildGraph(root, []);
   return {
-    docs: chainStatus(root).docs,
+    docs,
     drifted: new Set(
-      driftReport(root)
+      driftReport(root, docs)
         .filter((d) => d.cause !== "missing")
         .map((d) => toPosix(d.path)),
     ),

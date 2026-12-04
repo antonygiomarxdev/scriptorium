@@ -1,7 +1,7 @@
 # SPEC-01-2: An untagged example fails once every spec is built
 
 Status: Approved (2026-12-03)
-Approval: content Bu6RhXznmBfh; rests on ../frd/FRD-01-drift-trace-history.md 8pUlr78AnQIn
+Approval: content Bu6RhXznmBfh; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary
