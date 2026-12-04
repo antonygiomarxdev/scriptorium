@@ -1,12 +1,12 @@
-# SPEC-14-3: Trace reads the list from format 6
+# SPEC-14-3: Trace reads the list at every format
 
 Status: Approved (2026-12-04)
-Approval: content JWsddlo3QT__; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,FR-CHAIN-14-7=ycjLha5Xbgiq,RULE-3=nfwjWZsn5E6J,RULE-4=dlB7WHrw8rGh,EX-8=_ToNm9IWArA5,EX-9=tUQHERqBdhUc,EX-10=wpIWhznCT7Kv,EX-15=DdcPKMR2CSNa,EX-16=qbHulu_ZOZDv
+Approval: content 0pTTAG8hH_lj; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,FR-CHAIN-14-7=ycjLha5Xbgiq,RULE-3=nfwjWZsn5E6J,RULE-4=dlB7WHrw8rGh,EX-8=_ToNm9IWArA5,EX-9=tUQHERqBdhUc,EX-10=wpIWhznCT7Kv,EX-15=DdcPKMR2CSNa,EX-16=qbHulu_ZOZDv
 Rests on: ../frd/FRD-14-where-tests-live.md
 
 ## Summary
 
-`trace` with no folder reads the list of test files at format 6 or later and the root `test` and `tests` below it; a dead tag in a file outside those folders fails at format 6 and is a warning below. Folders given by hand are read as given, and a project with only a root test folder sees no change. It answers REQ-47 LD-2 (D-56), after SPEC-14-2.
+`trace` with no folder reads the list of test files at every format, since reading more tests only removes uncovered failures; a dead tag in a file outside the root `test` and `tests` folders fails at format 6 and is a warning below. Folders given by hand are read as given, and a project with only a root test folder sees no change. It answers REQ-47 LD-2 (D-56), after SPEC-14-2.
 
 Last change: 2026-12-04, first draft
 
