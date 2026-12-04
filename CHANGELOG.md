@@ -1,5 +1,16 @@
 # scriptorium
 
+## 0.13.0
+
+### Minor Changes
+
+- 8345ecc: Approving a spec records the hash of each row it quotes and of the rows those name, instead of a hash of the whole parent document.
+- 74545c1: `clear` on a spec writes the row record: it rewrites only the row hashes, and a spec with an old whole-parent record gets the rows.
+- e455f11: New verb `drift.ts changes <spec>` prints, for each changed or missing row of a suspect spec, the id, its old text and its new text.
+- 691094a: New verb `drift.ts rewrite-records [root]` rewrites the old whole-parent Approval line of each approved spec that is not suspect to the row record, and lists each suspect spec without touching it.
+- 8345ecc: A spec approved with a row record is suspect only when a row it lists changed or is gone; other changes to its FRD no longer force it to be approved again.
+- 008c150: The status skill tells an agent to read `drift.ts changes <spec>` for a spec suspect by a row, to say whether the spec still fits, and to leave the clear or the fix to the owner.
+
 ## 0.12.0
 
 ### Minor Changes
