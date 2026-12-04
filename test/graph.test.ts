@@ -98,3 +98,24 @@ test("EX-43: one status run over a chain of several documents walks the chain on
   expect(code).toBe(0);
   expect(Number(/CHAINSTATUS_CALLS=(\d+)/.exec(err)?.[1])).toBe(1);
 });
+
+// covers: chain/FRD-01/EX-45
+// Three functions keep their own read, by the specs: `walk` finds the test files, not the documents; `approve` and `clear` walk once per command (SPEC-01-5, out of scope).
+const OWN = ["walk", "approve", "clear"];
+test("EX-45: drift, trace and the gate list no folder of documents and call no chain walk of their own", () => {
+  const offences: string[] = [];
+  for (const f of ["drift", "trace", "gate"]) {
+    let fn = "";
+    readFileSync(join(import.meta.dir, "..", "scripts", f + ".ts"), "utf8")
+      .split(/\r?\n/)
+      .forEach((raw, i) => {
+        const l = raw.replace(/\/\/.*$/, ""); // comments say what the code no longer does
+        fn = /^(?:export )?function (\w+)/.exec(l)?.[1] ?? fn;
+        if (OWN.includes(fn) || /^import /.test(l)) return;
+        if (l.includes("readdirSync")) offences.push(f + ".ts:" + (i + 1) + " lists a folder: " + l.trim());
+        // a default argument of a function is the one place a walk may stay: the caller can hand the graph's documents instead
+        if (l.includes("chainStatus(") && !/\bfunction\b.*=\s*chainStatus\(/.test(l)) offences.push(f + ".ts:" + (i + 1) + " calls the chain walk: " + l.trim());
+      });
+  }
+  expect(offences).toEqual([]);
+});

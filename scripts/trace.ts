@@ -2,10 +2,11 @@
 // Traceability scan (L-14): "covers: [slice/]FRD-NN/ID" tags in test files against the ids FRDs define.
 //   bun scripts/trace.ts <docs root> <test dir>...     exit 0 pass, 1 fail ("FAIL <reason>"), 2 usage or unreadable path
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { kindOf } from "./kinds.ts";
 import { toPosix } from "./paths.ts";
 import { gate, readFormat } from "./format.ts";
+import { buildGraph } from "./graph.ts";
 
 export type Tag = { file: string; slice?: string; frd: string; id: string };
 
@@ -60,52 +61,28 @@ function scan(re: RegExp, dirs: string[]): Tag[] {
 
 type Frd = { slice: string; frd: string; path: string; approved: boolean; superseded: boolean; ids: string[]; waive: Record<string, string> };
 
-function loadFrds(docsRoot: string): Frd[] {
-  const out: Frd[] = [];
-  for (const s of readdirSync(docsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    const dir = join(docsRoot, s.name, "frd");
-    if (!s.isDirectory() || !existsSync(dir)) continue;
-    for (const f of readdirSync(dir).sort()) {
-      if (kindOf(s.name + "/frd/" + f) !== "FRD") continue; // the one kind rule decides what an FRD file is
-      const m = /^(FRD-\d+)-/.exec(f)!;
-      const path = join(dir, f),
-        text = readFileSync(path, "utf8");
-      out.push({ slice: s.name, frd: m[1]!, path, approved: /^Status:\s*Approved/m.test(text), superseded: /^Status:\s*Superseded by /m.test(text), ids: frdIds(text), waive: waivers(text) });
-    }
-  }
-  return out;
-}
-
 // D-37: the rows each Approved, non-superseded spec quotes in its Rows, with the FRD (a path) it rests on.
 // Done is computed by running a command and nothing is written, so trace reads a spec's tags instead: see traceFails.
 type QuotingSpec = { frd: string; ids: Set<string>; name: string; fix: boolean };
-function quotingSpecs(docsRoot: string): QuotingSpec[] {
-  const out: QuotingSpec[] = [];
-  for (const s of readdirSync(docsRoot, { withFileTypes: true })) {
-    const dir = join(docsRoot, s.name, "specs");
-    if (!s.isDirectory() || !existsSync(dir)) continue;
-    for (const f of readdirSync(dir)) {
-      if (kindOf(s.name + "/specs/" + f) !== "SPEC") continue;
-      const text = readFileSync(join(dir, f), "utf8");
-      if (!/^Status:\s*Approved/m.test(text)) continue; // a draft or superseded spec claims no build
-      const lines = text.split(/\r?\n/);
-      const on = /^Rests on:\s*`?([^\s`]+)/m.exec(lines.slice(0, 20).join("\n"))?.[1];
-      if (!on || !/^FRD-\d+-/.test(on.split("/").pop()!)) continue;
-      const start = lines.findIndex((x) => /^## Rows\s*$/.test(x));
-      const end = start < 0 ? -1 : lines.findIndex((x, i) => i > start && /^## /.test(x));
-      const rows = start < 0 ? "" : lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
-      const ids = new Set(frdIds(rows));
-      if (ids.size) out.push({ frd: resolve(dir, on), ids, name: s.name + "/specs/" + f, fix: /^Fix of:\s*\S/m.test(text) });
-    }
+
+// SPEC-01-6: the FRDs and the quoting specs come from the graph's node data; the slice is the folder under docs/.
+function readChain(docsRoot: string): { frds: Frd[]; specs: QuotingSpec[] } {
+  const root = dirname(resolve(docsRoot)),
+    frds: Frd[] = [],
+    specs: QuotingSpec[] = [];
+  for (const n of buildGraph(root, []).nodes) {
+    const path = join(root, n.id),
+      slice = relative(docsRoot, path).split(/[\\/]/)[0]!;
+    if (n.frd) frds.push({ slice, frd: /^(FRD-\d+)-/.exec(basename(path))![1]!, path, ...n.frd });
+    else if (n.spec?.approved && n.spec.frd && n.spec.ids.length) specs.push({ frd: n.spec.frd, ids: new Set(n.spec.ids), name: slice + "/specs/" + basename(path), fix: n.spec.fix });
   }
-  return out;
+  return { frds, specs };
 }
 
 // fails break the run; notes (DT ids nobody tags, and the untagged rows of an approved FRD that no started Approved spec quotes, D-37) are reported only; warnings are format 2 rules under a format 1 pin.
 // The pin sits beside docs/.
 export function traceFails(docsRoot: string, testDirs: string[], pin = readFormat(dirname(resolve(docsRoot)))): { fails: string[]; notes: string[]; warnings: string[] } {
-  const frds = loadFrds(docsRoot),
-    specs = quotingSpecs(docsRoot),
+  const { frds, specs } = readChain(docsRoot),
     fails: string[] = [],
     notes: string[] = [];
   const covered = new Set<Frd>(),
@@ -178,7 +155,7 @@ if (import.meta.main) {
 
 // SPEC-01-3: "<FRD> <test file>: <ids it tags>" per FRD and file, then "<FRD>: <n> untagged" per approved FRD (non-DT rows with no tag and no waiver).
 export function traceReport(docsRoot: string, testDirs: string[]): string[] {
-  const frds = loadFrds(docsRoot).filter((f) => !f.superseded),
+  const frds = readChain(docsRoot).frds.filter((f) => !f.superseded),
     per = new Map<Frd, Map<string, Set<string>>>();
   for (const t of scanTags(...testDirs)) {
     const cands = frds.filter((f) => f.frd === t.frd && (!t.slice || f.slice === t.slice));
