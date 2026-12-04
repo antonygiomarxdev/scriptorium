@@ -435,3 +435,15 @@ test("EX-8: trace with no folder reads the nested test folders at every format, 
     expect(r.code).toBe(0);
   }
 });
+
+// covers: chain/FRD-14/EX-10
+test("EX-10: a dead tag in a root tests/ folder is not outside the root test folders, so at format 5 it fails and is not a warning", async () => {
+  const root = project14({ "tests/a.test.ts": dead }, 5);
+  const r = await trace14(root, false);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAIL dead tag FRD-01/EX-99");
+  expect(r.out).not.toContain("WARN (format 6)");
+  const nested = await trace14(project14({ "apps/x/tests/a.test.ts": dead }, 5), false); // the same tag one level down is the warning
+  expect(nested.code).toBe(0);
+  expect(nested.out).toContain("WARN (format 6): dead tag FRD-01/EX-99");
+});
