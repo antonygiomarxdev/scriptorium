@@ -110,3 +110,17 @@ test("EX-44: the invariant skill has the pass that lists assumed invariants, wri
   expect(section).toContain("INVARIANTS");
   expect(section).toContain("counterexample");
 });
+
+// SPEC-02-11: one paragraph of the skill says where the expected value of a test comes from.
+const paras = (p: string) => read(p).split(/\n\s*\n/);
+const sourceRule = (p: string, ...also: RegExp[]) => paras(p).filter((x) => [/expected value/i, /literal/i, /FRD example/i, ...also].every((re) => re.test(x)));
+
+// covers: chain/FRD-02/EX-45
+test("EX-45: the spec skill and the review skill refuse a computed expected value and name the literal and the FRD example", () => {
+  for (const p of ["skills/spec/SKILL.md", "skills/review/SKILL.md"]) expect([p, sourceRule(p, /never|refus|fail|not from/i).length > 0]).toEqual([p, true]);
+});
+
+// covers: chain/FRD-02/EX-47
+test("EX-47: the review skill accepts a test whose expected value is a literal or the FRD example", () => {
+  expect(sourceRule("skills/review/SKILL.md", /accept/i).length).toBeGreaterThan(0);
+});
