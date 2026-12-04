@@ -307,3 +307,10 @@ test("EX-55: the same spec built prints no such warning", async () => {
   expect(r.code).toBe(1); // the chain is still drifted: only the warning is absent
   expect(warnLine(r.out)).toBeUndefined();
 });
+
+// covers: chain/FRD-01/EX-54
+test("EX-54: of two quoted rows only the one that changed gets a warning", async () => {
+  const r = await status(changed(false));
+  expect(warnLine(r.out)).toBeDefined();
+  expect(r.out.split("\n").filter((l) => l.startsWith("WARN") && l.includes("EX-2") && l.includes("changed"))).toEqual([]);
+});
