@@ -119,3 +119,88 @@ test("EX-45: drift, trace and the gate list no folder of documents and call no c
   }
   expect(offences).toEqual([]);
 });
+
+// SPEC-01-7: the commands impact and orphans. The CLI is the interface, so each test runs it in a fresh project.
+const adr = (status: string) => "# ADR-001: x\n\n## Status\n" + status + "\n\n" + SUM;
+function proj(o: { rows?: string; quoted?: string; status?: string; extra?: string; more?: Record<string, string> } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "scriptorium-graph-"));
+  const rows = o.rows ?? "| EX-1 | a |";
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": PRD,
+    [FRD_ID]: frd(rows).replace("Status: Draft", "Status: " + (o.status ?? "Draft")) + (o.extra ?? ""),
+    [SPEC_ID]: spec(o.quoted ?? "| EX-1 | a |", "| `scripts/a.ts` | Create | x |"),
+    "test/a.test.ts": "// " + cov("FRD-01/EX-1") + "\n",
+    ...o.more,
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  return root;
+}
+async function cli(root: string, ...args: string[]) {
+  const p = Bun.spawn(["bun", join(import.meta.dir, "..", "scripts", "check.ts"), ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  return { code, out: (out + err).replaceAll("\\", "/") };
+}
+const lineOf = (out: string, s: string) => out.split("\n").findIndex((l) => l.includes(s));
+
+// covers: chain/FRD-01/EX-46
+test("EX-46: the impact of a row lists the spec, then the test, then the file", async () => {
+  const r = await cli(proj(), "impact", FRD_ID + "#EX-1");
+  const [s, t, f] = [lineOf(r.out, "SPEC-01-1-a.md"), lineOf(r.out, "a.test.ts"), lineOf(r.out, "scripts/a.ts")];
+  expect(r.code).toBe(0);
+  expect(s).toBeGreaterThanOrEqual(0);
+  expect(t).toBeGreaterThan(s);
+  expect(f).toBeGreaterThan(t);
+});
+
+// covers: chain/FRD-01/EX-47
+test("EX-47: a row nothing quotes or tags prints that nothing rests on it and exits 0", async () => {
+  const r = await cli(proj({ rows: "| EX-1 | a |\n| EX-2 | b |" }), "impact", FRD_ID + "#EX-2");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("nothing rests on it");
+});
+
+// covers: chain/FRD-01/EX-48
+test("EX-48: an id the FRD does not define fails and names it", async () => {
+  const r = await cli(proj(), "impact", FRD_ID + "#EX-99");
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("EX-99");
+});
+
+const APPROVED_FRD = "Approved (2026-12-04)";
+const TWO = { rows: "| EX-1 | a |\n| EX-2 | b |", status: APPROVED_FRD };
+
+// covers: chain/FRD-01/EX-49
+test("EX-49: orphans lists the row no spec quotes, not the row one does, and exits 0", async () => {
+  const r = await cli(proj(TWO), "orphans");
+  expect(r.code).toBe(0);
+  expect(r.out.split("\n").filter((l) => l.includes("EX-2")).length).toBe(1);
+  expect(r.out).not.toContain("EX-1");
+});
+
+// covers: chain/FRD-01/EX-50
+test("EX-50: a waived row is not listed", async () => {
+  const r = await cli(proj({ ...TWO, extra: "\n- uncovered: EX-2 needs a real clock\n" }), "orphans");
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("EX-2");
+});
+
+// covers: chain/FRD-01/EX-51
+test("EX-51: an ADR no TP cites and an accepted request no PRD or FRD cites are listed; cited ones are not", async () => {
+  const more = {
+    "docs/adr/ADR-001-x.md": adr("Accepted"),
+    "docs/adr/ADR-002-x.md": adr("Accepted").replace("ADR-001", "ADR-002"),
+    "docs/requests/REQ-1-x.md": "# REQ-1: x\n\nStatus: Accepted\n\n" + SUM,
+    "docs/requests/REQ-2-x.md": "# REQ-2: x\n\nStatus: Accepted\n\n" + SUM,
+    "docs/chain/tp/TP-01-a.md": "# TP\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" + SUM + "\nUses ADR-002.\n",
+  };
+  const r = await cli(proj({ more, extra: "\nSee REQ-2.\n" }), "orphans");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("ADR-001-x.md");
+  expect(r.out).toContain("REQ-1-x.md");
+  expect(r.out).not.toContain("ADR-002-x.md");
+  expect(r.out).not.toContain("REQ-2-x.md");
+});

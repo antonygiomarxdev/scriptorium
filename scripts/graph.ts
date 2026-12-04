@@ -1,7 +1,7 @@
 // The chain as one value (D-52): nodes for documents, rows, tests and files, each with a hash of its text, and typed edges between them.
 // Nothing reads it yet. A quoted row that its parent does not have makes no edge; status still reports it.
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { chainStatus } from "./check.ts";
 import { fingerprint } from "./drift.ts";
 import { filesRows } from "./gate.ts";
@@ -36,8 +36,8 @@ function specData(path: string, text: string): NonNullable<Node["spec"]> {
   };
 }
 
-export function buildGraph(root: string, testDirs: string[]): { nodes: Node[]; edges: Edge[]; docs: ReturnType<typeof chainStatus>["docs"] } {
-  const { docs } = chainStatus(root);
+export function buildGraph(root: string, testDirs: string[]): { root: string; nodes: Node[]; edges: Edge[]; docs: ReturnType<typeof chainStatus>["docs"]; fails: string[] } {
+  const { docs, fails } = chainStatus(root);
   const nodes = new Map<string, Node>(),
     edges = new Map<string, Edge>();
   const idOf = (p: string) => toPosix(isAbsolute(p) ? relative(root, p) : p);
@@ -72,11 +72,52 @@ export function buildGraph(root: string, testDirs: string[]): { nodes: Node[]; e
       edge(id, f, "names");
     }
   }
+  // cites: a TP names an ADR, a PRD or an FRD names a request (REQ-46 LD-3); the key is "ADR-n" or "REQ-n" from the file name
+  const key = (s: string) => /^(ADR|REQ)-0*(\d+)/.exec(s)?.slice(1, 3).join("-");
+  const named = new Map(docs.filter((d) => d.kind === "ADR" || d.kind === "REQUEST").map((d) => [key(basename(d.path)), idOf(d.path)] as const));
+  for (const d of docs.filter((x) => ["TP", "PRD", "FRD"].includes(x.kind)))
+    for (const m of text.get(resolve(d.path))!.matchAll(/\b(ADR|REQ)-0*(\d+)\b/g)) {
+      const to = named.get(m[1] + "-" + m[2]);
+      if (to && (m[1] === "ADR") === (d.kind === "TP") && to !== idOf(d.path)) edge(idOf(d.path), to, "cites");
+    }
   for (const t of scanTags(...testDirs)) {
     const frds = docs.filter((d) => d.kind === "FRD" && new RegExp("(^|/)" + t.frd + "-").test(toPosix(d.path)) && (!t.slice || toPosix(d.path).includes("/" + t.slice + "/")));
     const tid = idOf(t.file);
     node(tid, "test", readFileSync(t.file, "utf8"));
     for (const f of frds) if (ids.get(idOf(f.path))!.has(t.id)) edge(tid, idOf(f.path) + "#" + t.id, "covers");
   }
-  return { nodes: [...nodes.values()], edges: [...edges.values()], docs };
+  return { root, nodes: [...nodes.values()], edges: [...edges.values()], docs, fails };
 }
+
+type Graph = ReturnType<typeof buildGraph>;
+
+// What rests on a row, nearest first and specs before tests before files: the specs that quote it and the tests that tag it, then the files those specs name (SPEC-01-7).
+export function impact(g: Pick<Graph, "nodes" | "edges">, id: string): Node[] {
+  if (!g.nodes.some((n) => n.id === id)) throw new Error("no such row: " + id);
+  const seen = new Map<string, number>([[id, 0]]);
+  for (let queue = [id]; queue.length; ) {
+    const at = queue.shift()!;
+    for (const e of g.edges) {
+      const next = (e.kind === "quotes" || e.kind === "covers") && e.to === at ? e.from : e.kind === "names" && e.from === at ? e.to : undefined;
+      if (next && !seen.has(next)) (seen.set(next, seen.get(at)! + 1), queue.push(next));
+    }
+  }
+  const rank = { doc: 0, test: 1, file: 2, row: 3 };
+  return g.nodes.filter((n) => n.id !== id && seen.has(n.id)).sort((a, b) => rank[a.kind] - rank[b.kind] || seen.get(a.id)! - seen.get(b.id)!);
+}
+
+// The loose pieces: rows of approved FRDs no spec quotes and no waiver covers, ADRs no TP cites, accepted requests no PRD or FRD cites.
+export function orphans(g: Graph): string[] {
+  const quoted = new Set(g.edges.filter((e) => e.kind === "quotes").map((e) => e.to)),
+    cited = new Set(g.edges.filter((e) => e.kind === "cites").map((e) => e.to)),
+    out: string[] = [];
+  for (const n of g.nodes) {
+    if (n.frd?.approved && !n.frd.superseded) for (const rid of n.frd.ids) if (!quoted.has(n.id + "#" + rid) && n.frd.waive[rid] === undefined) out.push(n.id + "#" + rid + ": quoted by no spec");
+  }
+  for (const d of g.docs) {
+    const id = toPosix(relative(g.root, d.path));
+    if (!cited.has(id) && ((d.kind === "ADR" && d.status !== "Superseded") || (d.kind === "REQUEST" && d.approved))) out.push(id + ": cited by no " + (d.kind === "ADR" ? "TP" : "PRD or FRD"));
+  }
+  return out;
+}
+

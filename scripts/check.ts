@@ -13,6 +13,8 @@
 //   bun scripts/check.ts clear <doc> [root]        rewrite the parent fingerprints of a suspect document
 //   bun scripts/check.ts drift [root]              fail an approved document whose body or parent changed since approval
 //   bun scripts/check.ts trace [root] [test dir]... [--report]  covers tags against the ids the FRDs define (default test dir: test); --report lists the ids each test file tags
+//   bun scripts/check.ts impact <doc>#<ID> [root]  what rests on a row: its specs, tests and files
+//   bun scripts/check.ts orphans [root]            rows no spec quotes, ADRs and requests nothing cites (prints, never fails)
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -20,6 +22,7 @@ import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
+import { buildGraph, impact, orphans } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -722,6 +725,8 @@ const USAGE = [
   "check.ts approve|clear <doc> [root]",
   "check.ts drift [root]",
   "check.ts trace [root] [test dir]... [--report]",
+  "check.ts impact <doc>#<ID> [root]",
+  "check.ts orphans [root]",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
 ];
@@ -767,7 +772,7 @@ if (import.meta.main) {
 
   if (kind === "status") {
     const root = a && !a.startsWith("--") ? a : ".";
-    const { docs, fails: chainFails } = chainStatus(root);
+    const { docs, fails: chainFails } = buildGraph(root, []);
     const rel = (p: string) => toPosix(relative(root, p));
     const drift = driftFails(root, docs);
     const g = gate([...chainFails, ...drift.fails, ...reworkFails(root)], readFormat(root));
@@ -819,6 +824,23 @@ if (import.meta.main) {
     if (report) for (const l of traceReport(join(root, "docs"), dirs)) console.log(l);
     for (const n of r.notes) console.log("NOTE", n);
     finish(r.fails, "trace", r.warnings);
+  }
+  if (kind === "impact" || kind === "orphans") {
+    const root = (kind === "impact" ? b : a) ?? ".";
+    const g = buildGraph(root, [join(root, "test")].filter(existsSync));
+    if (kind === "orphans") {
+      for (const o of orphans(g)) console.log(toPosix(o));
+      process.exit(0);
+    }
+    if (!a) usage();
+    try {
+      const hit = impact(g, toPosix(a!));
+      for (const n of hit) console.log(n.kind + " " + toPosix(n.id));
+      if (!hit.length) console.log("nothing rests on it");
+    } catch (e) {
+      finish([(e as Error).message], "impact");
+    }
+    process.exit(0);
   }
   if (kind === "migrate") {
     const { migrate } = await import("./migrate.ts");
