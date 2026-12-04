@@ -1,9 +1,11 @@
-import { test, expect } from "bun:test";
+import { test, expect, spyOn } from "bun:test";
+import * as check from "../scripts/check.ts";
+import * as driftMod from "../scripts/drift.ts";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve } from "../scripts/drift.ts";
-import { gateFile } from "../scripts/gate.ts";
+import { gateFile, chainState } from "../scripts/gate.ts";
 
 const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
 const PRD = "# PRD\n\nStatus: Draft\n\n" + SUM;
@@ -152,4 +154,43 @@ test("EX-35: a file named FRD-1-x.md is not an FRD to the gate: its rows ask for
   expect(gateFile(build("FRD-1-x.md"), "scripts/a.ts")).toBeUndefined(); // one digit: not an FRD, no tests asked for
   const real = gateFile(build("FRD-02-x.md"), "scripts/a.ts"); // mutant: two digits is an FRD, so its rows need tests
   expect(real).toContain("write the tests first");
+});
+
+// REQ-45: the gate computes the chain once per run.
+const FILES = ["scripts/a.ts", "scripts/b.ts", "scripts/c.ts", "docs/chain/PRD.md"];
+
+// covers: ops/REQ-45/LD-1
+test("LD-1: a state built once gives every file the verdict a call without a state gives, and the state is the one used", () => {
+  const root = project({ [SPEC]: spec(row("scripts/a.ts")) }, true);
+  const state = chainState(root);
+  const before = FILES.map((f) => gateFile(root, f));
+  expect(before.some((v) => v === undefined)).toBe(true);
+  expect(before.some((v) => v !== undefined)).toBe(true);
+  expect(FILES.map((f) => gateFile(root, f, state))).toEqual(before);
+  // The state is the one used: marking the spec drifted in it turns the allow into a refusal; a call without a state still allows.
+  const spc = state.docs.find((d) => d.path.endsWith("SPEC-01-1-a.md"))!;
+  state.drifted.add(spc.path.replaceAll("\\", "/"));
+  expect(gateFile(root, "scripts/a.ts", state)).toBeDefined();
+  expect(gateFile(root, "scripts/a.ts")).toBeUndefined();
+});
+
+// covers: ops/REQ-45/LD-2
+test("LD-2: chainStatus and driftReport are called as often for 20 files as for 1", () => {
+  const root = project({ [SPEC]: spec(row("scripts/a.ts")) }, true);
+  const cs = spyOn(check, "chainStatus"),
+    dr = spyOn(driftMod, "driftReport");
+  try {
+    const calls = (n: number) => {
+      cs.mockClear(), dr.mockClear();
+      const state = chainState(root);
+      for (let i = 0; i < n; i++) gateFile(root, "scripts/f" + i + ".ts", state);
+      return [cs.mock.calls.length, dr.mock.calls.length];
+    };
+    const one = calls(1);
+    expect(one[0]).toBeGreaterThan(0); // the spy sees the calls at all
+    expect(one[1]).toBeGreaterThan(0);
+    expect(calls(20)).toEqual(one);
+  } finally {
+    cs.mockRestore(), dr.mockRestore();
+  }
 });

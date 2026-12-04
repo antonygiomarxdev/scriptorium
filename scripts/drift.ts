@@ -62,8 +62,8 @@ const read = (p: string) => readFileSync(p, "utf8");
 const rel = (from: string, to: string) => toPosix(relative(dirname(from), to));
 
 // The documents a document rests on, as chainStatus sees them (existing files only).
-export function parents(docPath: string, root: string): string[] {
-  const d = chainStatus(root).docs.find((x) => resolve(x.path) === resolve(docPath));
+export function parents(docPath: string, root: string, docs = chainStatus(root).docs): string[] {
+  const d = docs.find((x) => resolve(x.path) === resolve(docPath));
   return [d?.parent, ...(d?.also ?? [])].filter((p): p is string => !!p && existsSync(p));
 }
 
@@ -119,7 +119,8 @@ export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent
 // Every approved document (not ADR or request) checked against its record. First matching row of the decision table wins.
 export function driftReport(root: string): Drift[] {
   const out: Drift[] = [];
-  for (const d of chainStatus(root).docs) {
+  const { docs } = chainStatus(root);
+  for (const d of docs) {
     if (!d.approved || d.kind === "ADR" || d.kind === "REQUEST") continue;
     const text = read(d.path);
     const { ls } = lines(text);
@@ -132,7 +133,7 @@ export function driftReport(root: string): Drift[] {
       out.push({ path: d.path, cause: "body" });
       continue;
     }
-    const bad = parents(d.path, root).find((p) => !same(rec.parents.get(rel(d.path, p)), read(p)));
+    const bad = parents(d.path, root, docs).find((p) => !same(rec.parents.get(rel(d.path, p)), read(p)));
     if (bad) out.push({ path: d.path, cause: "parent", parent: rel(d.path, bad) });
   }
   return out;

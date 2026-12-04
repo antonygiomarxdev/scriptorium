@@ -10,7 +10,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isChainProject, runDocChecks, runStatus, runTrace, splitDocPath } from "./hook-doc-check.ts";
 import { CONFIG, gate, readFormat } from "./format.ts";
-import { gateFile } from "./gate.ts";
+import { chainState, gateFile } from "./gate.ts";
 import { reworkFails } from "./rework.ts";
 import { isTest, toPosix } from "./paths.ts";
 
@@ -70,8 +70,9 @@ if (import.meta.main) {
       fails.push(...rw.fails);
       warnings.push(...rw.warnings);
       const staged = sh(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], top).split("\n").filter(Boolean);
+      const state = chainState(top);
       const g = gate(
-        staged.filter((f) => !f.startsWith(".scriptorium/")).flatMap((f) => gateFile(top, toPosix(f)) ?? []),
+        staged.filter((f) => !f.startsWith(".scriptorium/")).flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
         readFormat(top),
       );
       fails.push(...g.fails);
