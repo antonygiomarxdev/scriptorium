@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changesetRule } from "../scripts/pre-commit.ts";
-import { splitDocPath, checksFor, runDocChecks, isChainProject, changedDocs } from "../scripts/hook-doc-check.ts";
+import { splitDocPath, checksFor, runDocChecks, isChainProject, changedDocs, runTrace } from "../scripts/hook-doc-check.ts";
 
 const S = join(import.meta.dir, "..", "scripts");
 const REQ = "# REQ-1: x\n\nStatus: Open\n\n## Summary\n\ns\n\nLast change: 2026-11-20, opened\n\n## Who asked and when\nMarta, 2026-11-12.\n## What they said\n> words\n## The problem behind it\np\n## Evidence\nUnknown\n## Decision\nOpen.\n";
@@ -427,4 +427,19 @@ test("EX-33: the edit hook checks docs/adr/0031-x.md as an ADR: no Summary secti
   expect(runDocChecks(root, "docs/adr/0031-x.md").some((f) => f.includes("no ## Summary within the first 20 lines"))).toBe(true);
   const ok = project({ "docs/PRODUCT.md": PRODUCT, "docs/adr/0031-x.md": adr.replace("## Context", "## Summary\n\ns\n\n## Context") }); // mutant: with its Summary it passes
   expect(runDocChecks(ok, "docs/adr/0031-x.md")).toEqual([]);
+});
+
+// covers: chain/FRD-14/EX-13
+test("EX-13: with tests only under apps/x/test, the document check hook runs trace and reports what it finds", () => {
+  // Format 6 is not released (the command refuses a pin of 6), so the project is pinned to 5: trace reads the nested folders at every format (SPEC-14-3).
+  const sum = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
+  const rows = "| EX-1 | RULE-1 | positive | g | w | t |\n| EX-2 | RULE-1 | positive | g | w | t |";
+  const root = project({
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + sum,
+    "docs/chain/frd/FRD-01-a.md": "# FRD-01: x\n\nStatus: Approved (2026-12-04)\n\n" + sum + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + rows + "\n",
+    "docs/chain/specs/SPEC-01-1-a.md": "# SPEC-01-1: x\n\nStatus: Approved (2026-12-04)\nRests on: ../frd/FRD-01-a.md\n\n" + sum + "\n## Rows\n\n" + rows + "\n\n## Files\n",
+    "apps/x/test/a.test.ts": "// cov" + "ers: FRD-01/EX-1\n", // EX-2 is quoted by a started spec and has no tag
+    ".scriptorium/config.json": '{"format":5}',
+  });
+  expect(runTrace(root).join("\n")).toContain("uncovered: FRD-01/EX-2");
 });
