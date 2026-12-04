@@ -35,7 +35,12 @@ export function waivers(text: string): Record<string, string> {
   return out;
 }
 
-function walk(dir: string, out: string[]): void {
+// A folder is walked; a file path is taken as it is, so the tag scan can read a list of files (SPEC-14-1).
+export function walk(dir: string, out: string[]): void {
+  if (statSync(dir).isFile()) {
+    out.push(dir);
+    return;
+  }
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "node_modules" || e.name === ".git") continue;
     const p = join(dir, e.name);
