@@ -1,7 +1,7 @@
 # SPEC-02-3: Spec parent and quoted rows
 
 Status: Approved (2026-11-20)
-Approval: content 5tmrs0QAJ8_I; rests on ../frd/FRD-02-small-specs-states.md 7wVIe55G7Jbp
+Approval: content 5tmrs0QAJ8_I; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
 
 ## Summary
