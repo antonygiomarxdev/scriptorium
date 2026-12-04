@@ -139,9 +139,9 @@ const SPEC =
   "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" + SUM + "\n## Rows\n\n" + EX1 + "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/a.ts` | Create | x |\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n";
 
 // An approved chain, committed once (when `commitApproved`), then a row of the FRD changed and committed.
-function chain(change: [string, string], commitApproved: boolean) {
+function chain(change: [string, string], commitApproved: boolean, ex1 = EX1) {
   const r = repo();
-  const files: Record<string, string> = { "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM, "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM, "docs/chain/frd/FRD-01-a.md": FRD, "docs/chain/specs/SPEC-01-1-a.md": SPEC };
+  const files: Record<string, string> = { "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM, "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM, "docs/chain/frd/FRD-01-a.md": FRD.replace(EX1, ex1), "docs/chain/specs/SPEC-01-1-a.md": SPEC.replace(EX1, ex1) };
   for (const [p, t] of Object.entries(files)) {
     mkdirSync(join(r.dir, p, ".."), { recursive: true });
     writeFileSync(join(r.dir, p), t);
@@ -185,4 +185,29 @@ test("EX-13: when no commit holds the recorded row it prints old text not found 
   expect(out.out).toContain("RULE-1");
   expect(out.out).toContain("old text not found");
   expect(out.out).toContain("new: | RULE-1 | A rule that no longer holds. | FR-CHAIN-01-1 |");
+});
+
+// covers: chain/FRD-13/EX-11
+test("EX-11: a quoted row the FRD no longer has prints new: missing", () => {
+  const out = changes(chain([EX1 + "\n", ""], false));
+  expect(out.code).toBe(0);
+  expect(out.out).toContain("EX-1");
+  expect(out.out).toContain("old: " + EX1);
+  expect(out.out).toContain("new: missing");
+});
+
+// covers: chain/FRD-13/EX-11
+test("EX-11: only the rows that changed are listed, not the other rows of the record", () => {
+  const out = changes(chain([EX1, "| EX-1 | RULE-1 | positive | g | w | changed |"], false));
+  expect(out.code).toBe(0);
+  expect(out.out.trim().split("\n")).toEqual(["EX-1", "old: " + EX1, "new: | EX-1 | RULE-1 | positive | g | w | changed |"]); // RULE-1 and FR-CHAIN-01-1 are in the record and unchanged
+});
+
+// covers: chain/FRD-13/EX-11
+test("EX-11: the printed old and new texts have their runs of spaces collapsed to one", () => {
+  const padded = "|  EX-1   | RULE-1  |  positive | g | w | t |";
+  const out = changes(chain([padded, "|  EX-1   | RULE-1  |  positive | g | w |   changed   |"], false, padded));
+  expect(out.code).toBe(0);
+  expect(out.out).toContain("old: " + EX1 + "\n");
+  expect(out.out).toContain("new: | EX-1 | RULE-1 | positive | g | w | changed |\n");
 });
