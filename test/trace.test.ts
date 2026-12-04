@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { frdIds, waivers, scanTags, traceFails } from "../scripts/trace.ts";
+import { frdIds, waivers, scanTags, traceFails, traceReport } from "../scripts/trace.ts";
 
 // Tags are built here so this file's own fixtures are not scanned as real tags.
 const cov = (...s: string[]) => s.map((x) => "cov" + "ers: " + x).join("\n");
@@ -226,4 +226,73 @@ test("EX-20: a dead tag only warns under format 1 and fails under format 2", () 
   expect(r.fails).toEqual([]);
   expect(r.warnings.join("\n")).toContain("WARN (format 2): dead tag");
   expect(run(fixture(APPROVED, ROWS, tests)).fails.length).toBe(1);
+});
+
+// SPEC-01-2 (D-42): once every approved spec resting on an FRD is built, an untagged row fails. Format 6 carries the rule.
+const ROWS3 = "| EX-1 | a |\n| EX-2 | b |\n| EX-3 | c |";
+const at = (f: { docs: string; t: string }, pin: number) => traceFails(f.docs, [f.t], pin);
+const head = (xs: string[]) => xs.map((x) => x.replace(/ \(chain.*/, ""));
+const one = (extra = "", rows = ROWS3) => fixture(APPROVED, rows, { "a.ts": cov("FRD-01/EX-1") }, extra, QUOTE("| EX-1 | a |"));
+
+// covers: chain/FRD-01/EX-35
+test("EX-35: every spec built, so the untagged rows fail as uncovered and print no pending note", () => {
+  const r = at(one(), 6);
+  expect(head(r.fails)).toEqual(["uncovered: FRD-01/EX-2", "uncovered: FRD-01/EX-3"]);
+  expect(r.notes.filter((n) => n.startsWith("pending"))).toEqual([]);
+});
+
+// covers: chain/FRD-01/EX-36
+test("EX-36: a second spec not built keeps the untagged rows pending", () => {
+  const more = { ...QUOTE("| EX-1 | a |"), "chain/specs/SPEC-01-2-y.md": spec(APPROVED, "| EX-2 | b |") };
+  const r = at(fixture(APPROVED, ROWS3, { "a.ts": cov("FRD-01/EX-1") }, "", more), 6);
+  expect(r.fails).toEqual([]);
+  expect(r.notes.map((n) => n.split(" (")[0])).toEqual(["pending: FRD-01/EX-2", "pending: FRD-01/EX-3"]);
+});
+
+// covers: chain/FRD-01/EX-37
+test("EX-37: a waived row does not fail when the rest do", () => {
+  expect(head(at(one("- " + waive("EX-3 needs a real clock")), 6).fails)).toEqual(["uncovered: FRD-01/EX-2"]);
+});
+
+// covers: chain/FRD-01/EX-38
+test("EX-38: a DT row is noted and never fails, while the other rows fail", () => {
+  const r = at(one("", ROWS3 + "\n| DT-1 | d |"), 6);
+  expect(head(r.fails)).toEqual(["uncovered: FRD-01/EX-2", "uncovered: FRD-01/EX-3"]);
+  expect(r.notes.some((n) => n.startsWith("untagged: FRD-01/DT-1"))).toBe(true);
+});
+
+// covers: chain/FRD-01/EX-41
+test("EX-41: under a pin before format 6 the two failures are warnings and the scan passes", () => {
+  const r = at(one(), 5);
+  expect(r.fails).toEqual([]);
+  expect(head(r.warnings)).toEqual(["WARN (format 6): uncovered: FRD-01/EX-2", "WARN (format 6): uncovered: FRD-01/EX-3"]);
+});
+
+// SPEC-01-3: the trace report
+// covers: chain/FRD-01/EX-39
+test("EX-39: the report names each file with the ids it tags, and counts the rows with no tag", () => {
+  const f = fixture(APPROVED, ROWS3, { "a.test.ts": cov("FRD-01/EX-1"), "b.test.ts": cov("FRD-01/EX-2") });
+  const lines = traceReport(f.docs, [f.t]);
+  const a = lines.filter((l) => l.includes("a.test.ts")),
+    b = lines.filter((l) => l.includes("b.test.ts"));
+  expect(a.length).toBe(1);
+  expect(a[0]).toMatch(/^FRD-01 .*a\.test\.ts: EX-1$/);
+  expect(b.length).toBe(1);
+  expect(b[0]).toMatch(/^FRD-01 .*b\.test\.ts: EX-2$/);
+  expect(lines).toContain("FRD-01: 1 untagged");
+});
+
+// covers: chain/FRD-01/EX-40
+test("EX-40: nothing tagged gives only the count line, and the exit code is the one without the report", async () => {
+  const f = fixture(APPROVED, "| EX-1 | a |\n| EX-2 | b |", { "a.test.ts": "// nothing\n" }, "", QUOTE("| EX-1 | a |\n| EX-2 | b |"));
+  expect(traceReport(f.docs, [f.t])).toEqual(["FRD-01: 2 untagged"]);
+  const cli = async (...a: string[]) => {
+    const p = Bun.spawn(["bun", join(import.meta.dir, "..", "scripts", "check.ts"), "trace", dirname(f.docs), f.t, ...a], { stdout: "pipe", stderr: "ignore" });
+    return { code: await p.exited, out: await new Response(p.stdout).text() };
+  };
+  const plain = await cli(),
+    rep = await cli("--report");
+  expect(rep.code).toBe(plain.code);
+  expect(rep.out).toContain("FRD-01: 2 untagged");
+  expect(rep.out).not.toMatch(/^FRD-01 \S.*:/m);
 });
