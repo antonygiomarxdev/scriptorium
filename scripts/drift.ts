@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { chainStatus } from "./check.ts";
+import { buildGraph, rowDeps } from "./graph.ts";
 import { toPosix } from "./paths.ts";
 
 const STATUS = /^\**Status:?\**\s*(Draft|Approved)/i;
@@ -67,23 +68,37 @@ export function parents(docPath: string, root: string, docs = chainStatus(root).
   return [d?.parent, ...(d?.also ?? [])].filter((p): p is string => !!p && existsSync(p));
 }
 
-type Record = { content: string; parents: Map<string, string> };
+type Record = { content: string; parents: Map<string, string>; rows: Map<string, [string, string][]> }; // rows: parent path -> the [id, hash] of each row listed
 
 function parseApproval(line: string | undefined): Record | undefined {
   if (!line || !APPROVAL.test(line)) return undefined;
   const [first, ...rest] = line.slice("Approval: ".length).trim().split(/;\s*/);
   const content = first.match(/^content (\S+)$/)?.[1];
   if (!content) return undefined;
-  const ps = new Map<string, string>();
+  const ps = new Map<string, string>(),
+    rows = new Map<string, [string, string][]>();
   for (const r of rest) {
     const m = r.match(/^rests on (\S+) (\S+)$/);
     if (m) ps.set(m[1], m[2]);
+    const w = r.match(/^rows (\S+) (\S+)$/);
+    if (w)
+      rows.set(
+        w[1],
+        w[2].split(",").map((x) => x.split("=") as [string, string]),
+      );
   }
-  return { content, parents: ps };
+  return { content, parents: ps, rows };
 }
 
-const record = (content: string, ps: [string, string][]) => "Approval: content " + content + ps.map(([p, h]) => "; rests on " + p + " " + h).join("");
+const record = (content: string, ps: [string, string][], rows = "") => "Approval: content " + content + (rows || ps.map(([p, h]) => "; rests on " + p + " " + h).join(""));
 const parentHashes = (docPath: string, root: string): [string, string][] => parents(docPath, root).map((p) => [rel(docPath, p), fingerprint(read(p))]);
+
+// SPEC-13-1: a spec's record lists the rows it quotes and the rows those name, not the whole parent; "" for any other document.
+function specRows(docPath: string, root: string, d?: { kind: string; parent?: string }): string {
+  if (d?.kind !== "SPEC") return "";
+  const deps = rowDeps(buildGraph(root, []), toPosix(relative(root, docPath)));
+  return deps && d.parent ? "; rows " + rel(docPath, d.parent) + " " + deps.rows.map((x) => x.id + "=" + x.hash).join(",") : "";
+}
 
 function lines(text: string) {
   return { eol: text.includes("\r\n") ? "\r\n" : "\n", ls: text.split(/\r?\n/) };
@@ -97,7 +112,7 @@ export function approve(docPath: string, root: string, date: string): void {
   const hasRec = APPROVAL.test(ls[i + 1] ?? "");
   const d = chainStatus(root).docs.find((x) => resolve(x.path) === resolve(docPath));
   if (d?.parent && !existsSync(d.parent)) throw new Error("the document it rests on does not exist: " + d.parent);
-  ls.splice(i, hasRec ? 2 : 1, "Status: Approved (" + date + ")", record(fingerprint(text), parentHashes(docPath, root)));
+  ls.splice(i, hasRec ? 2 : 1, "Status: Approved (" + date + ")", record(fingerprint(text), parentHashes(docPath, root), specRows(docPath, root, d)));
   writeFileSync(docPath, ls.join(eol));
 }
 
@@ -114,11 +129,13 @@ export function clear(docPath: string, root: string): void {
   writeFileSync(docPath, ls.join(eol));
 }
 
-export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent?: string };
+export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent?: string; gone?: boolean };
 
 // Every approved document (not ADR or request) checked against its record. First matching row of the decision table wins.
-export function driftReport(root: string, docs = chainStatus(root).docs): Drift[] {
+export function driftReport(root: string, docs = chainStatus(root).docs, graph?: ReturnType<typeof buildGraph>): Drift[] {
   const out: Drift[] = [];
+  let hashes: Map<string, string> | undefined; // the row hashes of the graph, built when a spec has a row record
+  const rowHash = (id: string) => (hashes ??= new Map((graph ?? buildGraph(root, [])).nodes.map((n) => [n.id, n.hash]))).get(id);
   for (const d of docs) {
     if (!d.approved || d.kind === "ADR" || d.kind === "REQUEST") continue;
     const text = read(d.path);
@@ -132,17 +149,31 @@ export function driftReport(root: string, docs = chainStatus(root).docs): Drift[
       out.push({ path: d.path, cause: "body" });
       continue;
     }
-    const bad = parents(d.path, root, docs).find((p) => !same(rec.parents.get(rel(d.path, p)), read(p)));
-    if (bad) out.push({ path: d.path, cause: "parent", parent: rel(d.path, bad) });
+    // a spec with a row record is suspect only when a row it lists changed or is gone; any other parent is checked whole
+    let hit: Drift | undefined;
+    for (const p of parents(d.path, root, docs)) {
+      const listed = rec.rows.get(rel(d.path, p));
+      if (!listed) {
+        if (!same(rec.parents.get(rel(d.path, p)), read(p))) hit = { path: d.path, cause: "parent", parent: rel(d.path, p) };
+      } else {
+        for (const [id, h] of listed) {
+          const now = rowHash(toPosix(relative(root, p)) + "#" + id);
+          if (now !== h) hit = { path: d.path, cause: "parent", parent: rel(d.path, p) + "#" + id, gone: now === undefined };
+          if (hit) break;
+        }
+      }
+      if (hit) break;
+    }
+    if (hit) out.push(hit);
   }
   return out;
 }
 
 // A missing record is a warning only, so projects approved before records existed keep passing.
-export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["docs"]): { fails: string[]; warnings: string[] } {
-  const r = driftReport(root, docs);
+export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["docs"], graph?: ReturnType<typeof buildGraph>): { fails: string[]; warnings: string[] } {
+  const r = driftReport(root, docs, graph);
   return {
-    fails: r.filter((x) => x.cause !== "missing").map((x) => x.path + ": " + (x.cause === "body" ? "body changed since approval: approve it again" : "suspect: " + x.parent + " changed since approval: clear or approve it again")),
+    fails: r.filter((x) => x.cause !== "missing").map((x) => x.path + ": " + (x.cause === "body" ? "body changed since approval: approve it again" : "suspect: " + x.parent + (x.gone ? " is missing" : " changed") + " since approval: clear or approve it again")),
     warnings: r.filter((x) => x.cause === "missing").map((x) => x.path + ": approved without an Approval line; approve it again to record one"),
   };
 }

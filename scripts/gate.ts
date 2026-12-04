@@ -38,11 +38,12 @@ const names = (row: string, file: string) => row === file || (row.endsWith("/") 
 
 // The chain documents and the drifted paths, built once per run and handed to every gateFile call.
 export function chainState(root: string) {
-  const { docs } = buildGraph(root, []);
+  const graph = buildGraph(root, []),
+    { docs } = graph;
   return {
     docs,
     drifted: new Set(
-      driftReport(root, docs)
+      driftReport(root, docs, graph)
         .filter((d) => d.cause !== "missing")
         .map((d) => toPosix(d.path)),
     ),

@@ -777,13 +777,13 @@ if (import.meta.main) {
     const graph = buildGraph(root, [join(root, "test")].filter(existsSync)), // the tests are read for the warning of a changed quoted row
       { docs, fails: chainFails } = graph;
     const rel = (p: string) => toPosix(relative(root, p));
-    const drift = driftFails(root, docs);
+    const drift = driftFails(root, docs, graph);
     const g = gate([...chainFails, ...cycles(graph).map((c) => "[format 6] cycle: " + c.join(", ")), ...drift.fails, ...reworkFails(root)], readFormat(root));
     const fails = g.fails;
     console.log("| Document | Kind | Status |\n|---|---|---|");
     for (const d of docs) console.log("| " + rel(d.path) + " | " + d.kind + " | " + d.status + " |");
     console.log("\n" + docs.filter((d) => d.approved).length + " of " + docs.length + " approved or accepted.");
-    for (const d of driftReport(root, docs).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
+    for (const d of driftReport(root, docs, graph).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
     for (const w of drift.warnings) console.log("WARN", toPosix(w));
     for (const c of changedQuotes(graph)) {
       const x = rested(graph, c.spec, c.id);
