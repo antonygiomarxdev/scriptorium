@@ -194,3 +194,30 @@ test("LD-2: chainStatus and driftReport are called as often for 20 files as for 
     cs.mockRestore(), dr.mockRestore();
   }
 });
+
+// SPEC-14-2 (REQ-47): the gate finds the tag in any test file of the project, at every format.
+const appSpec = () => specRows(["EX-4"]).replace("scripts/a.ts", "apps/x/src/a.ts");
+const appFiles = (extra: Record<string, string>) => ({ "docs/chain/frd/FRD-01-a.md": frdRows(["EX-4"]), [SPEC]: appSpec(), ...extra });
+const pinFormat = (root: string, n: number) => {
+  mkdirSync(join(root, ".scriptorium"), { recursive: true });
+  writeFileSync(join(root, ".scriptorium", "config.json"), '{"format":' + n + "}");
+};
+
+// covers: chain/FRD-14/EX-5
+test("EX-5: a tag in apps/x/test unlocks apps/x/src/a.ts", () => {
+  const root = project(appFiles({ "apps/x/test/a.test.ts": tag("EX-4") }), true);
+  expect(gateFile(root, "apps/x/src/a.ts")).toBeUndefined();
+});
+
+// covers: chain/FRD-14/EX-6
+test("EX-6: with no tag anywhere the edit is refused with write the tests first", () => {
+  const root = project(appFiles({}), true);
+  expect(gateFile(root, "apps/x/src/a.ts")).toContain("write the tests first: FRD-01/EX-4");
+});
+
+// covers: chain/FRD-14/EX-7
+test("EX-7: the same at format 5 goes ahead too", () => {
+  const root = project(appFiles({ "apps/x/test/a.test.ts": tag("EX-4") }), true);
+  pinFormat(root, 5);
+  expect(gateFile(root, "apps/x/src/a.ts")).toBeUndefined();
+});
