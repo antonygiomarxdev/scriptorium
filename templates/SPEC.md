@@ -2,6 +2,7 @@
 
 Status: Draft
 Rests on: <relative path to the FRD, TP, ADR, accepted request, or docs/CHECKS.md, INVARIANTS.md or CROSS-CUTTING.md>
+Fix of: <request, e.g. REQ-7; keep only for a spec that fixes a bug: it then needs a property test, a "property: FRD-NN/ID" tag beside the covers tag>
 
 ## Summary
 

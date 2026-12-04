@@ -296,3 +296,47 @@ test("EX-40: nothing tagged gives only the count line, and the exit code is the 
   expect(rep.out).toContain("FRD-01: 2 untagged");
   expect(rep.out).not.toMatch(/^FRD-01 \S.*:/m);
 });
+
+// SPEC-02-8 (D-51): a built spec with a "Fix of:" line needs a property test. Format 6 carries the rule.
+const prop = (...s: string[]) => s.map((x) => "prop" + "erty: " + x).join("\n");
+const fixSpec = (rows: string) => spec(APPROVED, rows).replace("\n\n## Summary", "\nFix of: REQ-7\n\n## Summary");
+const ROW1 = "| EX-1 | a |";
+const fix = (tests: Record<string, string>, rows = ROW1, specText = fixSpec(rows)) => fixture(APPROVED, rows, tests, "", { "chain/specs/SPEC-01-1-x.md": specText });
+const noProp = (xs: string[]) => xs.filter((x) => x.includes("no property test"));
+
+// covers: chain/FRD-02/EX-39
+test("EX-39: a built fix spec whose rows carry a covers tag only fails, naming the spec and 'no property test'", () => {
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") }), 6);
+  expect(r.fails.length).toBe(1);
+  expect(r.fails[0]).toContain("SPEC-01-1");
+  expect(r.fails[0]).toContain("no property test");
+});
+
+// covers: chain/FRD-02/EX-40
+test("EX-40: a property tag on one of its rows passes the fix spec", () => {
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") + "\n" + prop("FRD-01/EX-1") }), 6);
+  expect(r.fails).toEqual([]);
+});
+
+// covers: chain/FRD-02/EX-41
+test("EX-41: a spec with no Fix of line is not held to the rule", () => {
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") }, ROW1, spec(APPROVED, ROW1)), 6);
+  expect(r.fails).toEqual([]);
+  expect(noProp(r.warnings)).toEqual([]);
+});
+
+// covers: chain/FRD-02/EX-42
+test("EX-42: a fix spec not built reports no property failure; the pending rules decide", () => {
+  const rows = ROW1 + "\n| EX-2 | b |";
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") }, rows), 6);
+  expect(noProp(r.fails)).toEqual([]);
+  expect(head(r.fails)).toEqual(["uncovered: FRD-01/EX-2"]);
+});
+
+// covers: chain/FRD-02/EX-43
+test("EX-43: under a pin before format 6 the failure is a warning and the scan passes", () => {
+  const r = at(fix({ "a.ts": cov("FRD-01/EX-1") }), 5);
+  expect(r.fails).toEqual([]);
+  expect(noProp(r.warnings).length).toBe(1);
+  expect(noProp(r.warnings)[0]).toContain("WARN (format 6)");
+});
