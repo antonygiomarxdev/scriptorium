@@ -769,13 +769,13 @@ if (import.meta.main) {
     const root = a && !a.startsWith("--") ? a : ".";
     const { docs, fails: chainFails } = chainStatus(root);
     const rel = (p: string) => toPosix(relative(root, p));
-    const drift = driftFails(root);
+    const drift = driftFails(root, docs);
     const g = gate([...chainFails, ...drift.fails, ...reworkFails(root)], readFormat(root));
     const fails = g.fails;
     console.log("| Document | Kind | Status |\n|---|---|---|");
     for (const d of docs) console.log("| " + rel(d.path) + " | " + d.kind + " | " + d.status + " |");
     console.log("\n" + docs.filter((d) => d.approved).length + " of " + docs.length + " approved or accepted.");
-    for (const d of driftReport(root).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
+    for (const d of driftReport(root, docs).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
     for (const w of drift.warnings) console.log("WARN", toPosix(w));
     finish(fails, "status", g.warnings);
   }

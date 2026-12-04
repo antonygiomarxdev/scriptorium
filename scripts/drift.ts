@@ -117,9 +117,8 @@ export function clear(docPath: string, root: string): void {
 export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent?: string };
 
 // Every approved document (not ADR or request) checked against its record. First matching row of the decision table wins.
-export function driftReport(root: string): Drift[] {
+export function driftReport(root: string, docs = chainStatus(root).docs): Drift[] {
   const out: Drift[] = [];
-  const { docs } = chainStatus(root);
   for (const d of docs) {
     if (!d.approved || d.kind === "ADR" || d.kind === "REQUEST") continue;
     const text = read(d.path);
@@ -140,8 +139,8 @@ export function driftReport(root: string): Drift[] {
 }
 
 // A missing record is a warning only, so projects approved before records existed keep passing.
-export function driftFails(root: string): { fails: string[]; warnings: string[] } {
-  const r = driftReport(root);
+export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["docs"]): { fails: string[]; warnings: string[] } {
+  const r = driftReport(root, docs);
   return {
     fails: r.filter((x) => x.cause !== "missing").map((x) => x.path + ": " + (x.cause === "body" ? "body changed since approval: approve it again" : "suspect: " + x.parent + " changed since approval: clear or approve it again")),
     warnings: r.filter((x) => x.cause === "missing").map((x) => x.path + ": approved without an Approval line; approve it again to record one"),

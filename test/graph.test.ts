@@ -69,3 +69,32 @@ test("EX-44: a quoted row the FRD no longer has makes no quotes edge, and status
   const at = join(p.root, SPEC_ID);
   expect(specFails(readFileSync(at, "utf8"), at, 6).some((f) => f.includes("quoted row not found"))).toBe(true);
 });
+
+// SPEC-01-5: the plugin below counts the calls of chainStatus in a copy of check.ts held in memory, so no counter sits in production code.
+// It is a preload of a subprocess because status is a CLI command that runs only as the entry file.
+const COUNTER = String.raw`import { plugin } from "bun";
+plugin({
+  name: "count-chainStatus",
+  setup(build) {
+    build.onLoad({ filter: /scripts.check\.ts$/ }, async (args) => {
+      const src = (await Bun.file(args.path).text()).replace(/^#![^\n]*\n/, "");
+      const head = "export function chainStatus(root: string)";
+      if (!src.includes(head)) throw new Error("chainStatus signature not found");
+      const pre = "let __n = 0;\nprocess.on('exit', () => console.error('CHAINSTATUS_CALLS=' + __n));\n";
+      return { contents: pre + src.replace(head, "function __chainStatus(root: string)") + "\nexport function chainStatus(root: string) { __n++; return __chainStatus(root); }\n", loader: "ts" };
+    });
+  },
+});
+`;
+
+// covers: chain/FRD-01/EX-43
+test("EX-43: one status run over a chain of several documents walks the chain once", async () => {
+  const p = project("| EX-1 | a |", "| EX-1 | a |");
+  const plug = join(mkdtempSync(join(tmpdir(), "scriptorium-count-")), "count.js");
+  writeFileSync(plug, COUNTER);
+  const proc = Bun.spawn(["bun", "--preload", plug, join(import.meta.dir, "..", "scripts", "check.ts"), "status", p.root], { stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  expect(out).toContain("PASS status"); // the run is a real status run, with its verdict unchanged
+  expect(code).toBe(0);
+  expect(Number(/CHAINSTATUS_CALLS=(\d+)/.exec(err)?.[1])).toBe(1);
+});
