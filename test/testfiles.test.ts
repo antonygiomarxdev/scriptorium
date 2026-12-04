@@ -56,3 +56,11 @@ test("EX-4: with no git repository the list is by a walk that skips node_modules
   const root = project(["test/a.test.ts", "node_modules/p/x.test.ts"]);
   expect(listed(root)).toEqual(["test/a.test.ts"]);
 });
+
+// covers: chain/FRD-14/EX-1
+test("EX-1: narrow gives only the root test and tests folders, wide also a nested test folder", () => {
+  const files = ["test/a.test.ts", "tests/b.test.ts", "apps/x/test/c.test.ts", "packages/y/src/d.spec.ts"];
+  const root = project(files, { git: true, tracked: files });
+  expect(listed(root, false)).toEqual(["test/a.test.ts", "tests/b.test.ts"]);
+  expect(listed(root, true)).toEqual(["apps/x/test/c.test.ts", "packages/y/src/d.spec.ts", "test/a.test.ts", "tests/b.test.ts"]);
+});
