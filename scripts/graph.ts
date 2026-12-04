@@ -147,3 +147,25 @@ export function cycles(g: Pick<Graph, "edges">): string[][] {
   for (const id of next.keys()) visit(id);
   return [...found.values()];
 }
+
+// The tests that tag a row of the spec's parent and the files the spec names (SPEC-01-9).
+export function rested(g: Pick<Graph, "edges">, specId: string, rowId: string): { tests: string[]; files: string[] } {
+  const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === specId)?.to;
+  return {
+    tests: g.edges.filter((e) => e.kind === "covers" && e.to === parent + "#" + rowId).map((e) => e.from),
+    files: g.edges.filter((e) => e.kind === "names" && e.from === specId).map((e) => e.to),
+  };
+}
+
+// The quoted rows of approved specs that are not built (a quoted row has no covers edge yet) and that their parent no longer has as quoted: gone, or with other text.
+export function changedQuotes(g: Graph): { spec: string; id: string }[] {
+  const hash = new Map(g.nodes.map((n) => [n.id, n.hash])),
+    covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to)),
+    out: { spec: string; id: string }[] = [];
+  for (const n of g.nodes) {
+    const parent = n.spec?.approved ? g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to : undefined;
+    if (!parent || n.spec!.ids.every((id) => covered.has(parent + "#" + id))) continue; // built: history
+    for (const id of n.spec!.ids) if (hash.get(n.id + "#" + id) !== hash.get(parent + "#" + id)) out.push({ spec: n.id, id });
+  }
+  return out;
+}

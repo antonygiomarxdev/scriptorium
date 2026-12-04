@@ -22,7 +22,7 @@ import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
-import { buildGraph, cycles, impact, orphans } from "./graph.ts";
+import { buildGraph, changedQuotes, cycles, impact, orphans, rested } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -772,7 +772,7 @@ if (import.meta.main) {
 
   if (kind === "status") {
     const root = a && !a.startsWith("--") ? a : ".";
-    const graph = buildGraph(root, []),
+    const graph = buildGraph(root, [join(root, "test")].filter(existsSync)), // the tests are read for the warning of a changed quoted row
       { docs, fails: chainFails } = graph;
     const rel = (p: string) => toPosix(relative(root, p));
     const drift = driftFails(root, docs);
@@ -783,6 +783,10 @@ if (import.meta.main) {
     console.log("\n" + docs.filter((d) => d.approved).length + " of " + docs.length + " approved or accepted.");
     for (const d of driftReport(root, docs).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
     for (const w of drift.warnings) console.log("WARN", toPosix(w));
+    for (const c of changedQuotes(graph)) {
+      const x = rested(graph, c.spec, c.id);
+      console.log("WARN", toPosix(c.spec) + ": " + c.id + " changed; tests that tag it: " + x.tests.join(", ") + "; files it names: " + x.files.join(", "));
+    }
     finish(fails, "status", g.warnings);
   }
   if (kind === "approve" || kind === "clear") {

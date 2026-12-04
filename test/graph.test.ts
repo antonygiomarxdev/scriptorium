@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { specFails } from "../scripts/check.ts";
 import { buildGraph } from "../scripts/graph.ts";
+import { approve } from "../scripts/drift.ts";
 
 // Tags are built here so this file's own fixtures are not scanned as real tags.
 const cov = (s: string) => "cov" + "ers: " + s;
@@ -274,4 +275,35 @@ test("EX-53: under a pin before format 6 the cycle is a warning and status passe
   expect(line).toContain("TP-01-a.md");
   expect(line).toContain("TP-01-b.md");
   expect(r.out).not.toMatch(/^FAIL/m);
+});
+
+// SPEC-01-9: a changed quoted row names the tests and files that rested on it. The spec quotes EX-1 and EX-2; EX-1 changes in the FRD after everything is approved.
+function changed(tagBoth: boolean) {
+  const root = proj({
+    rows: "| EX-1 | a |\n| EX-2 | b |",
+    quoted: "| EX-1 | a |\n| EX-2 | b |",
+    more: { "test/a.test.ts": "// " + cov("FRD-01/EX-1") + (tagBoth ? "\n// " + cov("FRD-01/EX-2") : "") + "\n" },
+  });
+  for (const d of ["docs/PRODUCT.md", "docs/chain/PRD.md", FRD_ID, SPEC_ID]) approve(join(root, d), root, "2026-12-04");
+  writeFileSync(join(root, FRD_ID), readFileSync(join(root, FRD_ID), "utf8").replace("| EX-1 | a |", "| EX-1 | a, changed |"));
+  return root;
+}
+const warnLine = (out: string) => out.split("\n").find((l) => l.startsWith("WARN") && l.includes("EX-1") && l.includes("changed"));
+
+// covers: chain/FRD-01/EX-54
+test("EX-54: a spec not built whose quoted row changed prints a warning naming the test file and the code file, besides the failures", async () => {
+  const r = await status(changed(false));
+  const w = warnLine(r.out);
+  expect(w).toBeDefined();
+  expect(w).toContain("SPEC-01-1-a.md");
+  expect(w).toContain("a.test.ts");
+  expect(w).toContain("scripts/a.ts");
+  expect(r.code).toBe(1); // the failure fails status; the warning adds nothing to it
+});
+
+// covers: chain/FRD-01/EX-55
+test("EX-55: the same spec built prints no such warning", async () => {
+  const r = await status(changed(true));
+  expect(r.code).toBe(1); // the chain is still drifted: only the warning is absent
+  expect(warnLine(r.out)).toBeUndefined();
 });
