@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { chainStatus } from "./check.ts";
 import { buildGraph, rowDeps } from "./graph.ts";
+import { byId, rowTextAt } from "./history.ts";
 import { toPosix } from "./paths.ts";
 
 const STATUS = /^\**Status:?\**\s*(Draft|Approved)/i;
@@ -130,6 +131,35 @@ export function clear(docPath: string, root: string): void {
   writeFileSync(docPath, ls.join(eol));
 }
 
+// SPEC-13-4: for each row a spec's record lists that differs from the graph or is gone: its id, old text and new text. The old text is the spec's own quote of the row, else the oldest commit of the parent that holds the recorded hash.
+export function changes(docPath: string, root: string): string[] {
+  const text = read(docPath);
+  const { ls } = lines(text);
+  const rec = parseApproval(ls[ls.findIndex((l) => STATUS.test(l)) + 1]);
+  const graph = buildGraph(root, []);
+  const d = graph.docs.find((x) => resolve(x.path) === resolve(docPath));
+  if (!rec || !d?.parent || !rec.rows.size) return ["no changed rows"];
+  const listed = rec.rows.get(rel(docPath, d.parent)) ?? [];
+  const hashes = new Map(graph.nodes.map((n) => [n.id, n.hash]));
+  const quoted = byId(
+      text
+        .split(/^## /m)
+        .find((s) => s.startsWith("Rows"))
+        ?.slice(4) ?? "",
+    ),
+    current = byId(read(d.parent));
+  const out: string[] = [];
+  for (const [id, h] of listed) {
+    if (hashes.get(toPosix(relative(root, d.parent)) + "#" + id) === h) continue;
+    let old = quoted.get(id);
+    try {
+      old ??= rowTextAt(d.parent, id, h);
+    } catch {} // not a repository, or the file has no history: the old text is simply not found
+    out.push(id, old ? "old: " + old : "old text not found", "new: " + (current.get(id) ?? "missing"));
+  }
+  return out.length ? out : ["no changed rows"];
+}
+
 export type Drift = { path: string; cause: "missing" | "body" | "parent"; parent?: string; gone?: boolean };
 
 // Every approved document (not ADR or request) checked against its record. First matching row of the decision table wins.
@@ -181,13 +211,14 @@ export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["
 
 if (import.meta.main) {
   const [cmd, path, root = process.cwd()] = process.argv.slice(2);
-  if (!["approve", "clear", "check"].includes(cmd ?? "") || !path) {
-    console.error("usage: bun scripts/drift.ts approve|clear|check <path> [root]");
+  if (!["approve", "clear", "check", "changes"].includes(cmd ?? "") || !path) {
+    console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root]");
     process.exit(2);
   }
   try {
     if (cmd === "approve") approve(path, root, new Date().toISOString().slice(0, 10));
     else if (cmd === "clear") clear(path, root);
+    else if (cmd === "changes") console.log(changes(path, root).join("\n"));
     else {
       const { fails, warnings } = driftFails(root);
       const mine = (m: string) => resolve(m.split(": ")[0]) === resolve(path);

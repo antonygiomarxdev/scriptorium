@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { same } from "./drift.ts";
+import { fingerprint, same } from "./drift.ts";
 
 export type Commit = { date: string; sha: string; subject: string; path: string };
 
@@ -44,7 +44,7 @@ export function approvalCommit(doc: string, cs: Commit[], hash: string): Commit 
 const ID = /^\s*(?:\|\s*|- \*\*)((?:FR-[A-Z0-9]+-\d+-\d+|R-[A-Z0-9]+-\d+|EX-\d+|RULE-\d+|DT-\d+|ST-\d+|INV-\d+|QC-\d+))\b/;
 
 // id -> its line, for lines that start with an id (table first cell or bold list item).
-const byId = (text: string) => {
+export const byId = (text: string) => {
   const m = new Map<string, string>();
   for (const l of text.split(/\r?\n/)) {
     const id = ID.exec(l)?.[1];
@@ -52,6 +52,16 @@ const byId = (text: string) => {
   }
   return m;
 };
+
+// The line of row `id` in the oldest commit of `doc` whose row has that hash (the hash of the row node in the graph), or undefined.
+export function rowTextAt(doc: string, id: string, hash: string): string | undefined {
+  const cwd = dirname(resolve(doc));
+  for (const c of [...commits(doc)].reverse()) {
+    const line = byId(git(cwd, "show", c.sha + ":" + c.path)).get(id);
+    if (line && fingerprint(line) === hash) return line;
+  }
+  return undefined;
+}
 
 export function changedIds(before: string, after: string): string[] {
   const a = byId(before),
