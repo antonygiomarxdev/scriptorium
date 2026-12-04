@@ -116,7 +116,7 @@ export function approve(docPath: string, root: string, date: string): void {
   writeFileSync(docPath, ls.join(eol));
 }
 
-// Refuses (throws, file untouched) for a draft, a missing record or an edited body; else rewrites only the parent hashes.
+// Refuses (throws, file untouched) for a draft, a missing record or an edited body; else rewrites only the parent hashes (the row hashes for a spec).
 export function clear(docPath: string, root: string): void {
   const text = read(docPath);
   const { eol, ls } = lines(text);
@@ -125,7 +125,8 @@ export function clear(docPath: string, root: string): void {
   const rec = parseApproval(ls[i + 1]);
   if (!rec) throw new Error("approval record missing: approve it");
   if (!same(rec.content, text)) throw new Error("body changed since approval: approve it again");
-  ls[i + 1] = record(rec.content, parentHashes(docPath, root));
+  const d = chainStatus(root).docs.find((x) => resolve(x.path) === resolve(docPath));
+  ls[i + 1] = record(rec.content, parentHashes(docPath, root), specRows(docPath, root, d)); // a spec gets the row record, whatever form it had
   writeFileSync(docPath, ls.join(eol));
 }
 

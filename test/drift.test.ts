@@ -553,3 +553,88 @@ test("a status run over a chain with a row-record spec builds the graph once", a
   const [err] = await Promise.all([new Response(proc.stderr).text(), new Response(proc.stdout).text(), proc.exited]);
   expect(Number(/BUILDGRAPH_CALLS=(\d+)/.exec(err)?.[1])).toBe(1);
 });
+
+// SPEC-13-3 (REQ-44): clear rewrites the rows, and records of the old form keep working.
+const paths13 = (root: string) => ({ frd: join(root, "docs/chain/frd/FRD-01-a.md"), spec: join(root, "docs/chain/specs/SPEC-01-1-a.md") });
+const edit13 = (root: string, from: string, to: string) => {
+  const f = paths13(root).frd;
+  writeFileSync(f, rd(f).replace(from, to));
+};
+const approvalAt = (text: string) => text.split("\n").findIndex((l) => l.startsWith("Approval: "));
+const specFails13 = (root: string) =>
+  driftFails(root)
+    .fails.map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.includes("SPEC-01-1-a.md"));
+// the spec as an older Scriptorium approved it: the hash of the whole FRD, no rows
+function oldForm(root: string) {
+  const { frd, spec } = paths13(root);
+  const ls = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  ls[i] = ls[i]!.split("; rows ")[0] + "; rests on ../frd/FRD-01-a.md " + fingerprint(rd(frd));
+  writeFileSync(spec, ls.join("\n"));
+}
+
+// covers: chain/FRD-13/EX-9
+test("EX-9: clearing a spec suspect by EX-1 changes only the row hashes of its Approval line, and the spec then passes", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  const before = rd(spec).split("\n");
+  edit13(root, EX1, "| EX-1 | RULE-1 | positive | g | w | changed |");
+  expect(specFails13(root).length).toBe(1); // suspect first
+  clear(spec, root);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i)); // no other line changes
+  const [b, a] = [before[i]!, after[i]!];
+  expect(a).toMatch(rowsRecord);
+  expect(a.split(";")[0]).toBe(b.split(";")[0]); // content hash as it was
+  expect(a.match(/(\w[\w-]*)=/g)).toEqual(b.match(/(\w[\w-]*)=/g)); // the same rows, in the same order
+  expect(a).not.toBe(b);
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-10
+test("EX-10: clear is refused when the body of the spec changed, and the file is untouched", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  edit13(root, EX1, "| EX-1 | RULE-1 | positive | g | w | changed |");
+  writeFileSync(spec, rd(spec).replace("## Out of scope\nn\n", "## Out of scope\nn, edited\n"));
+  const before = rd(spec);
+  expect(() => clear(spec, root)).toThrow("body changed since approval: approve it again");
+  expect(rd(spec)).toBe(before);
+});
+
+// covers: chain/FRD-13/EX-15
+test("EX-15: a spec with the old whole-FRD record passes while the FRD is unchanged", () => {
+  const { root } = chain13();
+  oldForm(root);
+  expect(rd(paths13(root).spec)).toContain("; rests on ../frd/FRD-01-a.md");
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-13/EX-16
+test("EX-16: the same spec is suspect when any row of the FRD is reworded, and the failure names the FRD", () => {
+  const { root } = chain13();
+  oldForm(root);
+  edit13(root, EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |");
+  const f = specFails13(root);
+  expect(f.length).toBe(1);
+  expect(f[0]).toContain("suspect");
+  expect(f[0]).toContain("../frd/FRD-01-a.md");
+  expect(f[0]).not.toContain("#");
+});
+
+// covers: chain/FRD-13/EX-18
+test("EX-18: clearing a spec suspect with the old record writes the rows and changes no other line", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  oldForm(root);
+  edit13(root, EX9, "| EX-9 | RULE-2 | positive | g | w | reworded |");
+  const before = rd(spec).split("\n");
+  clear(spec, root);
+  const after = rd(spec).split("\n");
+  const i = approvalAt(rd(spec));
+  expect(after[i]).toMatch(rowsRecord);
+  expect(after.filter((_, k) => k !== i)).toEqual(before.filter((_, k) => k !== i));
+  expect(specFails13(root)).toEqual([]);
+});
