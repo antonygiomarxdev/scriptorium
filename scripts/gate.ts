@@ -11,7 +11,7 @@ import { frdIds, scanTags } from "./trace.ts";
 const exempt = (p: string) => p.startsWith("docs/") || p.startsWith(".changeset/") || isTest(p);
 
 // First cell of each row under "## Files", backticks removed; a trailing slash names a folder.
-function filesRows(text: string): string[] {
+export function filesRows(text: string): string[] {
   const body = text.split(/^## /m).find((s) => /^Files\b/i.test(s)) ?? "";
   return body
     .split(/\r?\n/)

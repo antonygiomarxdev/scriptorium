@@ -1,0 +1,71 @@
+import { test, expect } from "bun:test";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { specFails } from "../scripts/check.ts";
+import { buildGraph } from "../scripts/graph.ts";
+
+// Tags are built here so this file's own fixtures are not scanned as real tags.
+const cov = (s: string) => "cov" + "ers: " + s;
+const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
+const PRD = "# PRD\n\nStatus: Draft\n\n" + SUM;
+const frd = (rows: string) => "# FRD\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n## Examples\n\n| Example | Rule |\n|---|---|\n" + rows + "\n";
+const spec = (quoted: string, files: string) =>
+  "# Spec\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" + SUM + "\n## Rows\n\n" + quoted + "\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n" + files + "\n\n## Tests first\nEX-1\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n";
+const FRD_ID = "docs/chain/frd/FRD-01-a.md",
+  SPEC_ID = "docs/chain/specs/SPEC-01-1-a.md";
+
+function project(frdRows: string, quoted: string) {
+  const root = mkdtempSync(join(tmpdir(), "scriptorium-graph-"));
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": PRD,
+    [FRD_ID]: frd(frdRows),
+    [SPEC_ID]: spec(quoted, "| `scripts/a.ts` | Create | x |"),
+    "test/a.test.ts": "// " + cov("FRD-01/EX-1") + "\n",
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  return { root, tests: [join(root, "test")] };
+}
+const has = (g: ReturnType<typeof buildGraph>, from: string, to: string, kind: string) => g.edges.some((e) => e.from === from && e.to === to && e.kind === kind);
+
+// covers: chain/FRD-01/EX-42
+test("EX-42: the graph holds the nodes of the FRD, the row, the spec, the test and the file, and the five edges between them", () => {
+  const p = project("| EX-1 | a |", "| EX-1 | a |");
+  const g = buildGraph(p.root, p.tests);
+  const test = g.nodes.find((n) => n.kind === "test" && n.id.endsWith("test/a.test.ts"));
+  expect(g.nodes.filter((n) => n.kind === "doc" && [FRD_ID, SPEC_ID].includes(n.id)).length).toBe(2);
+  expect(g.nodes.some((n) => n.kind === "row" && n.id === FRD_ID + "#EX-1")).toBe(true);
+  expect(test).toBeDefined();
+  expect(g.nodes.some((n) => n.kind === "file" && n.id === "scripts/a.ts")).toBe(true);
+  expect(has(g, SPEC_ID, FRD_ID, "restsOn")).toBe(true);
+  expect(has(g, SPEC_ID, FRD_ID + "#EX-1", "quotes")).toBe(true);
+  expect(has(g, test!.id, FRD_ID + "#EX-1", "covers")).toBe(true);
+  expect(has(g, SPEC_ID, "scripts/a.ts", "names")).toBe(true);
+});
+
+// covers: chain/FRD-01/EX-42
+test("EX-42: every node has a hash of its text, and editing a document changes only its hash", () => {
+  const p = project("| EX-1 | a |", "| EX-1 | a |");
+  const hashes = () => Object.fromEntries(buildGraph(p.root, p.tests).nodes.filter((n) => n.kind === "doc").map((n) => [n.id, n.hash]));
+  const before = hashes();
+  expect(Object.keys(before).length).toBeGreaterThanOrEqual(4);
+  expect(Object.values(before).every((h) => typeof h === "string" && h.length > 0)).toBe(true);
+  writeFileSync(join(p.root, SPEC_ID), readFileSync(join(p.root, SPEC_ID), "utf8").replace("## Open questions\nNone", "## Open questions\nNone yet"));
+  const after = hashes();
+  expect(after[SPEC_ID]).not.toBe(before[SPEC_ID]);
+  expect(after[FRD_ID]).toBe(before[FRD_ID]);
+});
+
+// covers: chain/FRD-01/EX-44
+test("EX-44: a quoted row the FRD no longer has makes no quotes edge, and status fails as before", () => {
+  const p = project("| EX-1 | a |", "| EX-1 | a |\n| EX-9 | gone |");
+  const g = buildGraph(p.root, p.tests);
+  expect(has(g, SPEC_ID, FRD_ID + "#EX-1", "quotes")).toBe(true); // the row that exists still has its edge
+  expect(g.edges.filter((e) => e.kind === "quotes" && e.to.endsWith("#EX-9"))).toEqual([]);
+  const at = join(p.root, SPEC_ID);
+  expect(specFails(readFileSync(at, "utf8"), at, 6).some((f) => f.includes("quoted row not found"))).toBe(true);
+});
