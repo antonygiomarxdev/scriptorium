@@ -1,7 +1,7 @@
 # SPEC-01-4: The chain as a graph module
 
 Status: Approved (2026-12-04)
-Approval: content DHbWziyNcdhD; rests on ../frd/FRD-01-drift-trace-history.md 5sFlOAUZo7F_
+Approval: content DHbWziyNcdhD; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary

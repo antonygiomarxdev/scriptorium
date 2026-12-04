@@ -1,7 +1,7 @@
 # SPEC-01-9: A changed quoted row reports its tests and files
 
 Status: Approved (2026-12-04)
-Approval: content KOtc1Sngctkd; rests on ../frd/FRD-01-drift-trace-history.md 5sFlOAUZo7F_
+Approval: content KOtc1Sngctkd; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary

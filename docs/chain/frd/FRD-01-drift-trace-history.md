@@ -1,13 +1,13 @@
 # FRD-01: Drift, traceability and history
 
 Status: Approved (2026-12-04)
-Approval: content 5sFlOAUZo7F_; rests on ../PRD.md ml-3mwDvadhP
+Approval: content z4WMz0DTHE_0; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started; once every spec resting on the FRD is built, an untagged example fails. A trace report lists which test file tags which ids and how many rows of each FRD have no tag. An approval counts only when the owner merged it, and a built spec is history that drift skips. The chain is held as one graph per run, which status, drift, trace and the gate read, and which answers the impact of a row, the orphans, a cycle of parents, a warning on what rested on a changed row, and which specs are independent.
 
-Last change: 2026-12-04, draft for the owner: the chain is one graph per run, with impact, orphan, cycle and independent-spec queries and a warning on what rested on a changed row (FR-CHAIN-01-22 to FR-CHAIN-01-29, RULE-12 to RULE-16, EX-42 to EX-58, REQ-46, D-52); before that 2026-12-03, an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
+Last change: 2026-12-04, draft for the owner: the chain is one graph per run, with impact, orphan, cycle and independent-spec queries and a warning on what rested on a changed row (FR-CHAIN-01-22 to FR-CHAIN-01-29, RULE-12 to RULE-16, EX-42 to EX-60, REQ-46, D-52); before that 2026-12-03, an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -130,6 +130,8 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | EX-56 | RULE-16 | positive | Two specs that are not built, one naming scripts/a.ts and the other scripts/b.ts | independent specs are asked for | each is in its own group |
 | EX-57 | RULE-16 | positive | The same, and both also name scripts/c.ts | independent specs are asked for | both are in one group |
 | EX-58 | RULE-16 | boundary | A built spec and a spec that is not built both name scripts/a.ts | independent specs are asked for | the built spec is not listed, and the other is in a group of its own |
+| EX-59 | RULE-1 | boundary | A text of 20,000 lines whose header holds a Links, a Status and an Approval line | its fingerprint is computed | it finishes in under 2 s on the CI runner and equals the fingerprint the same text gave before the speed fix, whatever the text |
+| EX-60 | RULE-12 | boundary | A code file that three specs name in their Files tables | the graph is built | the file is read once |
 | EX-29 | RULE-10 | positive | A built spec quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it reports nothing for that spec |
 | EX-30 | RULE-10 | negative | A spec that is pending quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it fails the spec as suspect, naming the FRD |
 
@@ -172,7 +174,7 @@ n/a: the repository keeps no invariants register yet; RULE-1 to RULE-10 are cove
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 58 examples pass in the test run: 58 of 58, and the scan reports 0 uncovered examples of this FRD. |
+| QC-1 | Functional suitability | All 60 examples pass in the test run: 60 of 60, and the scan reports 0 uncovered examples of this FRD. |
 | QC-2 | Performance efficiency | The drift check of a generated chain of 200 documents finishes in under 2 s on the CI runner, measured in one test. |
 | QC-3 | Compatibility | EX-1 passes on both CI systems (Windows and Linux): equal fingerprints for LF and CRLF copies. |
 | QC-4 | Interaction capability | Every failure message names the document, the cause and the owner's next step, asserted in one test per row of the decision table. |
@@ -260,3 +262,5 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-64** (EX-56): Given Two specs that are not built, one naming scripts/a.ts and the other scripts/b.ts, when independent specs are asked for, then each is in its own group.
 - **AC-65** (EX-57): Given The same, and both also name scripts/c.ts, when independent specs are asked for, then both are in one group.
 - **AC-66** (EX-58): Given A built spec and a spec that is not built both name scripts/a.ts, when independent specs are asked for, then the built spec is not listed, and the other is in a group of its own.
+- **AC-67** (EX-59): Given A text of 20,000 lines whose header holds a Links, a Status and an Approval line, when its fingerprint is computed, then it finishes in under 2 s on the CI runner and equals the fingerprint the same text gave before the speed fix, whatever the text.
+- **AC-68** (EX-60): Given A code file that three specs name in their Files tables, when the graph is built, then the file is read once.

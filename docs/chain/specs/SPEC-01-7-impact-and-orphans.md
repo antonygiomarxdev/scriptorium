@@ -1,7 +1,7 @@
 # SPEC-01-7: Impact of a row, and the orphans
 
 Status: Approved (2026-12-04)
-Approval: content EfGpZqANakCx; rests on ../frd/FRD-01-drift-trace-history.md 5sFlOAUZo7F_
+Approval: content EfGpZqANakCx; rests on ../frd/FRD-01-drift-trace-history.md z4WMz0DTHE_0
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary
