@@ -356,3 +356,45 @@ test("EX-58: a built spec is not listed, and the spec not built that shares its 
   expect(g.length).toBe(1);
   expect(g[0]).not.toContain("SPEC-01-1");
 });
+
+// SPEC-01-12: what orphans counts as cited, and what it leaves out.
+const REQ = (n: number, status: string) => ({ ["docs/requests/REQ-" + n + "-x.md"]: "# REQ-" + n + ": x\n\nStatus: " + status + "\n\n" + SUM });
+const listed = async (root: string) => {
+  const r = await cli(root, "orphans");
+  expect(r.code).toBe(0);
+  return r.out;
+};
+
+// covers: chain/FRD-01/EX-61
+test("EX-61: an accepted request that an approved spec rests on is not listed; one nothing cites still is", async () => {
+  const more = { ...REQ(1, "Accepted"), ...REQ(2, "Accepted"), "docs/chain/specs/SPEC-01-2-x.md": spec("| EX-1 | a |", "| `scripts/b.ts` | Create | x |").replace("Rests on: ../frd/FRD-01-a.md", "Rests on: ../../requests/REQ-1-x.md") };
+  const root = proj({ more });
+  approve(join(root, "docs/chain/specs/SPEC-01-2-x.md"), root, "2026-12-04");
+  const out = await listed(root);
+  expect(out).not.toContain("REQ-1-x.md");
+  expect(out).toContain("REQ-2-x.md");
+});
+
+// covers: chain/FRD-01/EX-62
+test("EX-62: an accepted request that a row of the decision register names is not listed; one nothing cites still is", async () => {
+  const more = { ...REQ(1, "Accepted"), ...REQ(2, "Accepted"), "docs/DECISIONS.md": "# Decisions\n\n| ID | Date | Decision | Goes into |\n|---|---|---|---|\n| D-1 | 2026-12-04 | Answers for REQ-1. | docs/PRODUCT.md |\n" };
+  const out = await listed(proj({ more }));
+  expect(out).not.toContain("REQ-1-x.md");
+  expect(out).toContain("REQ-2-x.md");
+});
+
+// covers: chain/FRD-01/EX-63
+test("EX-63: an unquoted row of a superseded FRD is not listed, while the same row of an approved FRD is", async () => {
+  const two = { rows: "| EX-1 | a |\n| EX-2 | b |", quoted: "| EX-2 | b |" };
+  expect(await listed(proj({ ...two, status: "Superseded by ../PRD.md (2026-12-04)" }))).not.toContain("EX-1");
+  expect(await listed(proj({ ...two, status: "Approved (2026-12-04)" }))).toContain("EX-1");
+});
+
+// covers: chain/FRD-01/EX-64
+test("EX-64: a request that is Open or Superseded and nothing cites is not listed, while an accepted one is", async () => {
+  const more = { ...REQ(1, "Open"), ...REQ(2, "Accepted"), ...REQ(3, "Superseded by ./REQ-2-x.md (2026-12-04)") };
+  const out = await listed(proj({ more }));
+  expect(out).not.toContain("REQ-1-x.md");
+  expect(out).not.toContain("REQ-3-x.md");
+  expect(out).toContain("REQ-2-x.md");
+});

@@ -1,7 +1,7 @@
 // The chain as one value (D-52): nodes for documents, rows, tests and files, each with a hash of its text, and typed edges between them.
 // Nothing reads it yet. A quoted row that its parent does not have makes no edge; status still reports it.
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { chainStatus } from "./check.ts";
 import { fingerprint } from "./drift.ts";
 import { filesRows } from "./gate.ts";
@@ -77,11 +77,28 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
   // cites: a TP names an ADR, a PRD or an FRD names a request (REQ-46 LD-3); the key is "ADR-n" or "REQ-n" from the file name
   const key = (s: string) => /^(ADR|REQ)-0*(\d+)/.exec(s)?.slice(1, 3).join("-");
   const named = new Map(docs.filter((d) => d.kind === "ADR" || d.kind === "REQUEST").map((d) => [key(basename(d.path)), idOf(d.path)] as const));
-  for (const d of docs.filter((x) => ["TP", "PRD", "FRD"].includes(x.kind)))
-    for (const m of text.get(resolve(d.path))!.matchAll(/\b(ADR|REQ)-0*(\d+)\b/g)) {
+  // what a document cites: the text of a TP, PRD or FRD; for a spec only its Rests on line and its links (SPEC-01-12)
+  const cited = (d: (typeof docs)[number]) => {
+    const t = text.get(resolve(d.path))!;
+    return d.kind === "SPEC" ? (t.match(/^Rests on:.*$|\]\([^)]*\)/gm) ?? []).join("\n") : t;
+  };
+  const cite = (from: string, t: string, kinds: string) => {
+    for (const m of t.matchAll(/\b(ADR|REQ)-0*(\d+)\b/g)) {
       const to = named.get(m[1] + "-" + m[2]);
-      if (to && (m[1] === "ADR") === (d.kind === "TP") && to !== idOf(d.path)) edge(idOf(d.path), to, "cites");
+      if (to && kinds.includes(m[1]!) && to !== from) edge(from, to, "cites");
     }
+  };
+  for (const d of docs) {
+    if (["TP"].includes(d.kind)) cite(idOf(d.path), cited(d), "ADR");
+    if (["PRD", "FRD", "SPEC"].includes(d.kind)) cite(idOf(d.path), cited(d), "REQ");
+  }
+  // each row of the decision register that names a request cites it
+  const reg = join(root, "docs", "DECISIONS.md");
+  if (existsSync(reg)) {
+    const t = readFileSync(reg, "utf8");
+    node("docs/DECISIONS.md", "doc", t);
+    for (const l of t.split(/\r?\n/).filter((x) => x.startsWith("|"))) cite("docs/DECISIONS.md", l, "REQ");
+  }
   for (const t of scanTags(...testDirs)) {
     const frds = docs.filter((d) => d.kind === "FRD" && new RegExp("(^|/)" + t.frd + "-").test(toPosix(d.path)) && (!t.slice || toPosix(d.path).includes("/" + t.slice + "/")));
     const tid = idOf(t.file);
