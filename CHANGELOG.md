@@ -1,5 +1,14 @@
 # scriptorium
 
+## 0.11.0
+
+### Minor Changes
+
+- 2f9b82f: The fix skill starts from a reproducing command, ranks three to five causes with a prediction each, tests one variable at a time, and asks for a property test and a `Fix of:` line in the spec.
+- 1701238: Trace fails a built spec with a `Fix of:` line unless a test tags one of its rows with `property: FRD-NN/ID` (format 6; a warning under an older pin).
+- 36a7f4e: The invariant skill gains a pass that lists the invariants existing code assumes, writes each as an INVARIANTS row and attacks it with a property test that holds or yields a counterexample.
+- b6a827e: The spec and review skills refuse a test whose expected value is computed the way the code computes it; the expected value comes from a literal or the FRD example.
+
 ## 0.10.1
 
 ### Patch Changes
