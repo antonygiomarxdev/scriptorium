@@ -55,3 +55,47 @@ test("the shared skill has the Asking the owner rule", () => {
   expect(s).toContain("Asking the owner");
   for (const form of ["(Owner:", "(Research)", "(Lead)"]) expect(s).toContain(form);
 });
+
+// SPEC-02-9: the fix skill's diagnosis steps, in order. missing() names each step not found after the one before it.
+const STEPS: [string, RegExp][] = [
+  ["a command that reproduces the symptom", /reproduc/i],
+  ["three to five causes", /three to five causes/i],
+  ["a prediction for each cause", /prediction/i],
+  ["one variable at a time", /one variable at a time/i],
+  ["the regression test watched failing", /watched failing/i],
+];
+function missing(text: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (const [name, re] of STEPS) {
+    const m = re.exec(text.slice(from));
+    if (m) from += m.index + m[0].length;
+    else out.push(name);
+  }
+  return out;
+}
+
+// covers: chain/FRD-02/EX-46
+test("EX-46: the fix skill holds the four diagnosis steps in order", () => {
+  expect(missing(read("skills/fix/SKILL.md"))).toEqual([]);
+});
+
+// covers: chain/FRD-02/EX-46
+test("EX-46: the check of the order fails when the steps come out of order", () => {
+  const backwards = STEPS.map(([n]) => n)
+    .reverse()
+    .map((n, i) => ["watched failing", "one variable at a time", "prediction", "three to five causes", "reproduces"][i] + " " + n)
+    .join("\n");
+  expect(missing(backwards).length).toBeGreaterThan(0);
+});
+
+// covers: chain/FRD-02/EX-48
+test("EX-48: a copy of the fix skill without the watched failing step fails and names it", () => {
+  const skill = read("skills/fix/SKILL.md");
+  expect(missing(skill)).toEqual([]); // the copy below is the one thing that changes
+  const copy = skill
+    .split("\n")
+    .filter((l) => !/watched failing/i.test(l))
+    .join("\n");
+  expect(missing(copy)).toEqual(["the regression test watched failing"]);
+});
