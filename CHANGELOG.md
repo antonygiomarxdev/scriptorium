@@ -1,5 +1,21 @@
 # scriptorium
 
+## 0.12.0
+
+### Minor Changes
+
+- 9c3d6cb: `check.ts status` fails a cycle of documents that rest on each other, naming them (format 6; a warning under an older pin).
+- 1bd0223: New commands `check.ts impact <doc>#<ID>` (what rests on a row) and `check.ts orphans` (rows no spec quotes, ADRs and requests nothing cites).
+- b1d8925: New command `check.ts independent` groups the specs not yet built by the files they name; groups can be built at the same time.
+- a9b512c: `check.ts status` warns, for a spec not yet built whose quoted row changed, which tests tag the row and which files the spec names.
+
+### Patch Changes
+
+- 15581f9: `check.ts trace`, the gate and the pre-commit hook are about three times faster: fingerprints no longer repeat a header lookup per line, and the graph reads each file once.
+- 26ba1ca: `check.ts orphans` no longer lists a request that a spec rests on or that a decision names.
+- a87cbc4: `check.ts status` walks the chain once instead of three times.
+- 1b7268a: `check.ts trace` and the gate take their documents from the chain graph instead of listing the docs folders themselves.
+
 ## 0.11.0
 
 ### Minor Changes
