@@ -124,3 +124,9 @@ test("EX-45: the spec skill and the review skill refuse a computed expected valu
 test("EX-47: the review skill accepts a test whose expected value is a literal or the FRD example", () => {
   expect(sourceRule("skills/review/SKILL.md", /accept/i).length).toBeGreaterThan(0);
 });
+
+// covers: chain/FRD-13/EX-14
+test("EX-14: the status skill tells the agent to read the changes of a spec suspect by a row, to answer still fits or does not fit, and to leave the clear or the fix to the owner", () => {
+  const found = paras("skills/status/SKILL.md").filter((x) => [/drift\.ts changes/, /still fits/i, /does not fit/i, /\bowner\b/i, /\bclear\b/i, /\bfix/i].every((re) => re.test(x)));
+  expect(found.length).toBeGreaterThan(0);
+});
