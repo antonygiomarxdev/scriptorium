@@ -1,14 +1,14 @@
 # SPEC-01-7: Impact of a row, and the orphans
 
 Status: Approved (2026-12-04)
-Approval: content a_m1GbWsYOjR; rests on ../frd/FRD-01-drift-trace-history.md 5sFlOAUZo7F_
+Approval: content EfGpZqANakCx; rests on ../frd/FRD-01-drift-trace-history.md 5sFlOAUZo7F_
 Rests on: ../frd/FRD-01-drift-trace-history.md
 
 ## Summary
 
-Two commands over the graph: `check.ts impact <doc>#<ID>` lists what reaches a row by reverse edges, and `check.ts orphans` lists the loose pieces and fails nothing. It answers REQ-46 LD-3 (D-52), after SPEC-01-6.
+Two commands over the graph: `check.ts impact <doc>#<ID>` lists what reaches a row by reverse edges, and `check.ts orphans` lists the loose pieces and fails nothing. The status command also takes its documents and failures from the graph, so status is a view of it. It answers REQ-46 LD-3 and LD-1 (D-52), after SPEC-01-6.
 
-Last change: 2026-12-04, first draft
+Last change: 2026-12-04, status reads the graph for docs and fails (task 100); before that first draft
 
 One spec is one agent run: at most 80 lines, 3 files and one done command. Too big: split it into another spec, never add context. A spec decides nothing new.
 
@@ -24,8 +24,8 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 ## Files
 | Path | Create or change | Holds |
 |---|---|---|
-| `scripts/graph.ts` | Change | `impact(g, id)` walking reverse edges breadth first, `orphans(g)`, and a `cites` edge from a document that names an ADR or a request (EX-46 to EX-51) |
-| `scripts/check.ts` | Change | The commands `impact <doc>#<ID> [root]` and `orphans [root]`, printed through `toPosix` (EX-46 to EX-51) |
+| `scripts/graph.ts` | Change | `impact(g, id)` walking reverse edges breadth first, `orphans(g)`, and a `cites` edge from a document that names an ADR or a request; `buildGraph` also returns the `fails` of `chainStatus` (EX-46 to EX-51) |
+| `scripts/check.ts` | Change | The commands `impact <doc>#<ID> [root]` and `orphans [root]`, printed through `toPosix`; the `status` command takes `docs` and `fails` from the graph (EX-46 to EX-51) |
 | `test/graph.test.ts` | Change | The EX-46 to EX-51 tests (EX-46, EX-47, EX-48, EX-49, EX-50, EX-51) |
 
 ## Reuses
@@ -39,6 +39,8 @@ EX-46, EX-47, EX-48, EX-49, EX-50, EX-51, written before the code, without it in
 
 ## Build
 `impact(g, id)` returns the nodes that reach `id` over the reverse of quotes, covers and names edges, nearest first, specs before tests before files; an id with no node is an error naming it. `orphans(g)` returns the rows of approved FRDs with no quoting spec and no waiver, each ADR with no cites edge, each accepted request with no cites edge. Both only print.
+
+Status as a view of the graph (REQ-46 LD-1, left undone by SPEC-01-5): `buildGraph` also returns the `fails` of `chainStatus`, and the `status` command builds the graph once and takes its `docs` and `fails` from it, where SPEC-01-5 left one direct `chainStatus` call. Status output, order and exit code are identical before and after, and the one-walk count of EX-43 (SPEC-01-5) still holds. No new FRD row: EX-43 and the existing status tests guard it, so this spec adds no test row of its own.
 
 ## Done when
 `bun test test/graph.test.ts`
