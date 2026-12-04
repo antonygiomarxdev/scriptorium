@@ -1,13 +1,13 @@
 # FRD-02: Small specs, superseded documents and required changesets
 
-Status: Approved (2026-11-26)
-Approval: content 7wVIe55G7Jbp; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-04)
+Approval: content eyo8mK3md94c; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 A spec is one agent run: it names its parent, quotes the rows it builds verbatim, touches at most three files and has one done command, so a small model needs nothing else. Work that is not product rests on a TP, an ADR, a registry or an accepted request. A replaced document says what replaced it and the checks stop demanding from it. Where Changesets is used, a commit that changes code without a changeset fails. Status computes whether a spec is pending, started or built from the tests that cover its rows, and a spec is built only when those tests are committed on the default branch; a built spec is history that the quote check skips; the gate that takes no edit from it is in FRD-04.
 
-Last change: 2026-11-26, draft for the owner: built needs the tags in tests committed on the default branch (4A, D-41, EX-36 to EX-38), spec states computed from covers tags, verify runs done commands in CI, a built spec is skipped by the quote check, the format is named 6, and the gate row moved to FRD-04 (D-39, D-40); before that 2026-11-20, paths and done commands behave the same on Windows and Linux, with one path helper and no branch on the system (RULE-7, EX-21 to EX-25)
+Last change: 2026-12-04, draft for the owner: a fix spec leaves a property test, and the invariant, spec, review and fix skills carry the discipline of REQ-38 (FR-CHAIN-02-16 to FR-CHAIN-02-20, RULE-10 to RULE-12, EX-39 to EX-48, D-51); before that 2026-11-26, built needs the tags in tests committed on the default branch (4A, D-41, EX-36 to EX-38), spec states computed from covers tags, verify runs done commands in CI, a built spec is skipped by the quote check, the format is named 6, and the gate row moved to FRD-04 (D-39, D-40); before that 2026-11-20, paths and done commands behave the same on Windows and Linux, with one path helper and no branch on the system (RULE-7, EX-21 to EX-25)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -35,6 +35,11 @@ R-CHAIN-26, R-CHAIN-27, R-CHAIN-28, R-CHAIN-29.
 | FR-CHAIN-02-9 | always | The drift check and the coverage scan shall skip superseded documents. |
 | FR-CHAIN-02-11 | always | Every path the checks print or write shall use forward slashes, every path read from a document shall resolve the same with either slash, and a done command shall run with the same shell rules on every system; no check branches on the operating system. |
 | FR-CHAIN-02-10 | IF | IF a project has a changesets configuration and a commit stages a file outside the documents, the tests and the changesets folder without staging a new changeset THEN the pre-commit check shall fail it. |
+| FR-CHAIN-02-16 | WHERE | WHERE a spec carries a "Fix of:" line naming its request, is approved and is built, the trace scan shall fail it unless a test tags one of the rows it quotes with a property tag, written "property:" and an id in the form of a covers tag; a spec without that line is not held to this. |
+| FR-CHAIN-02-17 | WHERE | WHERE a project is pinned to a format before 6, the one that adds the rule of FR-CHAIN-02-16, the scan shall print the failure of that rule as a warning and pass. |
+| FR-CHAIN-02-18 | always | The invariant skill shall have a pass that lists the invariants the code assumes, writes each as an INVARIANTS row with its check, and attacks each with a property test that holds or yields a counterexample. |
+| FR-CHAIN-02-19 | always | The spec and review skills shall refuse a test whose expected value is computed the way the code computes it; expected values come from literals or the FRD example. |
+| FR-CHAIN-02-20 | always | The fix skill shall start with one command that reproduces the symptom and fails, rank three to five causes each with a prediction, test one variable at a time, and end with the regression test watched failing. |
 
 ## Rules and examples
 
@@ -49,6 +54,9 @@ R-CHAIN-26, R-CHAIN-27, R-CHAIN-28, R-CHAIN-29.
 | RULE-7 | A check gives the same output and the same result on Windows and Linux. | FR-CHAIN-02-11 |
 | RULE-8 | A spec is pending, started or built by the covers tags of its rows alone, built only when every tag is in a test committed on the default branch, never by a stamp or a waiver, and its done command runs only when verify is asked. | FR-CHAIN-02-12, FR-CHAIN-02-13, FR-CHAIN-02-15 |
 | RULE-9 | A built spec is history: the quote check skips it. The gate takes no edit from it, in FRD-04. | FR-CHAIN-02-2 |
+| RULE-10 | A closed fix leaves a test that tries the neighbors of its example, not only the example; only a spec that says it is a fix is held to this, so no earlier spec is rewritten. | FR-CHAIN-02-16, FR-CHAIN-02-17 |
+| RULE-11 | A test's expected value comes from outside the code under test. | FR-CHAIN-02-19 |
+| RULE-12 | The skills that guide agents carry the discipline of REQ-38 in their text, and a text test holds it there. | FR-CHAIN-02-18, FR-CHAIN-02-20 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -90,6 +98,16 @@ R-CHAIN-26, R-CHAIN-27, R-CHAIN-28, R-CHAIN-29.
 | EX-33 | RULE-8 | boundary | The project is pinned to format 5 and a built spec's Done when exits 1 | status runs with verify | it passes and prints the failure as a warning |
 | EX-34 | RULE-9 | positive | A built spec quotes the EX-4 row of its FRD, and the row has since changed | the check runs | the quote check reports nothing for that spec |
 | EX-35 | RULE-9 | negative | An approved spec that is not built quotes the EX-4 row, and the row has since changed | the check runs | it fails with "quoted row not found" and names the row |
+| EX-39 | RULE-10 | negative | An approved spec says "Fix of: REQ-7", quotes EX-1, and the one test that tags EX-1 carries a covers tag only | the trace scan runs | it fails naming the spec and "no property test" |
+| EX-40 | RULE-10 | positive | The same spec, and a test also tags EX-1 with a property tag | the trace scan runs | it passes |
+| EX-41 | RULE-10 | boundary | The same as EX-39, and the spec has no "Fix of:" line | the trace scan runs | it passes: a spec not marked as a fix is not held to the rule |
+| EX-42 | RULE-10 | boundary | The same as EX-39, and the spec quotes EX-2 as well and no test tags EX-2 | the trace scan runs | the fix rule reports nothing, because the spec is not built, and the pending rules decide |
+| EX-43 | RULE-10 | boundary | The same as EX-39, and the project is pinned to a format before 6 | the trace scan runs | it passes and prints the failure as a warning |
+| EX-44 | RULE-12 | positive | The text of the invariant skill | the text test reads it | it holds the pass that lists assumed invariants, writes them as INVARIANTS rows, and the word "counterexample" |
+| EX-45 | RULE-11 | negative | The text of the spec skill and of the review skill | the text test reads them | each refuses a test whose expected value is computed the way the code computes it, and says to take it from a literal or the FRD example |
+| EX-46 | RULE-12 | positive | The text of the fix skill | the text test reads it | it holds, in this order: a command that reproduces the symptom, three to five causes ranked with a prediction each, one variable at a time, and the regression test watched failing |
+| EX-47 | RULE-11 | positive | The text of the review skill | the text test reads it | it says a test whose expected value is a literal or the FRD example is accepted, as the source of the expected value |
+| EX-48 | RULE-12 | negative | A copy of the fix skill text with the regression test watched failing taken out | the text test reads it | it fails and names the missing step |
 
 ### Coverage waivers
 None.
@@ -119,13 +137,13 @@ stateDiagram-v2
 | ST-2 | Superseded to Approved | No: write a new document |
 
 ## Invariants
-n/a: the repository keeps no invariants register yet; RULE-1 to RULE-9 are covered by the examples.
+n/a: the repository keeps no invariants register yet; RULE-1 to RULE-12 are covered by the examples.
 
 ## Quality criteria
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 38 examples pass, and the scan reports 0 uncovered ids of this FRD. |
+| QC-1 | Functional suitability | All 48 examples pass, and the scan reports 0 uncovered ids of this FRD. |
 | QC-2 | Performance efficiency | n/a: the checks read a few files per spec; FRD-01 QC-2 bounds the full run. |
 | QC-3 | Compatibility | The quote check passes on both CI systems for a spec and an FRD with CRLF line endings. |
 | QC-4 | Interaction capability | Every failure names the spec or document, the row or id, and the fix, asserted in the negative examples. |
@@ -190,3 +208,13 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-41** (EX-36): Given The same spec, and the tags of EX-1 and EX-2 are only in a test file that is not committed, when status runs, then it shows the spec as started, not built.
 - **AC-42** (EX-37): Given The same spec, and the tags of EX-1 and EX-2 are committed only on a branch other than the default branch, when status runs, then it shows the spec as started, not built.
 - **AC-43** (EX-38): Given The same spec, and its FRD lists EX-1 and EX-2 in its Coverage waivers with reasons, and no test tags either, when status runs, then it shows the spec as pending, not built: a waiver does not count.
+- **AC-44** (EX-39): Given An approved spec says "Fix of: REQ-7", quotes EX-1, and the one test that tags EX-1 carries a covers tag only, when the trace scan runs, then it fails naming the spec and "no property test".
+- **AC-45** (EX-40): Given The same spec, and a test also tags EX-1 with a property tag, when the trace scan runs, then it passes.
+- **AC-46** (EX-41): Given The same as EX-39, and the spec has no "Fix of:" line, when the trace scan runs, then it passes: a spec not marked as a fix is not held to the rule.
+- **AC-47** (EX-42): Given The same as EX-39, and the spec quotes EX-2 as well and no test tags EX-2, when the trace scan runs, then the fix rule reports nothing, because the spec is not built, and the pending rules decide.
+- **AC-48** (EX-43): Given The same as EX-39, and the project is pinned to a format before 6, when the trace scan runs, then it passes and prints the failure as a warning.
+- **AC-49** (EX-44): Given The text of the invariant skill, when the text test reads it, then it holds the pass that lists assumed invariants, writes them as INVARIANTS rows, and the word "counterexample".
+- **AC-50** (EX-45): Given The text of the spec skill and of the review skill, when the text test reads them, then each refuses a test whose expected value is computed the way the code computes it, and says to take it from a literal or the FRD example.
+- **AC-51** (EX-46): Given The text of the fix skill, when the text test reads it, then it holds, in this order: a command that reproduces the symptom, three to five causes ranked with a prediction each, one variable at a time, and the regression test watched failing.
+- **AC-52** (EX-47): Given The text of the review skill, when the text test reads it, then it says a test whose expected value is a literal or the FRD example is accepted, as the source of the expected value.
+- **AC-53** (EX-48): Given A copy of the fix skill text with the regression test watched failing taken out, when the text test reads it, then it fails and names the missing step.

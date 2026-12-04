@@ -12,6 +12,7 @@ export type Tag = { file: string; slice?: string; frd: string; id: string };
 const ROW = /^\|\s*((?:EX|DT|ST|INV)-\d+)\s*\|/;
 const WAIVER = /^\s*(?:[-*]\s+)?uncovered:\s*((?:EX|DT|ST|INV)-\d+)\b[ \t]*(.*)$/;
 const TAG = /covers:\s*(?:([a-z][\w-]*)\/)?(FRD-\d+)\/((?:EX|DT|ST|INV)-\d+)\b/g;
+const PROPERTY = new RegExp(TAG.source.replace("covers:", "property:"), "g"); // SPEC-02-8: a property tag is never coverage
 
 // EX, DT, ST and INV ids defined as table rows.
 export function frdIds(text: string): string[] {
@@ -42,14 +43,17 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
-export function scanTags(...dirs: string[]): Tag[] {
+export const scanTags = (...dirs: string[]): Tag[] => scan(TAG, dirs);
+export const scanProperty = (...dirs: string[]): Tag[] => scan(PROPERTY, dirs);
+
+function scan(re: RegExp, dirs: string[]): Tag[] {
   const files: string[] = [];
   for (const d of dirs) walk(d, files);
   const tags: Tag[] = [];
   for (const file of files.sort()) {
     // readdir order differs between Windows and Linux
     const text = readFileSync(file, "utf8");
-    for (const m of text.matchAll(TAG)) tags.push({ file, slice: m[1], frd: m[2]!, id: m[3]! });
+    for (const m of text.matchAll(re)) tags.push({ file, slice: m[1], frd: m[2]!, id: m[3]! });
   }
   return tags;
 }
@@ -74,7 +78,7 @@ function loadFrds(docsRoot: string): Frd[] {
 
 // D-37: the rows each Approved, non-superseded spec quotes in its Rows, with the FRD (a path) it rests on.
 // Done is computed by running a command and nothing is written, so trace reads a spec's tags instead: see traceFails.
-type QuotingSpec = { frd: string; ids: Set<string> };
+type QuotingSpec = { frd: string; ids: Set<string>; name: string; fix: boolean };
 function quotingSpecs(docsRoot: string): QuotingSpec[] {
   const out: QuotingSpec[] = [];
   for (const s of readdirSync(docsRoot, { withFileTypes: true })) {
@@ -91,7 +95,7 @@ function quotingSpecs(docsRoot: string): QuotingSpec[] {
       const end = start < 0 ? -1 : lines.findIndex((x, i) => i > start && /^## /.test(x));
       const rows = start < 0 ? "" : lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
       const ids = new Set(frdIds(rows));
-      if (ids.size) out.push({ frd: resolve(dir, on), ids });
+      if (ids.size) out.push({ frd: resolve(dir, on), ids, name: s.name + "/specs/" + f, fix: /^Fix of:\s*\S/m.test(text) });
     }
   }
   return out;
@@ -147,6 +151,13 @@ export function traceFails(docsRoot: string, testDirs: string[], pin = readForma
         else notes.push("pending: " + where + ", not built yet: no started Approved spec quotes it");
       }
     }
+  }
+  // SPEC-02-8 (D-51): a built spec with a "Fix of:" line needs a property tag on one of its rows
+  const props = scanProperty(...testDirs);
+  for (const sp of specs.filter((x) => x.fix)) {
+    const f = frds.find((x) => resolve(x.path) === sp.frd);
+    if (!f || f.superseded || ![...sp.ids].every((id) => hit.has(f.path + "|" + id))) continue;
+    if (!props.some((t) => t.frd === f.frd && (!t.slice || t.slice === f.slice) && sp.ids.has(t.id))) fails.push("[format 6] " + sp.name + ": no property test");
   }
   const g = gate(fails.map(toPosix), pin);
   return { fails: g.fails, notes: notes.map(toPosix), warnings: g.warnings };

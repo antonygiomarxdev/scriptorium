@@ -48,6 +48,8 @@ Copy `${CLAUDE_PLUGIN_ROOT}/templates/SPEC.md` to `docs/$0/specs/SPEC-$1-<k>-<na
 
 The tests come from the rows, without the implementation in view. Every test asserts something and carries `covers: <slice>/FRD-NN/<ID>`. A surviving mutant is a missing test. Property tests for each INV-n.
 
+A test's expected value comes from a known literal or the FRD example, never from the code the test checks, nor from a copy of it: a computed expected value passes by construction, so the spec and its review refuse it.
+
 ## A spec decides nothing new
 
 A missing decision goes back to the TP, and to an ADR when significant. `### TD-` or `- **Option` lines fail. No `TBD` or `TODO`.
