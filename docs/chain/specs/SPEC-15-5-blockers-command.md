@@ -1,7 +1,7 @@
 # SPEC-15-5: A command that prints the open blockers of each spec
 
 Status: Approved (2026-12-07)
-Approval: content 0Tct5K6AMqIJ; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-5=FpZ-A7qlP5gg,FR-CHAIN-15-6=8xsESVmef-aS,FR-CHAIN-15-7=lcFHvH8h9DWO,RULE-4=caLDVHdfuu0N,EX-19=Dr9rE1daUIbb,EX-20=XU1pp8OJTkxR
+Approval: content nWk-TWtWfgVs; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-5=FpZ-A7qlP5gg,FR-CHAIN-15-6=8xsESVmef-aS,FR-CHAIN-15-7=lcFHvH8h9DWO,RULE-4=caLDVHdfuu0N,EX-19=Dr9rE1daUIbb,EX-20=XU1pp8OJTkxR
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: SPEC-15-4
 

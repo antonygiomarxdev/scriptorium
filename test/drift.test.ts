@@ -725,3 +725,29 @@ test("EX-19: a spec resting on a request, whose record has no rows to list, is n
   expect(rewrite(root).out).not.toContain("SPEC-01-1-a.md");
   expect(rd(spec)).toBe(before);
 });
+
+// SPEC-15-1 (REQ-43): the Blocked by header line is left out of the fingerprint, as Links is.
+const addBlocked = (root: string, build = "b") => {
+  const { spec } = paths13(root);
+  const t = rd(spec)
+    .replace("Rests on: ../frd/FRD-01-a.md\n", "Rests on: ../frd/FRD-01-a.md\nBlocked by: none\n")
+    .replace("## Build\nb\n", "## Build\n" + build + "\n");
+  expect(t).not.toBe(rd(spec));
+  writeFileSync(spec, t);
+};
+
+// covers: chain/FRD-15/EX-13
+test("EX-13: adding a Blocked by: none line to an approved spec leaves it passing", () => {
+  const { root } = chain13();
+  addBlocked(root);
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-15/EX-14
+test("EX-14: the same line plus a changed word of the Build section fails: body changed since approval", () => {
+  const { root } = chain13();
+  addBlocked(root, "changed");
+  const f = specFails13(root);
+  expect(f.length).toBe(1);
+  expect(f[0]).toContain("body changed since approval");
+});

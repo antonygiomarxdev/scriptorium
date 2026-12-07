@@ -1,7 +1,7 @@
 # SPEC-15-1: The fingerprint leaves out the Blocked by line
 
 Status: Approved (2026-12-07)
-Approval: content FnFpfsF8XqZA; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-4=i1VM13AXkZUG,RULE-3=N5RPuWH0c0iq,EX-13=xtWTCFLow4Vy,EX-14=JVNm719LqeHp
+Approval: content 3IDPCQORzYYG; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-4=i1VM13AXkZUG,RULE-3=N5RPuWH0c0iq,EX-13=xtWTCFLow4Vy,EX-14=JVNm719LqeHp
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: none
 

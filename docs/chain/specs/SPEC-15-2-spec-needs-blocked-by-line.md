@@ -1,7 +1,7 @@
 # SPEC-15-2: A spec must carry a Blocked by line
 
 Status: Approved (2026-12-07)
-Approval: content yxAr8F3Kia-y; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-3=k59YBKwIYACI,RULE-1=dyPWXEZEoE4N,RULE-2=qy8XIRPiQiWG,EX-2=wrKh5YHuI2g5,EX-8=qRKy6Jj4gUSV,EX-10=W0vmzowaZmYb,EX-11=tqFaYk46vQJa,EX-12=OOII-F2lj-1N
+Approval: content T-Ukm2kt7lMK; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-3=k59YBKwIYACI,RULE-1=dyPWXEZEoE4N,RULE-2=qy8XIRPiQiWG,EX-2=wrKh5YHuI2g5,EX-8=qRKy6Jj4gUSV,EX-10=W0vmzowaZmYb,EX-11=tqFaYk46vQJa,EX-12=OOII-F2lj-1N
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: none
 

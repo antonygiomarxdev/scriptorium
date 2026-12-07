@@ -35,7 +35,9 @@ export function normalizeV1(text: string): string {
 
 // Formatting is not drift: runs of spaces collapse, blank lines drop and a table separator row has one form, besides the V1 rules.
 export function normalize(text: string): string {
-  return normalizeV1(text)
+  const lines = text.split(/\r?\n/);
+  const b = headerLine(lines, "Blocked by"); // the header Blocked by line is not part of the fingerprint (SPEC-15-1)
+  return normalizeV1(b < 0 ? text : lines.filter((_, i) => i !== b).join("\n"))
     .split("\n")
     .map((l) => l.replace(/ {2,}/g, " "))
     .filter((l) => l.trim() !== "")

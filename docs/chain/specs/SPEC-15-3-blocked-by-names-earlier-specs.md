@@ -1,7 +1,7 @@
 # SPEC-15-3: A Blocked by name is a strictly earlier spec of the folder
 
 Status: Approved (2026-12-07)
-Approval: content Ec9dNxg00BYe; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,RULE-1=dyPWXEZEoE4N,EX-1=xywjuv_L5o-u,EX-3=hRQ_tMkstPp8,EX-4=Ti5VfL1b1tNO,EX-5=6vrKvVe9kVB-,EX-6=cX2J6vgFQTnj,EX-7=Ekd-huIpF_Ua,EX-9=ZjrifZdQc3NW
+Approval: content A53f0u8LPX0_; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,RULE-1=dyPWXEZEoE4N,EX-1=xywjuv_L5o-u,EX-3=hRQ_tMkstPp8,EX-4=Ti5VfL1b1tNO,EX-5=6vrKvVe9kVB-,EX-6=cX2J6vgFQTnj,EX-7=Ekd-huIpF_Ua,EX-9=ZjrifZdQc3NW
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: SPEC-15-2
 

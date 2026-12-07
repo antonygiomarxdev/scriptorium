@@ -1,7 +1,7 @@
 # SPEC-15-4: The graph holds blocked-by edges and says which specs are ready
 
 Status: Approved (2026-12-07)
-Approval: content naohAW5idWLk; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-5=FpZ-A7qlP5gg,FR-CHAIN-15-6=8xsESVmef-aS,FR-CHAIN-15-7=lcFHvH8h9DWO,RULE-4=caLDVHdfuu0N,EX-15=zeyRoqG8Hotl,EX-16=Z7gybCNg9rpr,EX-17=rcWjiuvgnXwF,EX-18=Zw5CR43AeJPI
+Approval: content P1sKv30dst2T; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-5=FpZ-A7qlP5gg,FR-CHAIN-15-6=8xsESVmef-aS,FR-CHAIN-15-7=lcFHvH8h9DWO,RULE-4=caLDVHdfuu0N,EX-15=zeyRoqG8Hotl,EX-16=Z7gybCNg9rpr,EX-17=rcWjiuvgnXwF,EX-18=Zw5CR43AeJPI
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: SPEC-15-3
 

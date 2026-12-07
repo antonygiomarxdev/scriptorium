@@ -1,7 +1,7 @@
 # SPEC-15-6: The spec skill and template ask for thin slices and a Blocked by line
 
 Status: Approved (2026-12-07)
-Approval: content Y_4eYxMMktyB; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-8=2zrDZk8bDYOJ,RULE-5=d8hK9dBOgN2L,EX-21=xtc9H-ARwWmp,EX-22=A0R35px-w_eC,EX-23=a3-YBHOP9z03
+Approval: content oWSg9jZsjOcj; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-8=2zrDZk8bDYOJ,RULE-5=d8hK9dBOgN2L,EX-21=xtc9H-ARwWmp,EX-22=A0R35px-w_eC,EX-23=a3-YBHOP9z03
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: none
 
