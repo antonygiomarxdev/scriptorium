@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { migrate } from "../scripts/migrate.ts";
+import { failsAt, migrate } from "../scripts/migrate.ts";
 
 const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
 const ROWS = "| EX-1 | a | b |\n| EX-2 | c | d |\n";
@@ -98,4 +98,21 @@ test("EX-21: the dry run lists an example no test tags, and not one that has a t
   expect(bare.lines.join("\n")).toContain("FRD-01/EX-1");
   const tagged = migrate(project({ ...files, "test/a.test.ts": "// " + "cov" + "ers: inbox/FRD-01/EX-1\n// " + "cov" + "ers: inbox/FRD-01/EX-2\n" })); // mutant: both tags are there
   expect(tagged.lines.join("\n")).not.toContain("FRD-01/EX-1");
+});
+
+// covers: chain/FRD-14/EX-14
+test("EX-14: the coverage scan under format 6 reads the nested test folders, so a dead tag there fails", () => {
+  const root = mkdtempSync(join(tmpdir(), "scriptorium-migrate14-"));
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/chain/frd/FRD-01-a.md": "# FRD-01: x\n\nStatus: Approved (2026-12-04)\n\n" + SUM + "\n| Example | Rule |\n|---|---|\n| EX-1 | a |\n",
+    "apps/x/test/a.test.ts": "// cov" + "ers: FRD-01/EX-1\n// cov" + "ers: FRD-01/EX-99\n", // EX-99 is defined by no FRD
+    ".scriptorium/config.json": '{"format":5}',
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  expect(failsAt(root, 6).fails.join("\n")).toContain("dead tag FRD-01/EX-99");
+  expect(failsAt(root, 5).fails.join("\n")).not.toContain("dead tag FRD-01/EX-99"); // below 6 it is a warning, not a failure
 });
