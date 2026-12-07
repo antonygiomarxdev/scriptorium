@@ -28,6 +28,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/rework.ts": ["test/rework.test.ts", "test/cli.test.ts"],
   "scripts/summary-diff.ts": ["test/summary-diff.test.ts"],
   "scripts/sync-version.ts": ["test/version.test.ts"],
+  "scripts/testfiles.ts": ["test/testfiles.test.ts"],
   "scripts/trace.ts": ["test/trace.test.ts"],
 };
 

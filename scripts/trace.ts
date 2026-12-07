@@ -35,7 +35,12 @@ export function waivers(text: string): Record<string, string> {
   return out;
 }
 
-function walk(dir: string, out: string[]): void {
+// A folder is walked; a file path is taken as it is, so the tag scan can read a list of files (SPEC-14-1).
+export function walk(dir: string, out: string[]): void {
+  if (statSync(dir).isFile()) {
+    out.push(dir);
+    return;
+  }
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "node_modules" || e.name === ".git") continue;
     const p = join(dir, e.name);
@@ -98,7 +103,9 @@ export function traceFails(docsRoot: string, testDirs: string[], pin = readForma
     const f = cands[0];
     if (f?.superseded) continue; // L-15: a superseded FRD is out of the chain; its tags are neither dead nor coverage
     if (!f || !f.ids.includes(t.id)) {
-      fails.push("[format 2] dead tag " + name + at);
+      // a dead tag in a file outside the root test/ and tests/ is a format 6 failure: below that pin it is a warning (SPEC-14-3)
+      const outside = !/^tests?\//.test(toPosix(relative(dirname(resolve(docsRoot)), t.file)));
+      fails.push((outside ? "[format 6] " : "[format 2] ") + "dead tag " + name + at);
       continue;
     }
     covered.add(f);

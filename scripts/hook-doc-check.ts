@@ -7,6 +7,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { lintDocs, loadPhrases } from "./lint-docs.ts";
 import { pinProblem } from "./format.ts";
 import { kindOf } from "./kinds.ts";
+import { testFiles } from "./testfiles.ts";
 import { samePath, toPosix, typed } from "./paths.ts";
 
 const CHECK = join(import.meta.dir, "check.ts");
@@ -119,8 +120,8 @@ export function projectOf(abs: string, sessionRoot: string): string {
 // status also runs the drift check (body edited or parent changed since approval).
 export const runStatus = (root: string): string[] => failures("status", run(root, CHECK, ["status", "."]));
 
-// Covers tags against the FRDs. shortcut: the test directory is always "test" (skipped when absent); read it from docs/CHECKS.md when a project needs another.
-export const runTrace = (root: string): string[] => (existsSync(join(root, "test")) ? failures("trace", run(root, CHECK, ["trace", "."])) : []);
+// Covers tags against the FRDs; runs when the project has any test file, wherever it is (SPEC-14-5).
+export const runTrace = (root: string): string[] => (testFiles(root).length > 0 ? failures("trace", run(root, CHECK, ["trace", "."])) : []);
 
 // Documents under docs/ that changed since HEAD, are staged, or are new. Legacy documents that did not change are left alone,
 // so a project in the middle of an adoption is not blocked by the documents it has not migrated yet.

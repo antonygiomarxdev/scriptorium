@@ -8,6 +8,7 @@ import { CONFIG, gate, NEWEST, readFormat } from "./format.ts";
 import { lintDocs, loadPhrases } from "./lint-docs.ts";
 import { traceFails } from "./trace.ts";
 import { toPosix } from "./paths.ts";
+import { testFiles } from "./testfiles.ts";
 
 const specsOf = (root: string): string[] => {
   const dd = join(root, "docs");
@@ -41,7 +42,7 @@ function rewrites(root: string): Rewrite[] {
 }
 
 // What fails under format n: the chain status, every spec, the docs lint and the coverage scan.
-function failsAt(root: string, n: number): { fails: string[]; bySpec: string[] } {
+export function failsAt(root: string, n: number): { fails: string[]; bySpec: string[] } {
   const fails = gate(chainStatus(root).fails, n).fails;
   const bySpec: string[] = [];
   for (const spec of specsOf(root)) {
@@ -56,8 +57,8 @@ function failsAt(root: string, n: number): { fails: string[]; bySpec: string[] }
     const m = /^WARN \(format (\d+)\): (.*)$/.exec(w);
     if (m && Number(m[1]) <= n) fails.push(m[2]!);
   }
-  const tests = join(root, "test");
-  if (existsSync(tests)) fails.push(...traceFails(join(root, "docs"), [tests], n).fails);
+  const tests = testFiles(root, n >= 6);
+  if (tests.length) fails.push(...traceFails(join(root, "docs"), tests, n).fails);
   return { fails: [...new Set(fails)], bySpec };
 }
 

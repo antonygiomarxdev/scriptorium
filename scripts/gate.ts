@@ -6,7 +6,8 @@ import { driftReport } from "./drift.ts";
 import { buildGraph } from "./graph.ts";
 import { kindOf } from "./kinds.ts";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
-import { frdIds, scanTags } from "./trace.ts";
+import { testFiles } from "./testfiles.ts";
+import { type Tag, frdIds, scanTags } from "./trace.ts";
 
 // Same exemptions as the changeset rule in pre-commit.ts (both use isTest from paths.ts): docs, changesets, tests.
 const exempt = (p: string) => p.startsWith("docs/") || p.startsWith(".changeset/") || isTest(p);
@@ -20,18 +21,16 @@ export function filesRows(text: string): string[] {
     .map((l) => typed(l.split("|")[1]!.trim().replace(/`/g, "")))
     .filter((c) => c && c !== "Path" && !/^-+$/.test(c));
 }
-// FRD rows the spec quotes that no test folder tags with covers; rows of a request or registry are skipped.
-function untested(root: string, specPath: string, text: string): string[] {
+// FRD rows the spec quotes that no test file tags with covers; rows of a request or registry are skipped.
+function untested(tags: () => Tag[], specPath: string, text: string): string[] {
   const on = restsOn(text);
   const frd = on ? fromDoc(specPath, on) : "";
   const num = /^FRD-\d+/.exec(basename(frd))?.[0];
   const slice = basename(dirname(dirname(frd))); // docs/<slice>/frd/FRD-NN-*.md
   if (!num || kindOf(slice + "/frd/" + basename(frd)) !== "FRD" || !existsSync(frd)) return []; // only a file the kind rule calls an FRD is read as one
   const defined = new Set(frdIds(readFileSync(frd, "utf8")));
-  const dirs = ["test", "tests"].map((d) => join(root, d)).filter(existsSync);
-  const tags = scanTags(...dirs);
   return frdIds(text)
-    .filter((id) => defined.has(id) && !tags.some((t) => t.frd === num && t.id === id && (!t.slice || t.slice === slice)))
+    .filter((id) => defined.has(id) && !tags().some((t) => t.frd === num && t.id === id && (!t.slice || t.slice === slice)))
     .map((id) => num + "/" + id);
 }
 const names = (row: string, file: string) => row === file || (row.endsWith("/") && file.startsWith(row));
@@ -40,8 +39,11 @@ const names = (row: string, file: string) => row === file || (row.endsWith("/") 
 export function chainState(root: string) {
   const graph = buildGraph(root, []),
     { docs } = graph;
+  let tags: Tag[] | undefined;
   return {
     docs,
+    // the tags of every test file of the project, at any depth (SPEC-14-2); read when a spec first needs them, then kept for the run
+    tags: () => (tags ??= scanTags(...testFiles(root))),
     drifted: new Set(
       driftReport(root, docs, graph)
         .filter((d) => d.cause !== "missing")
@@ -54,7 +56,7 @@ export function chainState(root: string) {
 export function gateFile(root: string, file: string, state?: ReturnType<typeof chainState>): string | undefined {
   const f = typed(isAbsolute(file) ? toPosix(relative(root, file)) : file);
   if (exempt(f)) return undefined;
-  const { docs, drifted } = state ?? chainState(root); // after exempt(), so a docs edit pays nothing
+  const { docs, drifted, tags } = state ?? chainState(root); // after exempt(), so a docs edit pays nothing
   const notApproved: string[] = [];
   const noTests: string[] = [];
   for (const d of docs) {
@@ -63,7 +65,7 @@ export function gateFile(root: string, file: string, state?: ReturnType<typeof c
       if (d.approved && [...text.matchAll(/^Short path:\s*`?([^\s`]+)/gm)].some((m) => typed(m[1]!) === f)) return undefined;
     } else if (d.kind === "SPEC" && filesRows(text).some((r) => names(r, f))) {
       if (d.approved && !drifted.has(toPosix(d.path))) {
-        const missing = untested(root, d.path, text);
+        const missing = untested(tags, d.path, text);
         if (!missing.length) return undefined;
         noTests.push(...missing);
       } else notApproved.push(toPosix(relative(root, d.path)));
