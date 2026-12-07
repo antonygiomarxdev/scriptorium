@@ -1,5 +1,15 @@
 # scriptorium
 
+## 0.14.0
+
+### Minor Changes
+
+- d0d1622: The edit hook and the pre-commit gate look for a spec's test tags in every test file of the project, so a tagged test in `apps/x/test` unlocks its file.
+- ca826fd: At format 6, status, impact and independent specs read tags from every test file of the project, so a spec whose rows are tagged in a nested test folder counts as built.
+- f9cdd22: The document check hook runs trace when the project has any test file, not only a root `test/` folder.
+- 9729ee6: The migration dry run reads the list of test files under the format it checks, so a dead tag in a nested test folder shows as failing under format 6.
+- 7603fc0: `check.ts trace` with no folder reads every test file of the project, at any depth; a dead tag outside the root test folders fails at format 6 and is a warning below.
+
 ## 0.13.0
 
 ### Minor Changes
