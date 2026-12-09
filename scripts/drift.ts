@@ -235,14 +235,50 @@ export function driftFails(root: string, docs?: ReturnType<typeof chainStatus>["
   };
 }
 
+// Gives each spec file that has no header "Blocked by:" line one, "Blocked by: none", under its Fix of: line or else its Rests on: line; returns the paths it changed and lists in `skipped` the files with neither line (SPEC-01-8).
+export function backfillBlockedBy(root: string, skipped: string[] = []): string[] {
+  const changed: string[] = [];
+  for (const pattern of ["docs/*/specs/SPEC-*.md", "examples/**/specs/SPEC-*.md", "test/fixtures/**/specs/SPEC-*.md"]) {
+    for (const f of new Bun.Glob(pattern).scanSync({ cwd: root })) {
+      const path = resolve(root, f),
+        { eol, ls } = lines(read(path));
+      if (headerLine(ls, "Blocked by") >= 0) continue;
+      const fix = headerLine(ls, "Fix of"),
+        at = fix >= 0 ? fix : headerLine(ls, "Rests on");
+      if (at < 0) {
+        skipped.push(path);
+        continue;
+      }
+      // A spec approved under the frozen V1 fingerprint has the Blocked by line in its hash: the content is unchanged, so its token moves to the new fingerprint.
+      const old = ls.join(eol),
+        ap = headerLine(ls, APPROVAL),
+        stored = ap >= 0 ? /^Approval: content ([^;\s]+)/.exec(ls[ap]!)?.[1] : undefined;
+      ls.splice(at + 1, 0, "Blocked by: none");
+      let out = ls.join(eol);
+      if (stored && stored !== fingerprint(old) && stored === fingerprintV1(old)) {
+        const k = headerLine(ls, APPROVAL);
+        ls[k] = ls[k]!.replace(/^(Approval: content )[^;\s]+/, "$1" + fingerprint(out));
+        out = ls.join(eol);
+      }
+      writeFileSync(path, out);
+      changed.push(path);
+    }
+  }
+  return changed.sort();
+}
+
 if (import.meta.main) {
   const [cmd, path, root = process.cwd()] = process.argv.slice(2);
-  if (!["approve", "clear", "check", "changes", "rewrite-records"].includes(cmd ?? "") || (!path && cmd !== "rewrite-records")) {
-    console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root] | rewrite-records [root]");
+  if (!["approve", "clear", "check", "changes", "rewrite-records", "backfill-blocked-by"].includes(cmd ?? "") || (!path && cmd !== "rewrite-records" && cmd !== "backfill-blocked-by")) {
+    console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root] | rewrite-records [root] | backfill-blocked-by [root]");
     process.exit(2);
   }
   try {
-    if (cmd === "rewrite-records") {
+    if (cmd === "backfill-blocked-by") {
+      const skipped: string[] = [];
+      for (const p of backfillBlockedBy(path ?? process.cwd(), skipped)) console.log(toPosix(p));
+      for (const p of skipped) console.error("skipped (no Fix of: or Rests on: line): " + toPosix(p));
+    } else if (cmd === "rewrite-records") {
       const done = rowRecordRewrites(path ?? process.cwd());
       for (const p of done.rewritten) console.log("rewritten: " + toPosix(p));
       for (const p of done.suspect) console.log("left as it is: " + toPosix(p) + " (suspect: clear or approve it)");
