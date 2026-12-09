@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { specFails } from "../scripts/check.ts";
-import { buildGraph } from "../scripts/graph.ts";
+import { buildGraph, ready } from "../scripts/graph.ts";
 import { approve } from "../scripts/drift.ts";
 
 // Tags are built here so this file's own fixtures are not scanned as real tags.
@@ -402,4 +402,52 @@ test("EX-64: a request that is Open or Superseded and nothing cites is not liste
   expect(out).not.toContain("REQ-1-x.md");
   expect(out).not.toContain("REQ-3-x.md");
   expect(out).toContain("REQ-2-x.md");
+});
+
+// SPEC-15-4 (REQ-43): blocked-by edges and the ready query. Three approved specs of one folder, each quoting one row of the FRD:
+// SPEC-01-1 quotes EX-1, SPEC-01-2 quotes EX-2 and is blocked by SPEC-01-1, SPEC-01-3 quotes EX-2 and has no blocker.
+// A spec is built when its row is tagged; `tagged` lists the tagged rows.
+const S1 = "docs/chain/specs/SPEC-01-1-a.md",
+  S2 = "docs/chain/specs/SPEC-01-2-x.md",
+  S3 = "docs/chain/specs/SPEC-01-3-x.md";
+function blocked(tagged: string[], opts: { blocker?: string; three?: boolean } = {}) {
+  const withLine = (t: string, line: string) => t.replace("Rests on: ../frd/FRD-01-a.md\n", "Rests on: ../frd/FRD-01-a.md\nBlocked by: " + line + "\n");
+  const more: Record<string, string> = {
+    "test/a.test.ts": "// nothing\n" + tagged.map((t) => "// " + cov("FRD-01/" + t)).join("\n") + "\n",
+    [S2]: withLine(spec("| EX-2 | b |", "| `scripts/b.ts` | Create | x |"), opts.blocker ?? "SPEC-01-1"),
+  };
+  if (opts.three) more[S3] = withLine(spec("| EX-2 | b |", "| `scripts/c.ts` | Create | x |"), "none");
+  const root = proj({ rows: "| EX-1 | a |\n| EX-2 | b |", more });
+  const first = join(root, S1);
+  writeFileSync(first, withLine(readFileSync(first, "utf8"), "none"));
+  for (const p of ["docs/PRODUCT.md", "docs/chain/PRD.md", FRD_ID, S1, S2, ...(opts.three ? [S3] : [])]) approve(join(root, p), root, "2026-12-07");
+  return buildGraph(root, [join(root, "test")]);
+}
+
+// covers: chain/FRD-15/EX-15
+test("EX-15: a spec with Blocked by: SPEC-01-1 has a blockedBy edge to it, and only in that direction", () => {
+  const g = blocked([]);
+  expect(has(g, S2, S1, "blockedBy")).toBe(true);
+  expect(has(g, S1, S2, "blockedBy")).toBe(false);
+  expect(g.edges.filter((e) => e.kind === "blockedBy").length).toBe(1); // SPEC-01-1 has "none": no edge
+  expect(blocked([], { blocker: "SPEC-01-9" }).edges.filter((e) => e.kind === "blockedBy")).toEqual([]); // an invalid name makes none
+});
+
+// covers: chain/FRD-15/EX-16
+test("EX-16: a spec whose blocker is built is ready", () => {
+  const g = blocked(["EX-1"]);
+  expect(g.nodes.filter((n) => n.spec?.approved).length).toBe(2); // fixture: both specs are approved
+  expect(ready(g)).toEqual([S2]);
+});
+
+// covers: chain/FRD-15/EX-17
+test("EX-17: a spec whose blocker is not built is not ready, and the blocker is", () => {
+  expect(ready(blocked([]))).toEqual([S1]);
+});
+
+// covers: chain/FRD-15/EX-18
+test("EX-18: a built spec is not listed, an unblocked spec not built is, and the ids are sorted", () => {
+  const g = blocked(["EX-1"], { three: true });
+  expect(ready(g)).toEqual([S2, S3]);
+  expect(ready(g)).not.toContain(S1);
 });
