@@ -3,6 +3,7 @@
 Status: Approved (2026-11-22)
 Approval: content wFAyGbWzQWZa; rests on ../frd/FRD-11-diagrams.md qfR-j-oUKtrv
 Rests on: ../frd/FRD-11-diagrams.md
+Blocked by: none
 
 ## Summary
 

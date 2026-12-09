@@ -3,6 +3,7 @@
 Status: Approved (2026-12-03)
 Approval: content Bu6RhXznmBfh; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
+Blocked by: none
 
 ## Summary
 

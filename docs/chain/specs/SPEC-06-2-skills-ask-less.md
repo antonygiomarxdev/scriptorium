@@ -1,8 +1,9 @@
 # SPEC-06-2: The skills research before asking
 
 Status: Approved (2026-11-21)
-Approval: content iIcPUyr959JP; rests on ../frd/FRD-06-who-answers.md JFJj2H12kMt8
+Approval: content o8prxQgNnx4t; rests on ../frd/FRD-06-who-answers.md JFJj2H12kMt8
 Rests on: ../frd/FRD-06-who-answers.md
+Blocked by: none
 
 ## Summary
 

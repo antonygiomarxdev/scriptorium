@@ -16,6 +16,7 @@
 //   bun scripts/check.ts impact <doc>#<ID> [root]  what rests on a row: its specs, tests and files
 //   bun scripts/check.ts orphans [root]            rows no spec quotes, ADRs and requests nothing cites (prints, never fails)
 //   bun scripts/check.ts independent [root]        the specs not built, grouped by the files they name: groups can be built at the same time
+//   bun scripts/check.ts blockers <folder>         per spec not built, the blockers of its Blocked by line that are not built either (prints, never fails)
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -302,6 +303,19 @@ const isSep = (l: string) => /^[\s|:-]+$/.test(l);
 // Path after "Rests on:" in the first 20 lines.
 export const restsOn = (text: string): string | undefined => /^Rests on:\s*`?([^\s`]+)/m.exec(text.split(/\r?\n/).slice(0, 20).join("\n"))?.[1];
 
+// Names on the header "Blocked by:" line (first 20 lines, above the first "## " heading): "none" is an empty list; undefined when there is no line (SPEC-15-2).
+export function blockedBy(text: string): string[] | undefined {
+  const head = text.split(/\r?\n/).slice(0, 20);
+  const h = head.findIndex((l) => /^## /.test(l));
+  const m = /^Blocked by:\s*(.*)$/m.exec((h < 0 ? head : head.slice(0, h)).join("\n"));
+  if (!m) return undefined;
+  const names = m[1]!
+    .split(",")
+    .map((s) => s.trim().replace(/`/g, ""))
+    .filter(Boolean);
+  return names.length === 1 && names[0]!.toLowerCase() === "none" ? [] : names;
+}
+
 // The row lines of a Rows section: table rows and bullets, minus the "Quoted from:" line and table separators.
 const rowLines = (body: string) =>
   body
@@ -482,6 +496,16 @@ export function checkSpec(text: string, specPath: string): string[] {
   if (!on) fails.push('no "Rests on: <path>" line in the first 20 lines');
   else if (!existsSync(parent!)) fails.push("Rests on " + on + ", which does not exist");
   else if (!PARENT_OK.test(basename(parent!))) fails.push("Rests on " + on + ": a spec rests on an FRD, a TP, an ADR, a request, or CHECKS.md, INVARIANTS.md or CROSS-CUTTING.md");
+  if (blockedBy(text) === undefined) fails.push('[format 6] "Blocked by:" line missing in the header: ' + basename(specPath));
+  // Each Blocked by name is a spec file of this folder and strictly earlier, NN then k read as numbers (SPEC-15-3).
+  const me = /^SPEC-(\d+)-(\d+)/.exec(basename(specPath));
+  const dirOf = dirname(specPath);
+  const here = existsSync(dirOf) ? readdirSync(dirOf) : [];
+  for (const name of blockedBy(text) ?? []) {
+    const m = /^SPEC-(\d+)-(\d+)$/.exec(name);
+    if (!m || !here.some((f) => f.startsWith(name + "-") || f === name + ".md")) fails.push("[format 6] Blocked by " + name + ": not a spec of this folder");
+    else if (me && !(Number(m[1]) < Number(me[1]) || (Number(m[1]) === Number(me[1]) && Number(m[2]) < Number(me[2])))) fails.push("[format 6] " + name + " is not earlier than " + me[0]);
+  }
   const rowsBody = section(text, "Rows") ?? "";
   const from = /^Quoted from:\s*`?([^\s`]+)/m.exec(rowsBody)?.[1];
   const quoted = from ? fromDoc(specPath, from) : parent;
@@ -730,6 +754,7 @@ const USAGE = [
   "check.ts impact <doc>#<ID> [root]",
   "check.ts orphans [root]",
   "check.ts independent [root]",
+  "check.ts blockers <folder>",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
 ];
@@ -853,6 +878,20 @@ if (import.meta.main) {
   if (kind === "independent") {
     const root = a ?? ".";
     independent(buildGraph(root, testFiles(root, readFormat(root) >= 6))).forEach((grp, i) => console.log("group " + (i + 1) + ": " + grp.map((id) => basename(id, ".md")).join(", ")));
+    process.exit(0);
+  }
+  if (kind === "blockers") {
+    // Per spec of the folder not built: its blockers not built, in the order of its Blocked by line (SPEC-15-5).
+    if (!a) usage();
+    const root = ".",
+      g = buildGraph(root, testFiles(root, readFormat(root) >= 6)),
+      folder = toPosix(relative(root, resolve(a))),
+      open = new Set(independent(g).flat()), // the specs not built
+      short = (id: string) => /^SPEC-\d+-\d+/.exec(basename(id))?.[0] ?? basename(id, ".md");
+    for (const id of [...open].filter((x) => x.startsWith(folder + "/")).sort()) {
+      const names = g.edges.filter((e) => e.kind === "blockedBy" && e.from === id && open.has(e.to)).map((e) => short(e.to));
+      if (names.length) console.log(short(id) + ": " + names.join(", "));
+    }
     process.exit(0);
   }
   if (kind === "migrate") {

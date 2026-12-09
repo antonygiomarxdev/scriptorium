@@ -2,7 +2,7 @@
 // Nothing reads it yet. A quoted row that its parent does not have makes no edge; status still reports it.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { chainStatus } from "./check.ts";
+import { blockedBy, chainStatus } from "./check.ts";
 import { fingerprint } from "./drift.ts";
 import { filesRows } from "./gate.ts";
 import { toPosix } from "./paths.ts";
@@ -16,7 +16,7 @@ export type Node = {
   frd?: { approved: boolean; superseded: boolean; ids: string[]; waive: Record<string, string> };
   spec?: { approved: boolean; frd: string; ids: string[]; fix: boolean };
 };
-export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" | "needs" };
+export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" | "needs" | "blockedBy" };
 
 // A row of a table, by the id in its first cell: EX, DT, ST, INV, an FR and a RULE (SPEC-13-1). trace keeps its own narrower `frdIds`.
 const ROWID = /^\|\s*((?:EX|DT|ST|INV)-\d+|FR-[A-Z]+-\d+-\d+|RULE-\d+)\s*\|/;
@@ -86,6 +86,16 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
         path = existsSync(at) && statSync(at).isFile() ? fileText(at) : ""; // a folder row has no text
       node(f, "file", path);
       edge(id, f, "names");
+    }
+  }
+  // blockedBy: a spec to each earlier spec of its folder that its Blocked by line names; an invalid name adds none (SPEC-15-4)
+  const specDocs = docs.filter((d) => d.kind === "SPEC");
+  for (const d of specDocs) {
+    const me = /^SPEC-(\d+)-(\d+)/.exec(basename(d.path));
+    for (const name of blockedBy(text.get(resolve(d.path))!) ?? []) {
+      const m = /^SPEC-(\d+)-(\d+)$/.exec(name);
+      const to = m && specDocs.find((o) => dirname(o.path) === dirname(d.path) && (basename(o.path).startsWith(name + "-") || basename(o.path) === name + ".md"));
+      if (m && to && me && (Number(m[1]) < Number(me[1]) || (Number(m[1]) === Number(me[1]) && Number(m[2]) < Number(me[2])))) edge(idOf(d.path), idOf(to.path), "blockedBy");
     }
   }
   // cites: a TP names an ADR, a PRD or an FRD names a request (REQ-46 LD-3); the key is "ADR-n" or "REQ-n" from the file name
@@ -217,6 +227,12 @@ export function independent(g: Graph): string[][] {
   const groups = new Map<string, string[]>();
   for (const id of ids) groups.set(find(id), [...(groups.get(find(id)) ?? []), id]);
   return [...groups.values()].map((x) => x.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
+}
+
+// The ids of the specs not built whose blockers are all built, sorted (SPEC-15-4).
+export function ready(g: Graph): string[] {
+  const open = new Set(notBuilt(g).map((x) => x.spec.id));
+  return [...open].filter((id) => g.edges.every((e) => e.kind !== "blockedBy" || e.from !== id || !open.has(e.to))).sort();
 }
 
 // The rows a spec quotes and the rows of that document they name, followed through, in the order of the parent, with the hash of each row node (SPEC-13-1).

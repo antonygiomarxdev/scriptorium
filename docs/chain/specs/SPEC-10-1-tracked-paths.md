@@ -3,6 +3,7 @@
 Status: Approved (2026-11-22)
 Approval: content pss6Uva50lKN; rests on ../frd/FRD-10-specs-checked-against-code.md _9JVArVmxyzY
 Rests on: ../frd/FRD-10-specs-checked-against-code.md
+Blocked by: none
 
 ## Summary
 

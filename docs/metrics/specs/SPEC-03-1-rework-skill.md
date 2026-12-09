@@ -3,6 +3,7 @@
 Status: Approved (2026-11-21)
 Approval: content 6nlpinrvClDH; rests on ../frd/FRD-03-rework-skill.md Giy4Vq0uPy1r
 Rests on: ../frd/FRD-03-rework-skill.md
+Blocked by: none
 
 ## Summary
 

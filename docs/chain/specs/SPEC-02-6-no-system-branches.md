@@ -1,8 +1,9 @@
 # SPEC-02-6: No branch on the system
 
 Status: Approved (2026-11-20)
-Approval: content GjP9lZ7V5tRN; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Approval: content tgCg7MQB8dD8; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
+Blocked by: none
 
 ## Summary
 

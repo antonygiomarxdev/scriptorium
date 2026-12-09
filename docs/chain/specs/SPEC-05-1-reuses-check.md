@@ -1,8 +1,9 @@
 # SPEC-05-1: The spec check reads the Reuses section
 
 Status: Approved (2026-11-20)
-Approval: content asPgdlpMb-ht; rests on ../frd/FRD-05-reuse-before-new.md WBOgLz46SVBN
+Approval: content PUIbNHhmdacB; rests on ../frd/FRD-05-reuse-before-new.md WBOgLz46SVBN
 Rests on: ../frd/FRD-05-reuse-before-new.md
+Blocked by: none
 
 ## Summary
 

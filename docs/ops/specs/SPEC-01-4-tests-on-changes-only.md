@@ -1,8 +1,9 @@
 # SPEC-01-4: CI runs only what a change affects
 
 Status: Approved (2026-11-21)
-Approval: content oXc5v7hXlclP; rests on ../../requests/REQ-9-tests-on-changes-only.md w5IwVNw9adeK
+Approval: content DoTeGeHMKelm; rests on ../../requests/REQ-9-tests-on-changes-only.md w5IwVNw9adeK
 Rests on: ../../requests/REQ-9-tests-on-changes-only.md
+Blocked by: none
 
 ## Summary
 

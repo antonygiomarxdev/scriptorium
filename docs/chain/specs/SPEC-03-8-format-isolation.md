@@ -1,8 +1,9 @@
 # SPEC-03-8: Formats stay apart
 
 Status: Approved (2026-11-20)
-Approval: content XWPaiS6XQm7t; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content f8pAnEA94_5y; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

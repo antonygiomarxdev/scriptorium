@@ -3,6 +3,7 @@
 Status: Approved (2026-11-21)
 Approval: content O5E2GGd878fO; rests on ../frd/FRD-02-rework-history.md Vt8WN98uvCSd
 Rests on: ../frd/FRD-02-rework-history.md
+Blocked by: none
 
 ## Summary
 

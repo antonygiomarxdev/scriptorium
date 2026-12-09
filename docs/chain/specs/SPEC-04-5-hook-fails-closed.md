@@ -1,8 +1,9 @@
 # SPEC-04-5: The edit hook fails closed and covers notebooks
 
 Status: Approved (2026-11-20)
-Approval: content _zpw-QixHSHt; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Approval: content UQSNFD1WMheB; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
 Rests on: ../frd/FRD-04-gate-before-code.md
+Blocked by: none
 
 ## Summary
 

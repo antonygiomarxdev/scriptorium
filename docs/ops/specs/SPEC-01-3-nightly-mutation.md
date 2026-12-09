@@ -1,8 +1,9 @@
 # SPEC-01-3: Nightly mutation testing with an issue
 
 Status: Approved (2026-11-20)
-Approval: content EHF5PZ33meVq; rests on ../../requests/REQ-8-nightly-mutation.md FvsMWNLxxHHW
+Approval: content P42Dg1c6X5eJ; rests on ../../requests/REQ-8-nightly-mutation.md FvsMWNLxxHHW
 Rests on: ../../requests/REQ-8-nightly-mutation.md
+Blocked by: none
 
 ## Summary
 

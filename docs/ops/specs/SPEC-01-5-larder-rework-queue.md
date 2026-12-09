@@ -3,6 +3,7 @@
 Status: Approved (2026-11-21)
 Approval: content 6ppnj10dwQBw; rests on ../../requests/REQ-12-retro-gives-way-to-rework.md 083hxwQzcZIO
 Rests on: ../../requests/REQ-12-retro-gives-way-to-rework.md
+Blocked by: none
 
 ## Summary
 

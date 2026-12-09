@@ -3,6 +3,7 @@
 Status: Approved (2026-12-04)
 Approval: content 5oJLbvByg6pB; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
+Blocked by: none
 
 ## Summary
 

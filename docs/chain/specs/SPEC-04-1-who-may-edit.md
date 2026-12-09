@@ -1,8 +1,9 @@
 # SPEC-04-1: Who may edit a file
 
 Status: Approved (2026-11-20)
-Approval: content Ap-ZfnouvnvR; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Approval: content bn92GpDLc0Pt; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
 Rests on: ../frd/FRD-04-gate-before-code.md
+Blocked by: none
 
 ## Summary
 

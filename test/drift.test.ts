@@ -3,7 +3,7 @@ import * as check from "../scripts/check.ts";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { approve, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1 } from "../scripts/drift.ts";
+import { approve, backfillBlockedBy, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1 } from "../scripts/drift.ts";
 import { createHash } from "node:crypto";
 import { buildGraph } from "../scripts/graph.ts";
 
@@ -724,4 +724,174 @@ test("EX-19: a spec resting on a request, whose record has no rows to list, is n
   const before = rd(spec);
   expect(rewrite(root).out).not.toContain("SPEC-01-1-a.md");
   expect(rd(spec)).toBe(before);
+});
+
+// SPEC-15-1 (REQ-43): the Blocked by header line is left out of the fingerprint, as Links is.
+const addBlocked = (root: string, build = "b") => {
+  const { spec } = paths13(root);
+  const t = rd(spec)
+    .replace("Rests on: ../frd/FRD-01-a.md\n", "Rests on: ../frd/FRD-01-a.md\nBlocked by: none\n")
+    .replace("## Build\nb\n", "## Build\n" + build + "\n");
+  expect(t).not.toBe(rd(spec));
+  writeFileSync(spec, t);
+};
+
+// covers: chain/FRD-15/EX-13
+test("EX-13: adding a Blocked by: none line to an approved spec leaves it passing", () => {
+  const { root } = chain13();
+  addBlocked(root);
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: chain/FRD-15/EX-14
+test("EX-14: the same line plus a changed word of the Build section fails: body changed since approval", () => {
+  const { root } = chain13();
+  addBlocked(root, "changed");
+  const f = specFails13(root);
+  expect(f.length).toBe(1);
+  expect(f[0]).toContain("body changed since approval");
+});
+
+// SPEC-01-8 backfill (REQ-43, LD-5): `backfillBlockedBy(root)` and `drift.ts backfill-blocked-by [root]` insert "Blocked by: none" into each spec header that lacks it.
+const SPEC8 = (head: string, body = "") => "# SPEC-01-1: x\n\nStatus: Draft\n" + head + "\n\n## Summary\n\ns\n\nLast change: 2026-12-07, x\n\n## Rows\n\nr\n\n## Build\nb\n" + body;
+const posix = (ps: string[]) => ps.map((p) => p.replaceAll("\\", "/")).sort();
+function tree8() {
+  const root = mkdtempSync(join(tmpdir(), "backfill-"));
+  const files: Record<string, string> = {
+    "docs/ops/specs/SPEC-01-1-a.md": SPEC8("Rests on: ../frd/FRD-01-a.md"),
+    "docs/chain/specs/SPEC-01-2-b.md": SPEC8("Fix of: SPEC-01-1\nRests on: ../frd/FRD-01-a.md"),
+    "docs/chain/specs/SPEC-01-3-c.md": SPEC8("Rests on: ../frd/FRD-01-a.md\nBlocked by: SPEC-01-1"),
+    "docs/chain/specs/SPEC-01-4-d.md": SPEC8("Rests on: ../frd/FRD-01-a.md", "Blocked by: none\n"), // the line is in the body, not the header
+    "docs/chain/specs/SPEC-01-5-e.md": SPEC8("Links: none"), // neither Fix of nor Rests on: skipped
+    "examples/demo/specs/SPEC-01-1-f.md": SPEC8("Rests on: ../frd/FRD-01-a.md").replaceAll("\n", "\r\n"),
+    "test/fixtures/x/specs/SPEC-01-1-g.md": SPEC8("Rests on: ../frd/FRD-01-a.md"),
+    "docs/chain/frd/SPEC-01-9-not-in-specs.md": SPEC8("Rests on: ../frd/FRD-01-a.md"), // not in a specs folder
+  };
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  return { root, files, at: (p: string) => readFileSync(join(root, p), "utf8") };
+}
+const CHANGED8 = ["docs/ops/specs/SPEC-01-1-a.md", "docs/chain/specs/SPEC-01-2-b.md", "docs/chain/specs/SPEC-01-4-d.md", "examples/demo/specs/SPEC-01-1-f.md", "test/fixtures/x/specs/SPEC-01-1-g.md"];
+
+// covers: backfill/LD-5
+test("LD-5: the line lands under Rests on, or under Fix of when the spec has one, and exactly the specs that lacked it are returned", () => {
+  const t = tree8();
+  const done = backfillBlockedBy(t.root);
+  expect(posix(done).map((p) => CHANGED8.find((c) => p.endsWith(c)))).toEqual([...CHANGED8].sort());
+  expect(t.at("docs/ops/specs/SPEC-01-1-a.md")).toBe(t.files["docs/ops/specs/SPEC-01-1-a.md"].replace("Rests on: ../frd/FRD-01-a.md\n", "Rests on: ../frd/FRD-01-a.md\nBlocked by: none\n"));
+  expect(t.at("docs/chain/specs/SPEC-01-2-b.md")).toContain("Fix of: SPEC-01-1\nBlocked by: none\nRests on: ../frd/FRD-01-a.md\n");
+  expect(t.at("docs/chain/specs/SPEC-01-4-d.md")).toContain("Rests on: ../frd/FRD-01-a.md\nBlocked by: none\n\n## Summary"); // a line in the body does not count
+});
+
+// covers: backfill/LD-5
+test("LD-5: a spec that has the line, a spec with neither Fix of nor Rests on and a file outside a specs folder are left byte for byte", () => {
+  const t = tree8();
+  backfillBlockedBy(t.root);
+  for (const p of ["docs/chain/specs/SPEC-01-3-c.md", "docs/chain/specs/SPEC-01-5-e.md", "docs/chain/frd/SPEC-01-9-not-in-specs.md"]) expect([p, t.at(p)]).toEqual([p, t.files[p]]);
+});
+
+// covers: backfill/LD-5
+test("LD-5: a CRLF spec keeps CRLF and gets the line with CRLF", () => {
+  const t = tree8();
+  backfillBlockedBy(t.root);
+  const p = "examples/demo/specs/SPEC-01-1-f.md";
+  expect(t.at(p)).toBe(t.files[p].replace("Rests on: ../frd/FRD-01-a.md\r\n", "Rests on: ../frd/FRD-01-a.md\r\nBlocked by: none\r\n"));
+  expect(t.at(p).replaceAll("\r\n", "")).not.toContain("\n");
+});
+
+// covers: backfill/LD-5
+test("LD-5: an approved spec has the same fingerprint before and after, and its drift check still passes", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  const before = rd(spec);
+  expect(specFails13(root)).toEqual([]);
+  const done = backfillBlockedBy(root);
+  expect(posix(done).some((p) => p.endsWith("docs/chain/specs/SPEC-01-1-a.md"))).toBe(true);
+  expect(rd(spec)).toContain("Blocked by: none\n");
+  expect(fingerprint(rd(spec))).toBe(fingerprint(before));
+  expect(specFails13(root)).toEqual([]);
+});
+
+// covers: backfill/LD-5
+test("LD-5: a second run changes and returns nothing", () => {
+  const t = tree8();
+  expect(backfillBlockedBy(t.root).length).toBeGreaterThan(0);
+  const after = Object.keys(t.files).map((p) => t.at(p));
+  expect(backfillBlockedBy(t.root)).toEqual([]);
+  expect(Object.keys(t.files).map((p) => t.at(p))).toEqual(after);
+});
+
+// covers: backfill/LD-5
+test("LD-5: the verb backfill-blocked-by prints one line per changed file, exits 0, and prints nothing the second time", () => {
+  const t = tree8();
+  const run = () => {
+    const p = Bun.spawnSync(["bun", join(import.meta.dir, "..", "scripts", "drift.ts"), "backfill-blocked-by", t.root], { cwd: t.root });
+    return {
+      code: p.exitCode,
+      lines: p.stdout
+        .toString()
+        .replaceAll("\\", "/")
+        .split(/\r?\n/)
+        .filter((l) => l.trim() !== ""),
+    };
+  };
+  const first = run();
+  expect(first.code).toBe(0);
+  expect(first.lines.length).toBe(CHANGED8.length);
+  for (const c of CHANGED8) expect(first.lines.some((l) => l.includes(c))).toBe(true);
+  const second = run();
+  expect(second.code).toBe(0);
+  expect(second.lines).toEqual([]);
+});
+
+// SPEC-01-8 backfill (review finding): a spec approved under the frozen V1 fingerprint keeps `Blocked by: none` in its hash, so the backfill must rewrite its content token.
+const asV1 = (spec: string) => {
+  const text = rd(spec);
+  writeFileSync(spec, text.replace(/^Approval: content [^;]+/m, "Approval: content " + fingerprintV1(text)));
+};
+const approvalLine = (spec: string) =>
+  rd(spec)
+    .split("\n")
+    .find((l) => l.startsWith("Approval: "))!;
+const fails8 = (root: string) =>
+  driftFails(root)
+    .fails.map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.includes("SPEC-01-"));
+
+// covers: backfill/LD-5
+test("LD-5: a spec approved with the V1 fingerprint still passes the drift check after the backfill, with its content token rewritten", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  asV1(spec);
+  expect(approvalLine(spec)).toContain("content " + fingerprintV1(rd(spec))); // fixture: a V1 record
+  expect(fingerprintV1(rd(spec))).not.toBe(fingerprint(rd(spec))); // fixture: the two forms differ
+  const before = approvalLine(spec);
+  expect(fails8(root)).toEqual([]);
+  backfillBlockedBy(root);
+  expect(rd(spec)).toContain("Blocked by: none\n");
+  expect(fails8(root)).toEqual([]);
+  const after = approvalLine(spec);
+  expect(after).toContain("content " + fingerprint(rd(spec)));
+  expect(after.replace(/content [^;]+/, "")).toBe(before.replace(/content [^;]+/, "")); // only the content token changes: rows and parents as they were
+});
+
+// covers: backfill/LD-5
+test("LD-5: with one spec approved now and one under V1, both pass after the backfill and the current one's record is not touched", () => {
+  const { root } = chain13();
+  const { spec } = paths13(root);
+  const other = join(root, "docs/chain/specs/SPEC-01-2-b.md");
+  writeFileSync(other, SPEC13.replace("SPEC-01-1", "SPEC-01-2"));
+  approve(other, root, "2026-12-04");
+  asV1(spec);
+  const [currentBefore, v1Before] = [approvalLine(other), approvalLine(spec)];
+  expect(fails8(root)).toEqual([]);
+  backfillBlockedBy(root);
+  expect(rd(other)).toContain("Blocked by: none\n");
+  expect(rd(spec)).toContain("Blocked by: none\n");
+  expect(fails8(root)).toEqual([]);
+  expect(approvalLine(other)).toBe(currentBefore);
+  expect(approvalLine(spec)).not.toBe(v1Before);
+  expect(approvalLine(spec)).toContain("content " + fingerprint(rd(spec)));
 });

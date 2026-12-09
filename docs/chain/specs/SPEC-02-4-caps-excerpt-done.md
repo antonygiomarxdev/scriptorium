@@ -1,8 +1,9 @@
 # SPEC-02-4: Spec caps, excerpt and done
 
 Status: Approved (2026-11-20)
-Approval: content b6nUgEA0FdiO; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Approval: content _EXdBi-t2kG5; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
+Blocked by: none
 
 ## Summary
 

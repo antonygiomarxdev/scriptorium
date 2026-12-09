@@ -1,8 +1,9 @@
 # SPEC-03-6: Freeze format 1
 
 Status: Approved (2026-11-20)
-Approval: content qi7s1cOEbPnT; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content 4kpR-QBRuP4F; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

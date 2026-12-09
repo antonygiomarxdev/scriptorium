@@ -1,8 +1,9 @@
 # SPEC-03-10: The hook runs the local tool
 
 Status: Approved (2026-11-20)
-Approval: content cG89CaelsEGd; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content RRnHpUxP9pgL; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

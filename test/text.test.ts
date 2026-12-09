@@ -130,3 +130,45 @@ test("EX-14: the status skill tells the agent to read the changes of a spec susp
   const found = paras("skills/status/SKILL.md").filter((x) => [/drift\.ts changes/, /still fits/i, /does not fit/i, /\bowner\b/i, /\bclear\b/i, /\bfix/i].every((re) => re.test(x)));
   expect(found.length).toBeGreaterThan(0);
 });
+
+// SPEC-15-6 (REQ-43): the spec skill asks for thin vertical slices, a refactor first and a Blocked by line; the template holds the line.
+const REFACTOR_FIRST = "A refactor that makes the change easy is a spec of its own and comes first.";
+const thinSliceMissing = (skill: string) =>
+  [
+    ["a spec is a thin vertical slice", /thin vertical slice/i],
+    ["a spec can be shown alone", /shown alone/i],
+    ["a spec fits one fresh context", /one fresh context/i],
+    ["a refactor that makes the change easy is a spec of its own and comes first", /refactor[^.]*\bspec of its own\b[^.]*\bcomes first\b/i],
+  ].flatMap(([name, re]) => ((re as RegExp).test(skill) ? [] : [name as string]));
+
+// covers: chain/FRD-15/EX-21
+test("EX-21: the spec skill says a spec is a thin vertical slice, shown alone, in one fresh context, and a refactor comes first as a spec of its own", () => {
+  const skill = read("skills/spec/SKILL.md");
+  expect(thinSliceMissing(skill)).toEqual([]);
+  expect(skill).toContain("Blocked by:"); // each spec names what it is blocked by
+  const split = skill.slice(skill.search(/^## 2\. Split/m), skill.search(/^## 3\. /m));
+  expect(thinSliceMissing(split)).toEqual([]); // the sentences are in the Split section
+});
+
+// covers: chain/FRD-15/EX-22
+test("EX-22: the spec template holds the Blocked by line in its header, under Fix of", () => {
+  const t = read("templates/SPEC.md");
+  const lines = t.split(/\r?\n/);
+  const head = lines.slice(
+    0,
+    lines.findIndex((l) => l.startsWith("## ")),
+  );
+  const fix = head.findIndex((l) => l.startsWith("Fix of:"));
+  expect(fix).toBeGreaterThan(-1);
+  expect(head[fix + 1]).toMatch(/^Blocked by: none \| SPEC-NN-k/);
+});
+
+// covers: chain/FRD-15/EX-23
+test("EX-23: a copy of the spec skill without the refactor-first sentence fails and names it", () => {
+  const skill = read("skills/spec/SKILL.md");
+  expect(skill).toContain(REFACTOR_FIRST); // the copy below changes only this sentence
+  expect(thinSliceMissing(skill)).toEqual([]);
+  const copy = skill.replace(REFACTOR_FIRST, "");
+  expect(copy).not.toBe(skill);
+  expect(thinSliceMissing(copy)).toEqual(["a refactor that makes the change easy is a spec of its own and comes first"]);
+});

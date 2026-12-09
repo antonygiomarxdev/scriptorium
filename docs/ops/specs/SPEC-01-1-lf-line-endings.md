@@ -1,8 +1,9 @@
 # SPEC-01-1: LF line endings
 
 Status: Approved (2026-11-20)
-Approval: content daHdnZrm2HdX; rests on ../../requests/REQ-3-lf-line-endings.md JmpogVoFh8qf
+Approval: content _CrD7A9R8JTB; rests on ../../requests/REQ-3-lf-line-endings.md JmpogVoFh8qf
 Rests on: ../../requests/REQ-3-lf-line-endings.md
+Blocked by: none
 
 ## Summary
 

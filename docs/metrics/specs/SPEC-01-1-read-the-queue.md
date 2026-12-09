@@ -1,8 +1,9 @@
 # SPEC-01-1: Read the queue and its causes
 
 Status: Approved (2026-11-21)
-Approval: content vYtsHvAjGFXN; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
+Approval: content xvO4pACjdUJ-; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
 Rests on: ../frd/FRD-01-rework-queue.md
+Blocked by: none
 
 ## Summary
 

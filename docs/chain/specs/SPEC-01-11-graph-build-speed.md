@@ -4,6 +4,7 @@ Status: Approved (2026-12-04)
 Approval: content 6FnXqlNE3qbi; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Fix of: REQ-46
+Blocked by: none
 
 ## Summary
 

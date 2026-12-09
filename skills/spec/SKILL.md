@@ -23,6 +23,12 @@ List every id the parent defines that this work must build (EX, DT, ST, INV for 
 - The spec, rows included, fits in 80 lines.
 - The specs of one parent together cover every id; `check.ts trace` proves it on the tests.
 
+A spec is a thin vertical slice: it can be shown alone, and it fits one fresh context.
+
+A refactor that makes the change easy is a spec of its own and comes first.
+
+Each spec names what blocks it on a `Blocked by:` header line: `none`, or the earlier specs of the folder that must be built first. The lead copies the unbuilt ones into the blockers of the task pile (`check.ts blockers <folder>`).
+
 A strong model splits; a small model runs each spec. If a run does not fit, split it again. Never give a small agent more context instead.
 
 ## 3. Write each spec

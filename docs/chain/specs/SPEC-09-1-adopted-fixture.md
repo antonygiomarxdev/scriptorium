@@ -3,6 +3,7 @@
 Status: Approved (2026-11-21)
 Approval: content BCMEIitonWeW; rests on ../frd/FRD-09-adoption-with-history.md ZUz9wr_iEtpE
 Rests on: ../frd/FRD-09-adoption-with-history.md
+Blocked by: none
 
 ## Summary
 

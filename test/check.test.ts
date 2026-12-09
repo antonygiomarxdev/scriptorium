@@ -174,7 +174,7 @@ test("an ADR needs its sections and a valid status", () => {
 
 const FRD_ROWS = "| EX-1 | a | b |\n| EX-2 | c | d |\n";
 const SPEC =
-  "# Spec\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" +
+  "# Spec\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\nBlocked by: none\n\n" +
   SUM +
   "\n## Rows\nQuoted from: ../frd/FRD-01-a.md\n" +
   FRD_ROWS +
@@ -1750,4 +1750,220 @@ test("EX-11: at format 6 impact of a row lists the nested test file that tags it
   const r = await nestedAt6(false, "impact", "docs/chain/frd/FRD-01-a.md#EX-1");
   expect(r.code).toBe(0);
   expect(r.out).toContain("apps/x/test/a.test.ts");
+});
+
+// SPEC-15-2 (REQ-43): a spec carries a Blocked by line in its header; no line is a format 6 failure, a warning below.
+// The spec check runs through the CLI on a project pinned to `pin`; format 6 is not released (NEWEST is 5), so a pin of 6 raises NEWEST in memory.
+function blockedSpec(text: string, pin: number) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const p = join(root, "docs", "inbox", "specs", "SPEC-01-1-a.md");
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/inbox/frd/FRD-01-a.md": FRD_ROWS + "other | row\n",
+    "a.ts": "x\n", // the SPEC fixture's Files row, tracked
+    "docs/inbox/specs/SPEC-01-1-a.md": text,
+    ".scriptorium/config.json": JSON.stringify({ format: pin }),
+  };
+  for (const [f, t] of Object.entries(files)) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), t);
+  }
+  const args: string[] = [];
+  if (pin >= 6) {
+    const f = join(mkdtempSync(join(tmpdir(), "check15-plug-")), "six.js");
+    writeFileSync(f, NEWEST_SIX);
+    args.push("--preload", f);
+  }
+  const g = (...a: string[]) => Bun.spawnSync(["git", ...a], { cwd: root });
+  g("init", "-q");
+  g("add", "-A");
+  const r = Bun.spawnSync([process.execPath, ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", p], { cwd: root });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+const NO_LINE = SPEC.replace("Blocked by: none\n", "");
+
+// covers: chain/FRD-15/EX-2
+test("EX-2: a spec with Blocked by: none passes", () => {
+  const r = blockedSpec(SPEC, 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("Blocked by");
+});
+
+// covers: chain/FRD-15/EX-8
+test("EX-8: a Blocked by: none line below the first heading is not in the header, so the spec fails at format 6", () => {
+  const body = NO_LINE.replace("## Build\nb\n", "## Build\nBlocked by: none\n");
+  expect(body).not.toBe(NO_LINE);
+  const r = blockedSpec(body, 6);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+});
+
+// covers: chain/FRD-15/EX-10
+test("EX-10: at format 6 a spec with no Blocked by line fails, naming the spec", () => {
+  const r = blockedSpec(NO_LINE, 6);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+  expect(r.out).toContain("SPEC-01-1-a.md");
+});
+
+// covers: chain/FRD-15/EX-11
+test("EX-11: at format 5 the same spec passes and prints the failure as a warning", () => {
+  const r = blockedSpec(NO_LINE, 5);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 6): ");
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+});
+
+// covers: chain/FRD-15/EX-12
+test("EX-12: at format 6 a spec with Blocked by: none in its header passes with no warning", () => {
+  const r = blockedSpec(SPEC, 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("WARN");
+});
+
+// SPEC-15-3 (REQ-43): a Blocked by name is a spec of the same folder, strictly earlier by NN then k as numbers; format 6 failure, a warning below.
+// The spec `self` (a file name) carries "Blocked by: <line>"; `others` are the sibling spec files of its folder. Run through the CLI like blockedSpec.
+function namedSpec(self: string, line: string, others: string[], pin: number) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const dir = join(root, "docs", "inbox", "specs");
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/inbox/frd/FRD-01-a.md": FRD_ROWS + "other | row\n",
+    "a.ts": "x\n",
+    ".scriptorium/config.json": JSON.stringify({ format: pin }),
+  };
+  files["docs/inbox/specs/" + self] = SPEC.replace("Blocked by: none", "Blocked by: " + line);
+  for (const o of others) files["docs/inbox/specs/" + o] = SPEC;
+  for (const [f, t] of Object.entries(files)) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), t);
+  }
+  const args: string[] = [];
+  if (pin >= 6) {
+    const f = join(mkdtempSync(join(tmpdir(), "check15-plug-")), "six.js");
+    writeFileSync(f, NEWEST_SIX);
+    args.push("--preload", f);
+  }
+  const g = (...a: string[]) => Bun.spawnSync(["git", ...a], { cwd: root });
+  g("init", "-q");
+  g("add", "-A");
+  const r = Bun.spawnSync([process.execPath, ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", join(dir, self)], { cwd: root });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+
+// covers: chain/FRD-15/EX-1
+test("EX-1: names of two earlier specs of the folder pass", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-4, SPEC-01-6", ["SPEC-01-4-a.md", "SPEC-01-6-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(r.out).not.toContain("not a spec of this folder");
+});
+
+// covers: chain/FRD-15/EX-3
+test("EX-3: at format 6 a later name fails, naming both specs as not earlier", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 6);
+  expect(r.code).toBe(1);
+  const line = r.out.split("\n").find((l) => l.includes("not earlier")) as string;
+  expect(line).toBeDefined();
+  expect(line).toContain("SPEC-01-9");
+  expect(line).toContain("SPEC-01-7");
+});
+
+// covers: chain/FRD-15/EX-4
+test("EX-4: at format 6 a spec naming itself fails as not earlier", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-7", [], 6);
+  expect(r.code).toBe(1);
+  expect(r.out.split("\n").some((l) => l.includes("SPEC-01-7") && l.includes("not earlier"))).toBe(true);
+});
+
+// covers: chain/FRD-15/EX-5
+test("EX-5: at format 6 a name with no file in the folder fails as not a spec of this folder", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-3", [], 6);
+  expect(r.code).toBe(1);
+  expect(r.out.split("\n").some((l) => l.includes("SPEC-01-3") && l.includes("not a spec of this folder"))).toBe(true);
+  expect(namedSpec("SPEC-01-7-a.md", "SPEC-01-3", ["SPEC-01-30-a.md"], 6).code).toBe(1); // mutant: a file whose name only starts with the same characters counts
+});
+
+// covers: chain/FRD-15/EX-6
+test("EX-6: SPEC-01-10 may name SPEC-01-9, since 9 is read as a number before 10", () => {
+  const r = namedSpec("SPEC-01-10-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(namedSpec("SPEC-01-9-a.md", "SPEC-01-10", ["SPEC-01-10-a.md"], 6).code).toBe(1); // the other way round is later
+});
+
+// covers: chain/FRD-15/EX-7
+test("EX-7: SPEC-02-1 may name SPEC-01-4, since 01 comes before 02", () => {
+  const r = namedSpec("SPEC-02-1-a.md", "SPEC-01-4", ["SPEC-01-4-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(namedSpec("SPEC-01-4-a.md", "SPEC-02-1", ["SPEC-02-1-a.md"], 6).code).toBe(1); // a later folder number is later whatever k is
+});
+
+// covers: chain/FRD-15/EX-9
+test("EX-9: at format 5 a later name passes and prints the failure as a warning", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 5);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 6): ");
+  expect(r.out).toContain("not earlier");
+});
+
+// SPEC-15-5 (REQ-43): `check.ts blockers <folder>` prints "<spec>: <its blockers not built>" for each spec not built that has such a blocker.
+// One FRD with rows EX-1..EX-4; SPEC-01-N quotes row EX-N-ish as listed in `rowOf`; a spec is built when its row is tagged.
+const FRD5 = "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + [1, 2, 3, 4].map((n) => "| EX-" + n + " | RULE-1 | positive | g | w | t |").join("\n") + "\n";
+const rowOf: Record<string, number> = { "SPEC-01-4": 1, "SPEC-01-5": 2, "SPEC-01-6": 4, "SPEC-01-7": 3 };
+function blockersRun(tagged: string[], line: string) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/frd/FRD-01-a.md": FRD5,
+    "test/a.test.ts": "// nothing\n" + tagged.map((t) => "// cov" + "ers: FRD-01/" + t).join("\n") + "\n",
+  };
+  for (const [id, n] of Object.entries(rowOf)) {
+    files["docs/chain/specs/" + id + "-x.md"] =
+      "# " +
+      id +
+      ": x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\nBlocked by: " +
+      (id === "SPEC-01-7" ? line : "none") +
+      "\n\n" +
+      SUM +
+      "\n## Rows\n\n| EX-" +
+      n +
+      " | RULE-1 | positive | g | w | t |\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/" +
+      id +
+      ".ts` | Create | x |\n\n## Tests first\nEX-" +
+      n +
+      "\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n";
+  }
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  for (const p of Object.keys(files).filter((x) => x.startsWith("docs/"))) approveDoc(join(root, p), root, "2026-12-07");
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "blockers", "docs/chain/specs"], { cwd: root });
+  const out = r.stdout.toString() + r.stderr.toString();
+  return { code: r.exitCode, out, lines: out.split(/\r?\n/).filter((l) => /^SPEC-\d+-\d+:/.test(l)) };
+}
+
+// covers: chain/FRD-15/EX-19
+test("EX-19: SPEC-01-7 blocked by SPEC-01-4 (not built) and SPEC-01-5 (built) prints only the unbuilt blocker", () => {
+  const r = blockersRun(["EX-2"], "SPEC-01-4, SPEC-01-5");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual(["SPEC-01-7: SPEC-01-4"]);
+});
+
+// covers: chain/FRD-15/EX-19
+test("EX-19: several unbuilt blockers are printed in the order of the Blocked by line, joined by a comma and a space", () => {
+  const r = blockersRun(["EX-2"], "SPEC-01-6, SPEC-01-5, SPEC-01-4");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual(["SPEC-01-7: SPEC-01-6, SPEC-01-4"]);
+});
+
+// covers: chain/FRD-15/EX-20
+test("EX-20: when every blocker of SPEC-01-7 is built it prints nothing for it and exits 0", () => {
+  const r = blockersRun(["EX-1", "EX-2"], "SPEC-01-4, SPEC-01-5");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual([]);
+  expect(r.out).not.toContain("SPEC-01-7");
 });

@@ -3,6 +3,7 @@
 Status: Approved (2026-11-26)
 Approval: content vEPaI28N8jGK; rests on ../../requests/REQ-23-draw-before-you-build.md RYynaZYes5Au
 Rests on: ../../requests/REQ-23-draw-before-you-build.md
+Blocked by: none
 
 ## Summary
 

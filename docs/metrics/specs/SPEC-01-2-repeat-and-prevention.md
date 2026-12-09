@@ -1,8 +1,9 @@
 # SPEC-01-2: A repeated cause blocks; a prevention must hold
 
 Status: Approved (2026-11-20)
-Approval: content s6f2QVCV8kYM; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
+Approval: content VuHFTu4k7x-w; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
 Rests on: ../frd/FRD-01-rework-queue.md
+Blocked by: none
 
 ## Summary
 

@@ -1,8 +1,9 @@
 # SPEC-07-3: A TP needs only what it rests on
 
 Status: Approved (2026-11-21)
-Approval: content Ep_pp-uCgOn_; rests on ../frd/FRD-07-tp-on-request.md iWE6ErQcSy7r
+Approval: content 1VkJ6CFs2F-q; rests on ../frd/FRD-07-tp-on-request.md iWE6ErQcSy7r
 Rests on: ../frd/FRD-07-tp-on-request.md
+Blocked by: none
 
 ## Summary
 

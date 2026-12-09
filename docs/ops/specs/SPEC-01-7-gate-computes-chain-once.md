@@ -3,6 +3,7 @@
 Status: Approved (2026-12-03)
 Approval: content GFU3IbUVUH-B; rests on ../../requests/REQ-45-gate-computes-once.md G86jRbR0hj4L
 Rests on: ../../requests/REQ-45-gate-computes-once.md
+Blocked by: none
 
 ## Summary
 

@@ -1,8 +1,9 @@
 # SPEC-05-2: The template and the skills ask for reuse
 
 Status: Approved (2026-11-21)
-Approval: content EAENjTC0opnt; rests on ../frd/FRD-05-reuse-before-new.md WBOgLz46SVBN
+Approval: content w4dMc6flcoBm; rests on ../frd/FRD-05-reuse-before-new.md WBOgLz46SVBN
 Rests on: ../frd/FRD-05-reuse-before-new.md
+Blocked by: none
 
 ## Summary
 
