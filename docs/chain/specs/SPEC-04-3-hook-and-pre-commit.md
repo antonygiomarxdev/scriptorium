@@ -1,8 +1,9 @@
 # SPEC-04-3: The edit hook and pre-commit
 
 Status: Approved (2026-11-20)
-Approval: content shlTqeHU2ynu; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Approval: content j2jZwNELCJv-; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
 Rests on: ../frd/FRD-04-gate-before-code.md
+Blocked by: none
 
 ## Summary
 

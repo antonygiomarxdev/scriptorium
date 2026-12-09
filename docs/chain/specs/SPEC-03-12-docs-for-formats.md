@@ -1,8 +1,9 @@
 # SPEC-03-12: Skills and readme for formats
 
 Status: Approved (2026-11-20)
-Approval: content FRokS7w4eC-M; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content zycxfsPMow5T; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

@@ -1,8 +1,9 @@
 # SPEC-01-3: Status, pre-commit and the rework command
 
 Status: Approved (2026-11-20)
-Approval: content p1JINZZfCkw9; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
+Approval: content WFhPUZzPcZzX; rests on ../frd/FRD-01-rework-queue.md LeMG8yiTCSTC
 Rests on: ../frd/FRD-01-rework-queue.md
+Blocked by: none
 
 ## Summary
 

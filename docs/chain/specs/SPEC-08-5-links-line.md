@@ -3,6 +3,7 @@
 Status: Approved (2026-11-21)
 Approval: content n7HJ0OpCgIMS; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
+Blocked by: none
 
 ## Summary
 

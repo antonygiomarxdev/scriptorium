@@ -1,8 +1,9 @@
 # SPEC-02-7: The other scripts and typed paths
 
 Status: Approved (2026-11-20)
-Approval: content miisfVpeXr6Z; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Approval: content hopyNOKAi4G2; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
+Blocked by: none
 
 ## Summary
 

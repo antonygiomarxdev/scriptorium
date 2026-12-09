@@ -1,8 +1,9 @@
 # SPEC-01-2: Code formatter
 
 Status: Approved (2026-11-20)
-Approval: content nnD_IC2EmIzN; rests on ../../requests/REQ-4-code-formatter.md PqAd-ArS_aV4
+Approval: content YRdWO2nKw0HA; rests on ../../requests/REQ-4-code-formatter.md PqAd-ArS_aV4
 Rests on: ../../requests/REQ-4-code-formatter.md
+Blocked by: none
 
 ## Summary
 

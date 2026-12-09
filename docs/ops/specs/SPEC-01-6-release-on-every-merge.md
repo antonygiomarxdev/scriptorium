@@ -3,6 +3,7 @@
 Status: Approved (2026-11-22)
 Approval: content nmVYK1RhjYzF; rests on ../../requests/REQ-16-release-on-every-merge.md OxvSQXeuUw2n
 Rests on: ../../requests/REQ-16-release-on-every-merge.md
+Blocked by: none
 
 ## Summary
 

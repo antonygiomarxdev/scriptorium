@@ -3,6 +3,7 @@
 Status: Approved (2026-12-04)
 Approval: content 0pTTAG8hH_lj; rows ../frd/FRD-14-where-tests-live.md FR-CHAIN-14-3=257JAI9M4Ite,FR-CHAIN-14-4=2UZktPJVVR5D,FR-CHAIN-14-5=pNXrQ9KGFmIE,FR-CHAIN-14-6=ioSbtUXevDoo,FR-CHAIN-14-7=ycjLha5Xbgiq,RULE-3=dD4EcEVli4eN,RULE-4=dlB7WHrw8rGh,EX-8=_ToNm9IWArA5,EX-9=tUQHERqBdhUc,EX-10=wpIWhznCT7Kv,EX-15=DdcPKMR2CSNa,EX-16=qbHulu_ZOZDv
 Rests on: ../frd/FRD-14-where-tests-live.md
+Blocked by: none
 
 ## Summary
 

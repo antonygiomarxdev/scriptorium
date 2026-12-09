@@ -1,8 +1,9 @@
 # SPEC-03-11: The CLI reads the document's project, and the pin only goes up
 
 Status: Approved (2026-11-20)
-Approval: content 1-rh95fQ424x; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content n-qlBXG_O1p9; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

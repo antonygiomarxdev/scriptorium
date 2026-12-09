@@ -1,8 +1,9 @@
 # SPEC-03-7: The stop hook warns on an unknown pin
 
 Status: Approved (2026-11-20)
-Approval: content bhzF3UZRNx32; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content lDYjSU1GeUl6; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

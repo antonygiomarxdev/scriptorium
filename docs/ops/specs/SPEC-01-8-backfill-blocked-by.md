@@ -1,7 +1,7 @@
 # SPEC-01-8: Give every existing spec a Blocked by line
 
-Status: Approved (2026-12-07)
-Approval: content nEAWp4ycaVxg; rests on ../../requests/REQ-43-vertical-specs-with-blockers.md ApUMJpdPoCx4
+Status: Approved (2026-12-09)
+Approval: content nEAWp4ycaVxg; rests on ../../requests/REQ-43-vertical-specs-with-blockers.md oX-1mUODA3hS
 Rests on: ../../requests/REQ-43-vertical-specs-with-blockers.md
 Blocked by: none
 

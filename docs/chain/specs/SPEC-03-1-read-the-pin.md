@@ -1,8 +1,9 @@
 # SPEC-03-1: Read the pin
 
 Status: Approved (2026-11-20)
-Approval: content PKCimoSfm15g; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content K4h4igeEh5dQ; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

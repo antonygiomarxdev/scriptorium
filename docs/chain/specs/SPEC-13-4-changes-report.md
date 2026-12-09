@@ -3,6 +3,7 @@
 Status: Approved (2026-12-04)
 Approval: content 6qi5plWfCXvZ; rests on ../frd/FRD-13-narrow-reapproval.md MV7efrmwPKwE
 Rests on: ../frd/FRD-13-narrow-reapproval.md
+Blocked by: none
 
 ## Summary
 

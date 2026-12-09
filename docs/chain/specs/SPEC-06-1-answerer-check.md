@@ -1,8 +1,9 @@
 # SPEC-06-1: The check reads who answers each question
 
 Status: Approved (2026-11-21)
-Approval: content k7gxJJ6KEdJU; rests on ../frd/FRD-06-who-answers.md JFJj2H12kMt8
+Approval: content 8bFto-bZi290; rests on ../frd/FRD-06-who-answers.md JFJj2H12kMt8
 Rests on: ../frd/FRD-06-who-answers.md
+Blocked by: none
 
 ## Summary
 

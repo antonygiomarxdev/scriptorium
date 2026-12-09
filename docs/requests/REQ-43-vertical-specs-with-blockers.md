@@ -28,6 +28,11 @@ Accepted, owner 2026-12-03, D-44, including the check of LD-2.
 - LD-4: the team pile takes each Blocked by edge as `blockedBy` of the task.
 - LD-5: the specs that already exist, all built, get the line `Blocked by: none` from one command that inserts it where it is missing and writes only what changes (D-57 (2)).
 
+Short path: examples/larder/docs/pickups/specs/SPEC-01-1-decide-a-booking.md
+Short path: examples/larder/docs/pickups/specs/SPEC-01-2-take-the-place.md
+Short path: examples/larder/docs/pickups/specs/SPEC-01-3-say-it-in-two-languages.md
+Short path: examples/larder/docs/pickups/specs/SPEC-01-4-slot-invariants.md
+
 Related, not duplicated: [REQ-1](REQ-1-small-specs.md) made specs small enough for one small agent to finish; this adds the vertical shape and the blocking edges. [REQ-40](REQ-40-coverage-before-build.md) proves that the specs of a parent together quote every id; this request fixes the shape and order of each spec. Coverage says nothing about either, and the two checks run together in the refine flow.
 
 Skill touched: `spec`.

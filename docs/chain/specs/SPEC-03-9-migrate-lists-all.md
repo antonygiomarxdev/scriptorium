@@ -1,8 +1,9 @@
 # SPEC-03-9: Migrate lists every failure and keeps line endings
 
 Status: Approved (2026-11-20)
-Approval: content gQ9IugjhNq6l; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content J8gTiGGbH-fr; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 

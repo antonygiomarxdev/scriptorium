@@ -1,8 +1,9 @@
 # SPEC-07-2: Approval rests a TP on its Rests on document
 
 Status: Approved (2026-11-21)
-Approval: content UMagCMFqRTEM; rests on ../frd/FRD-07-tp-on-request.md iWE6ErQcSy7r
+Approval: content azzjZ0La_Onp; rests on ../frd/FRD-07-tp-on-request.md iWE6ErQcSy7r
 Rests on: ../frd/FRD-07-tp-on-request.md
+Blocked by: none
 
 ## Summary
 

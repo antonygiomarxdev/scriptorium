@@ -1,8 +1,9 @@
 # SPEC-02-1: Require a changeset in pre-commit
 
 Status: Approved (2026-11-20)
-Approval: content RW2EOMc_uE3s; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Approval: content xqX2p5FMQAgt; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
 Rests on: ../frd/FRD-02-small-specs-states.md
+Blocked by: none
 
 ## Summary
 

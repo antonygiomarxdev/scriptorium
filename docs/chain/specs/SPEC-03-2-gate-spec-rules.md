@@ -1,8 +1,9 @@
 # SPEC-03-2: Gate the small spec rules
 
 Status: Approved (2026-11-20)
-Approval: content 3-PgKmLtR_iZ; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Approval: content CNQzn_jahfZ7; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
+Blocked by: none
 
 ## Summary
 
