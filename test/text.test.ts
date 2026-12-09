@@ -154,7 +154,10 @@ test("EX-21: the spec skill says a spec is a thin vertical slice, shown alone, i
 test("EX-22: the spec template holds the Blocked by line in its header, under Fix of", () => {
   const t = read("templates/SPEC.md");
   const lines = t.split(/\r?\n/);
-  const head = lines.slice(0, lines.findIndex((l) => l.startsWith("## ")));
+  const head = lines.slice(
+    0,
+    lines.findIndex((l) => l.startsWith("## ")),
+  );
   const fix = head.findIndex((l) => l.startsWith("Fix of:"));
   expect(fix).toBeGreaterThan(-1);
   expect(head[fix + 1]).toMatch(/^Blocked by: none \| SPEC-NN-k/);

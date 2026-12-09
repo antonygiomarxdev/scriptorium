@@ -3,6 +3,7 @@
 Status: Draft
 Rests on: <relative path to the FRD, TP, ADR, accepted request, or docs/CHECKS.md, INVARIANTS.md or CROSS-CUTTING.md>
 Fix of: <request, e.g. REQ-7; keep only for a spec that fixes a bug: it then needs a property test, a "property: FRD-NN/ID" tag beside the covers tag>
+Blocked by: none | SPEC-NN-k, SPEC-NN-k (the earlier specs of this folder that must be built first; `none` when nothing blocks it)
 
 ## Summary
 
