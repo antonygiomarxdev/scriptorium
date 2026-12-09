@@ -1,5 +1,17 @@
 # scriptorium
 
+## 0.15.0
+
+### Minor Changes
+
+- 388aa4e: `drift.ts backfill-blocked-by [root]` gives every existing spec a `Blocked by: none` line where it has none, and prints the files it changed.
+- 09fb640: The fingerprint of a document ignores a `Blocked by:` header line, so adding or changing it does not make an approved spec fail.
+- 61bdbe0: Every spec carries a `Blocked by:` line in its header: a format 6 check, a warning below format 6.
+- 57c8846: A name on a spec's `Blocked by:` line must be a strictly earlier spec of the same folder: a format 6 check, a warning below format 6.
+- 972dd19: `check.ts blockers <folder>` prints, for each spec not built, the specs on its `Blocked by:` line that are not built either.
+- 7c3d95b: The graph holds a blocked-by edge from each spec to the earlier specs its `Blocked by:` line names, and a `ready` query lists the specs not built whose blockers are all built.
+- 0afe3e2: The spec skill asks for thin vertical slices, a refactor as a spec of its own that comes first, and a `Blocked by:` line; the spec template holds the line.
+
 ## 0.14.0
 
 ### Minor Changes
