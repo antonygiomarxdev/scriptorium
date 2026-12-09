@@ -1907,3 +1907,63 @@ test("EX-9: at format 5 a later name passes and prints the failure as a warning"
   expect(r.out).toContain("WARN (format 6): ");
   expect(r.out).toContain("not earlier");
 });
+
+// SPEC-15-5 (REQ-43): `check.ts blockers <folder>` prints "<spec>: <its blockers not built>" for each spec not built that has such a blocker.
+// One FRD with rows EX-1..EX-4; SPEC-01-N quotes row EX-N-ish as listed in `rowOf`; a spec is built when its row is tagged.
+const FRD5 = "# FRD-01: x\n\nStatus: Draft\nRests on: ../PRD.md\n\n" + SUM + "\n| Example | Rule | Kind | Given | When | Then |\n|---|---|---|---|---|---|\n" + [1, 2, 3, 4].map((n) => "| EX-" + n + " | RULE-1 | positive | g | w | t |").join("\n") + "\n";
+const rowOf: Record<string, number> = { "SPEC-01-4": 1, "SPEC-01-5": 2, "SPEC-01-6": 4, "SPEC-01-7": 3 };
+function blockersRun(tagged: string[], line: string) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "# P\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/PRD.md": "# PRD\n\nStatus: Draft\n\n" + SUM,
+    "docs/chain/frd/FRD-01-a.md": FRD5,
+    "test/a.test.ts": "// nothing\n" + tagged.map((t) => "// cov" + "ers: FRD-01/" + t).join("\n") + "\n",
+  };
+  for (const [id, n] of Object.entries(rowOf)) {
+    files["docs/chain/specs/" + id + "-x.md"] =
+      "# " +
+      id +
+      ": x\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\nBlocked by: " +
+      (id === "SPEC-01-7" ? line : "none") +
+      "\n\n" +
+      SUM +
+      "\n## Rows\n\n| EX-" +
+      n +
+      " | RULE-1 | positive | g | w | t |\n\n## Files\n| Path | Create or change | Holds |\n|---|---|---|\n| `scripts/" +
+      id +
+      ".ts` | Create | x |\n\n## Tests first\nEX-" +
+      n +
+      "\n\n## Build\nb\n\n## Done when\n`bun test`\n\n## Out of scope\nn\n\n## Open questions\nNone\n";
+  }
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(join(root, p, ".."), { recursive: true });
+    writeFileSync(join(root, p), t);
+  }
+  for (const p of Object.keys(files).filter((x) => x.startsWith("docs/"))) approveDoc(join(root, p), root, "2026-12-07");
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "blockers", "docs/chain/specs"], { cwd: root });
+  const out = r.stdout.toString() + r.stderr.toString();
+  return { code: r.exitCode, out, lines: out.split(/\r?\n/).filter((l) => /^SPEC-\d+-\d+:/.test(l)) };
+}
+
+// covers: chain/FRD-15/EX-19
+test("EX-19: SPEC-01-7 blocked by SPEC-01-4 (not built) and SPEC-01-5 (built) prints only the unbuilt blocker", () => {
+  const r = blockersRun(["EX-2"], "SPEC-01-4, SPEC-01-5");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual(["SPEC-01-7: SPEC-01-4"]);
+});
+
+// covers: chain/FRD-15/EX-19
+test("EX-19: several unbuilt blockers are printed in the order of the Blocked by line, joined by a comma and a space", () => {
+  const r = blockersRun(["EX-2"], "SPEC-01-6, SPEC-01-5, SPEC-01-4");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual(["SPEC-01-7: SPEC-01-6, SPEC-01-4"]);
+});
+
+// covers: chain/FRD-15/EX-20
+test("EX-20: when every blocker of SPEC-01-7 is built it prints nothing for it and exits 0", () => {
+  const r = blockersRun(["EX-1", "EX-2"], "SPEC-01-4, SPEC-01-5");
+  expect(r.code).toBe(0);
+  expect(r.lines).toEqual([]);
+  expect(r.out).not.toContain("SPEC-01-7");
+});

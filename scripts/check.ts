@@ -16,6 +16,7 @@
 //   bun scripts/check.ts impact <doc>#<ID> [root]  what rests on a row: its specs, tests and files
 //   bun scripts/check.ts orphans [root]            rows no spec quotes, ADRs and requests nothing cites (prints, never fails)
 //   bun scripts/check.ts independent [root]        the specs not built, grouped by the files they name: groups can be built at the same time
+//   bun scripts/check.ts blockers <folder>         per spec not built, the blockers of its Blocked by line that are not built either (prints, never fails)
 //   bun scripts/check.ts history <doc>             one line per commit, from git
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -753,6 +754,7 @@ const USAGE = [
   "check.ts impact <doc>#<ID> [root]",
   "check.ts orphans [root]",
   "check.ts independent [root]",
+  "check.ts blockers <folder>",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
 ];
@@ -876,6 +878,20 @@ if (import.meta.main) {
   if (kind === "independent") {
     const root = a ?? ".";
     independent(buildGraph(root, testFiles(root, readFormat(root) >= 6))).forEach((grp, i) => console.log("group " + (i + 1) + ": " + grp.map((id) => basename(id, ".md")).join(", ")));
+    process.exit(0);
+  }
+  if (kind === "blockers") {
+    // Per spec of the folder not built: its blockers not built, in the order of its Blocked by line (SPEC-15-5).
+    if (!a) usage();
+    const root = ".",
+      g = buildGraph(root, testFiles(root, readFormat(root) >= 6)),
+      folder = toPosix(relative(root, resolve(a))),
+      open = new Set(independent(g).flat()), // the specs not built
+      short = (id: string) => /^SPEC-\d+-\d+/.exec(basename(id))?.[0] ?? basename(id, ".md");
+    for (const id of [...open].filter((x) => x.startsWith(folder + "/")).sort()) {
+      const names = g.edges.filter((e) => e.kind === "blockedBy" && e.from === id && open.has(e.to)).map((e) => short(e.to));
+      if (names.length) console.log(short(id) + ": " + names.join(", "));
+    }
     process.exit(0);
   }
   if (kind === "migrate") {
