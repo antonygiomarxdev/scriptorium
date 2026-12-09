@@ -174,7 +174,7 @@ test("an ADR needs its sections and a valid status", () => {
 
 const FRD_ROWS = "| EX-1 | a | b |\n| EX-2 | c | d |\n";
 const SPEC =
-  "# Spec\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\n\n" +
+  "# Spec\n\nStatus: Draft\nRests on: ../frd/FRD-01-a.md\nBlocked by: none\n\n" +
   SUM +
   "\n## Rows\nQuoted from: ../frd/FRD-01-a.md\n" +
   FRD_ROWS +
@@ -1750,4 +1750,73 @@ test("EX-11: at format 6 impact of a row lists the nested test file that tags it
   const r = await nestedAt6(false, "impact", "docs/chain/frd/FRD-01-a.md#EX-1");
   expect(r.code).toBe(0);
   expect(r.out).toContain("apps/x/test/a.test.ts");
+});
+
+// SPEC-15-2 (REQ-43): a spec carries a Blocked by line in its header; no line is a format 6 failure, a warning below.
+// The spec check runs through the CLI on a project pinned to `pin`; format 6 is not released (NEWEST is 5), so a pin of 6 raises NEWEST in memory.
+function blockedSpec(text: string, pin: number) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const p = join(root, "docs", "inbox", "specs", "SPEC-01-1-a.md");
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/inbox/frd/FRD-01-a.md": FRD_ROWS + "other | row\n",
+    "a.ts": "x\n", // the SPEC fixture's Files row, tracked
+    "docs/inbox/specs/SPEC-01-1-a.md": text,
+    ".scriptorium/config.json": JSON.stringify({ format: pin }),
+  };
+  for (const [f, t] of Object.entries(files)) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), t);
+  }
+  const args: string[] = [];
+  if (pin >= 6) {
+    const f = join(mkdtempSync(join(tmpdir(), "check15-plug-")), "six.js");
+    writeFileSync(f, NEWEST_SIX);
+    args.push("--preload", f);
+  }
+  const g = (...a: string[]) => Bun.spawnSync(["git", ...a], { cwd: root });
+  g("init", "-q");
+  g("add", "-A");
+  const r = Bun.spawnSync([process.execPath, ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", p], { cwd: root });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+const NO_LINE = SPEC.replace("Blocked by: none\n", "");
+
+// covers: chain/FRD-15/EX-2
+test("EX-2: a spec with Blocked by: none passes", () => {
+  const r = blockedSpec(SPEC, 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("Blocked by");
+});
+
+// covers: chain/FRD-15/EX-8
+test("EX-8: a Blocked by: none line below the first heading is not in the header, so the spec fails at format 6", () => {
+  const body = NO_LINE.replace("## Build\nb\n", "## Build\nBlocked by: none\n");
+  expect(body).not.toBe(NO_LINE);
+  const r = blockedSpec(body, 6);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+});
+
+// covers: chain/FRD-15/EX-10
+test("EX-10: at format 6 a spec with no Blocked by line fails, naming the spec", () => {
+  const r = blockedSpec(NO_LINE, 6);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+  expect(r.out).toContain("SPEC-01-1-a.md");
+});
+
+// covers: chain/FRD-15/EX-11
+test("EX-11: at format 5 the same spec passes and prints the failure as a warning", () => {
+  const r = blockedSpec(NO_LINE, 5);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 6): ");
+  expect(r.out).toContain('"Blocked by:" line missing in the header');
+});
+
+// covers: chain/FRD-15/EX-12
+test("EX-12: at format 6 a spec with Blocked by: none in its header passes with no warning", () => {
+  const r = blockedSpec(SPEC, 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("WARN");
 });

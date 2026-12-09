@@ -302,6 +302,19 @@ const isSep = (l: string) => /^[\s|:-]+$/.test(l);
 // Path after "Rests on:" in the first 20 lines.
 export const restsOn = (text: string): string | undefined => /^Rests on:\s*`?([^\s`]+)/m.exec(text.split(/\r?\n/).slice(0, 20).join("\n"))?.[1];
 
+// Names on the header "Blocked by:" line (first 20 lines, above the first "## " heading): "none" is an empty list; undefined when there is no line (SPEC-15-2).
+export function blockedBy(text: string): string[] | undefined {
+  const head = text.split(/\r?\n/).slice(0, 20);
+  const h = head.findIndex((l) => /^## /.test(l));
+  const m = /^Blocked by:\s*(.*)$/m.exec((h < 0 ? head : head.slice(0, h)).join("\n"));
+  if (!m) return undefined;
+  const names = m[1]!
+    .split(",")
+    .map((s) => s.trim().replace(/`/g, ""))
+    .filter(Boolean);
+  return names.length === 1 && names[0]!.toLowerCase() === "none" ? [] : names;
+}
+
 // The row lines of a Rows section: table rows and bullets, minus the "Quoted from:" line and table separators.
 const rowLines = (body: string) =>
   body
@@ -482,6 +495,7 @@ export function checkSpec(text: string, specPath: string): string[] {
   if (!on) fails.push('no "Rests on: <path>" line in the first 20 lines');
   else if (!existsSync(parent!)) fails.push("Rests on " + on + ", which does not exist");
   else if (!PARENT_OK.test(basename(parent!))) fails.push("Rests on " + on + ": a spec rests on an FRD, a TP, an ADR, a request, or CHECKS.md, INVARIANTS.md or CROSS-CUTTING.md");
+  if (blockedBy(text) === undefined) fails.push('[format 6] "Blocked by:" line missing in the header: ' + basename(specPath));
   const rowsBody = section(text, "Rows") ?? "";
   const from = /^Quoted from:\s*`?([^\s`]+)/m.exec(rowsBody)?.[1];
   const quoted = from ? fromDoc(specPath, from) : parent;
