@@ -1820,3 +1820,90 @@ test("EX-12: at format 6 a spec with Blocked by: none in its header passes with 
   expect(r.code).toBe(0);
   expect(r.out).not.toContain("WARN");
 });
+
+// SPEC-15-3 (REQ-43): a Blocked by name is a spec of the same folder, strictly earlier by NN then k as numbers; format 6 failure, a warning below.
+// The spec `self` (a file name) carries "Blocked by: <line>"; `others` are the sibling spec files of its folder. Run through the CLI like blockedSpec.
+function namedSpec(self: string, line: string, others: string[], pin: number) {
+  const root = mkdtempSync(join(tmpdir(), "check15-"));
+  const dir = join(root, "docs", "inbox", "specs");
+  const files: Record<string, string> = {
+    "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n",
+    "docs/inbox/frd/FRD-01-a.md": FRD_ROWS + "other | row\n",
+    "a.ts": "x\n",
+    ".scriptorium/config.json": JSON.stringify({ format: pin }),
+  };
+  files["docs/inbox/specs/" + self] = SPEC.replace("Blocked by: none", "Blocked by: " + line);
+  for (const o of others) files["docs/inbox/specs/" + o] = SPEC;
+  for (const [f, t] of Object.entries(files)) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), t);
+  }
+  const args: string[] = [];
+  if (pin >= 6) {
+    const f = join(mkdtempSync(join(tmpdir(), "check15-plug-")), "six.js");
+    writeFileSync(f, NEWEST_SIX);
+    args.push("--preload", f);
+  }
+  const g = (...a: string[]) => Bun.spawnSync(["git", ...a], { cwd: root });
+  g("init", "-q");
+  g("add", "-A");
+  const r = Bun.spawnSync([process.execPath, ...args, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", join(dir, self)], { cwd: root });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+
+// covers: chain/FRD-15/EX-1
+test("EX-1: names of two earlier specs of the folder pass", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-4, SPEC-01-6", ["SPEC-01-4-a.md", "SPEC-01-6-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(r.out).not.toContain("not a spec of this folder");
+});
+
+// covers: chain/FRD-15/EX-3
+test("EX-3: at format 6 a later name fails, naming both specs as not earlier", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 6);
+  expect(r.code).toBe(1);
+  const line = r.out.split("\n").find((l) => l.includes("not earlier")) as string;
+  expect(line).toBeDefined();
+  expect(line).toContain("SPEC-01-9");
+  expect(line).toContain("SPEC-01-7");
+});
+
+// covers: chain/FRD-15/EX-4
+test("EX-4: at format 6 a spec naming itself fails as not earlier", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-7", [], 6);
+  expect(r.code).toBe(1);
+  expect(r.out.split("\n").some((l) => l.includes("SPEC-01-7") && l.includes("not earlier"))).toBe(true);
+});
+
+// covers: chain/FRD-15/EX-5
+test("EX-5: at format 6 a name with no file in the folder fails as not a spec of this folder", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-3", [], 6);
+  expect(r.code).toBe(1);
+  expect(r.out.split("\n").some((l) => l.includes("SPEC-01-3") && l.includes("not a spec of this folder"))).toBe(true);
+  expect(namedSpec("SPEC-01-7-a.md", "SPEC-01-3", ["SPEC-01-30-a.md"], 6).code).toBe(1); // mutant: a file whose name only starts with the same characters counts
+});
+
+// covers: chain/FRD-15/EX-6
+test("EX-6: SPEC-01-10 may name SPEC-01-9, since 9 is read as a number before 10", () => {
+  const r = namedSpec("SPEC-01-10-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(namedSpec("SPEC-01-9-a.md", "SPEC-01-10", ["SPEC-01-10-a.md"], 6).code).toBe(1); // the other way round is later
+});
+
+// covers: chain/FRD-15/EX-7
+test("EX-7: SPEC-02-1 may name SPEC-01-4, since 01 comes before 02", () => {
+  const r = namedSpec("SPEC-02-1-a.md", "SPEC-01-4", ["SPEC-01-4-a.md"], 6);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("not earlier");
+  expect(namedSpec("SPEC-01-4-a.md", "SPEC-02-1", ["SPEC-02-1-a.md"], 6).code).toBe(1); // a later folder number is later whatever k is
+});
+
+// covers: chain/FRD-15/EX-9
+test("EX-9: at format 5 a later name passes and prints the failure as a warning", () => {
+  const r = namedSpec("SPEC-01-7-a.md", "SPEC-01-9", ["SPEC-01-9-a.md"], 5);
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 6): ");
+  expect(r.out).toContain("not earlier");
+});

@@ -496,6 +496,15 @@ export function checkSpec(text: string, specPath: string): string[] {
   else if (!existsSync(parent!)) fails.push("Rests on " + on + ", which does not exist");
   else if (!PARENT_OK.test(basename(parent!))) fails.push("Rests on " + on + ": a spec rests on an FRD, a TP, an ADR, a request, or CHECKS.md, INVARIANTS.md or CROSS-CUTTING.md");
   if (blockedBy(text) === undefined) fails.push('[format 6] "Blocked by:" line missing in the header: ' + basename(specPath));
+  // Each Blocked by name is a spec file of this folder and strictly earlier, NN then k read as numbers (SPEC-15-3).
+  const me = /^SPEC-(\d+)-(\d+)/.exec(basename(specPath));
+  const dirOf = dirname(specPath);
+  const here = existsSync(dirOf) ? readdirSync(dirOf) : [];
+  for (const name of blockedBy(text) ?? []) {
+    const m = /^SPEC-(\d+)-(\d+)$/.exec(name);
+    if (!m || !here.some((f) => f.startsWith(name + "-") || f === name + ".md")) fails.push("[format 6] Blocked by " + name + ": not a spec of this folder");
+    else if (me && !(Number(m[1]) < Number(me[1]) || (Number(m[1]) === Number(me[1]) && Number(m[2]) < Number(me[2])))) fails.push("[format 6] " + name + " is not earlier than " + me[0]);
+  }
   const rowsBody = section(text, "Rows") ?? "";
   const from = /^Quoted from:\s*`?([^\s`]+)/m.exec(rowsBody)?.[1];
   const quoted = from ? fromDoc(specPath, from) : parent;
