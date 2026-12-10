@@ -406,11 +406,86 @@ test("DT-5: a proven prevention of any kind follows FRD-01 DT-4 to DT-6", () => 
   const says = (out: string, line: string) => out.split("\n").some((l) => l.trim().endsWith(line));
   for (const k of ["command", "gate", "hook", "ratchet", ""]) {
     const name = k === "" ? "(empty kind)" : k;
-    const table = { "docs/CHECKS.md": checksKind(kindRow(k)) };
+    // SPEC-05-3: a ratchet is proven only with a Baseline file holding one whole number.
+    const table: Record<string, string> = k === "ratchet" ? { "docs/CHECKS.md": checksBase(ratchet().replaceAll("CHECK-3", "CHECK-4")), [BASE]: "584\n" } : { "docs/CHECKS.md": checksKind(kindRow(k)) };
     const after = fails(rework(log([finding("R-7", "C-3", "2026-11-22")]), table));
     expect([name, says(after, "C-3: CHECK-4 did not prevent R-7")]).toEqual([name, true]);
     const before = fails(rework(log([finding("R-2", "C-3", "2026-11-20")]), table));
     expect([name, says(before, "R-2: closed by CHECK-4, remove it from the log")]).toEqual([name, true]);
     expect([name, reworkFails(rework(log([]), table))]).toEqual([name, []]);
+  }
+});
+
+// SPEC-05-3: a checks table with Kind and Baseline columns.
+const checksBase = (...rows: string[]) => "# Checks\n\n| ID | Prevents | Kind | Command | Replay | Baseline |\n|---|---|---|---|---|---|\n" + rows.join("\n") + "\n";
+const ratchet = (baseline = "`docs/metrics/paths-baseline.txt`", kind = "ratchet") => "| CHECK-3 | x | " + kind + " | `bun test` | `test/x.ts` | " + baseline + " |";
+const C15 = queue([cause("C-15", "FRD", "CHECK-3", "2026-11-21")], []);
+const BASE = "docs/metrics/paths-baseline.txt";
+
+// covers: metrics/FRD-05/EX-1
+test("EX-1: a ratchet whose Baseline file holds one whole number passes status", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: "584\n" });
+  expect(reworkFails(root)).toEqual([]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/EX-5
+test("EX-5: a ratchet whose Baseline file does not exist fails naming the path", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet()) });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+});
+
+// covers: metrics/FRD-05/EX-6
+test("EX-6: a ratchet whose Baseline file is not one whole number fails", () => {
+  const read = (text: string) => fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: text }));
+  const notOneNumber = "C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number";
+  expect(read("about 584\n")).toContain(notOneNumber);
+  expect(read("584 600\n")).toContain(notOneNumber);
+  for (const ok of ["584", "  584  \n"]) {
+    expect([ok, reworkFails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: ok }))]).toEqual([ok, []]);
+  }
+});
+
+// covers: metrics/FRD-05/EX-14
+test("EX-14: under format 2 a missing Baseline prints as a warning and status passes", () => {
+  const r = cli(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), ...PIN(2) }), "status", ".");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 3): ");
+  expect(r.out).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+});
+
+// covers: metrics/FRD-05/DT-4
+test("DT-4: a ratchet with no readable Baseline is an unproven prevention", () => {
+  const unreadable = (cell: string, file?: string) => fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet(cell)), ...(file === undefined ? {} : { [BASE]: file }) }));
+  expect(unreadable("")).toContain("C-15: ratchet CHECK-3: (no Baseline) does not exist");
+  expect(unreadable("`" + BASE + "`")).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+  expect(unreadable("`" + BASE + "`", "about 584\n")).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number");
+  // the Baseline cell is read only for a ratchet
+  expect(reworkFails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet("", "command")) }))).toEqual([]);
+});
+
+// SPEC-05-3 review gaps: a Baseline that is a directory, a ratchet with no Baseline column, and numbers that are not whole.
+// covers: metrics/FRD-05/DT-4
+// covers: metrics/FRD-05/EX-5
+test("DT-4, EX-5: a ratchet whose Baseline names a directory fails as does not exist, and status does not crash", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet("`docs/metrics/base`")), "docs/metrics/base/keep.txt": "x\n" });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: docs/metrics/base does not exist");
+  const r = cli(root, "status", ".");
+  expect(r.out).toContain("C-15: ratchet CHECK-3: docs/metrics/base does not exist");
+  expect(r.out).not.toContain("EISDIR");
+});
+
+// covers: metrics/FRD-05/DT-4
+test("DT-4: a ratchet row in a checks table with no Baseline column fails as (no Baseline) does not exist", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksKind(kindRow("ratchet").replace("CHECK-4", "CHECK-3")) });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: (no Baseline) does not exist");
+});
+
+// covers: metrics/FRD-05/EX-6
+test("EX-6: a Baseline holding -1 or 5.5 does not hold one whole number", () => {
+  for (const text of ["-1\n", "5.5\n"]) {
+    const out = fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: text }));
+    expect([text, out.includes("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number")]).toEqual([text, true]);
   }
 });

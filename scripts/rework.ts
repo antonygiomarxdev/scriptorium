@@ -1,6 +1,6 @@
 // The rework queue (FRD-01 of metrics): docs/metrics/rework.md holds the causes of rework and the open findings. Pure reads, no log.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cells } from "./lint-docs.ts"; // the table reading the CHECKS rules of lint-docs use
 
@@ -74,6 +74,19 @@ export function reworkFails(root: string): string[] {
     else if (!known.has(f.cause)) fails.push(f.id + ": unknown cause " + f.cause);
   }
   const checks = checkRows(root);
+  // What is wrong with a ratchet's Baseline file, "" when it holds one whole number (SPEC-05-3).
+  // A path that is not a regular file, or that cannot be read, does not exist as a baseline.
+  const bad = (p: string): string => {
+    const at = join(root, p);
+    let text: string;
+    try {
+      if (!p || !statSync(at).isFile()) return "does not exist";
+      text = readFileSync(at, "utf8");
+    } catch {
+      return "does not exist";
+    }
+    return /^\s*\d+\s*$/.test(text) ? "" : "does not hold one whole number";
+  };
   for (const c of q.causes) {
     const open = q.findings.filter((f) => f.cause === c.id);
     const j = JUDGMENT.exec(c.prevention);
@@ -84,10 +97,13 @@ export function reworkFails(root: string): string[] {
     }
     if (j) continue; // judgment with a reason: open by judgment, no failure (SPEC-05-1)
     const check = checks.get(c.prevention);
+    const wrong = check?.kind === "ratchet" ? bad(check.baseline) : ""; // read the Baseline once
     // DT-3: a prevention is proven when its row exists and has a replay
     if (check === undefined) fails.push(c.id + ": prevention " + c.prevention + " does not exist");
     else if (!["command", "gate", "hook", "ratchet"].includes(check.kind)) fails.push(c.id + ": prevention " + c.prevention + " has kind " + check.kind + ", not command, gate, hook or ratchet");
     else if (!check.replay.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
+    else if (wrong)
+      fails.push(c.id + ": ratchet " + c.prevention + ": " + (check.baseline || "(no Baseline)") + " " + wrong); // SPEC-05-3
     else {
       const after = open.filter((f) => f.date >= c.since); // the same day counts as after
       if (after.length)
