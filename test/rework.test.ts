@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readQueue, reworkFails, reworkHistory } from "../scripts/rework.ts";
+import { readQueue, reworkFails, reworkHistory, reworkNotes } from "../scripts/rework.ts";
 
 // A project with docs/metrics/rework.md built from cause rows and finding rows, and optionally a checks table.
 const cause = (id: string, step = "FRD", prevention = "none", since = "n/a") => "| " + id + " | " + step + " | some cause | 0 | " + prevention + " | " + since + " |";
@@ -271,4 +271,98 @@ test("EX-6: a project with no rework queue prints no rework queue and exits 0", 
   const r = histCli(dir);
   expect(r.code).toBe(0);
   expect(r.out.trim()).toBe("no rework queue");
+});
+
+// covers: metrics/FRD-05/EX-8
+test("EX-8: a judgment prevention with a reason passes and status prints the open-by-judgment line", () => {
+  const reason = "the lead's own text has no source a tool can read";
+  const log = queue(
+    [cause("C-6", "Lead", "judgment: " + reason)],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  const root = rework(log);
+  expect(fails(root)).toBe("");
+  expect(reworkNotes(root)).toEqual(["C-6 open by judgment (5 findings): " + reason]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("C-6 open by judgment (5 findings): " + reason);
+});
+
+// covers: metrics/FRD-05/EX-9
+test("EX-9: a bare judgment: with five open findings fails as repeated with no prevention", () => {
+  const log = queue(
+    [cause("C-6", "Lead", "judgment:")],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  expect(fails(rework(log))).toContain("C-6 (Lead) found 5 times with no prevention: R-18, R-42, R-67, R-79, R-97");
+});
+
+// covers: metrics/FRD-05/EX-10
+test("EX-10: none with the same five findings fails with the same line", () => {
+  const log = queue(
+    [cause("C-6", "Lead", "none")],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  expect(fails(rework(log))).toContain("C-6 (Lead) found 5 times with no prevention: R-18, R-42, R-67, R-79, R-97");
+});
+
+// covers: metrics/FRD-05/EX-11
+test("EX-11: a judgment prevention with one open finding passes and prints it as open by judgment", () => {
+  const reason = "no tool reads the reviewer's tone";
+  const root = rework(queue([cause("C-6", "Lead", "judgment: " + reason)], [finding("R-18", "C-6")]));
+  expect(fails(root)).toBe("");
+  expect(reworkNotes(root)).toEqual(["C-6 open by judgment (1 findings): " + reason]);
+});
+
+// covers: metrics/FRD-05/EX-12
+test("EX-12: findings before and after a judgment prevention are neither un-prevented nor closed", () => {
+  const log = queue([cause("C-6", "Lead", "judgment: no tool reads the lead's own text", "2026-11-20")], [finding("R-18", "C-6", "2026-11-10"), finding("R-42", "C-6", "2026-11-30")]);
+  const root = rework(log);
+  const r = fails(root);
+  expect(r).not.toContain("did not prevent");
+  expect(r).not.toContain("remove it from the log");
+  const notes = reworkNotes(root);
+  expect(notes).toHaveLength(1);
+  expect(notes[0]!.startsWith("C-6 open by judgment (2 findings): ")).toBe(true);
+});
+
+// covers: metrics/FRD-05/EX-15
+test("EX-15: a format 3 project whose repeated causes are all judgment passes status", () => {
+  const log = queue([cause("C-1", "FRD", "judgment: no tool reads the FRD's wording"), cause("C-2", "TP", "judgment: no tool reads the design trade-off"), cause("C-3")], [finding("R-1", "C-1"), finding("R-2", "C-1"), finding("R-3", "C-2"), finding("R-4", "C-2"), finding("R-5", "C-3")]);
+  const root = rework(log, PIN(3));
+  expect(fails(root)).toBe("");
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/DT-1
+test("DT-1: none, an empty cell and a bare judgment: pass with 0 or 1 open finding", () => {
+  for (const p of ["none", "", "judgment:"]) {
+    expect(reworkFails(rework(queue([cause("C-6", "Lead", p)], [])))).toEqual([]);
+    expect(reworkFails(rework(queue([cause("C-6", "Lead", p)], [finding("R-18", "C-6")])))).toEqual([]);
+  }
+});
+
+// covers: metrics/FRD-05/DT-2
+test("DT-2: none, an empty cell and a bare judgment: fail with 2 open findings", () => {
+  for (const p of ["none", "", "judgment:"]) {
+    const r = fails(rework(queue([cause("C-6", "Lead", p)], [finding("R-18", "C-6"), finding("R-42", "C-6")])));
+    expect(r).toContain("C-6 (Lead) found 2 times with no prevention: R-18, R-42");
+  }
+});
+
+// covers: metrics/FRD-05/DT-3
+test("DT-3: a judgment prevention with a reason passes with 0 and 3 open findings, printed as open by judgment", () => {
+  const reason = "no tool reads the lead's own text";
+  const zero = rework(queue([cause("C-6", "Lead", "judgment: " + reason)], []));
+  expect(reworkFails(zero)).toEqual([]);
+  expect(reworkNotes(zero)).toEqual(["C-6 open by judgment (0 findings): " + reason]);
+  const three = rework(
+    queue(
+      [cause("C-6", "Lead", "judgment: " + reason)],
+      ["R-18", "R-42", "R-67"].map((id) => finding(id, "C-6")),
+    ),
+  );
+  expect(reworkFails(three)).toEqual([]);
+  expect(reworkNotes(three)).toEqual(["C-6 open by judgment (3 findings): " + reason]);
 });

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { cells } from "./lint-docs.ts"; // the table reading the CHECKS rules of lint-docs use
 
 export const QUEUE = "docs/metrics/rework.md";
+const JUDGMENT = /^judgment:\s*(.*)$/i; // a prevention no tool can check: open by judgment, with its reason (SPEC-05-1)
 export type Cause = { id: string; step: string; prevention: string; since: string };
 export type Finding = { id: string; date: string; change: string; cause: string };
 export type Queue = { causes: Cause[]; findings: Finding[]; unreadable: string[] };
@@ -65,11 +66,13 @@ export function reworkFails(root: string): string[] {
   const checks = checkRows(root);
   for (const c of q.causes) {
     const open = q.findings.filter((f) => f.cause === c.id);
-    if (/^(none|)$/i.test(c.prevention)) {
-      // DT-1, DT-2
+    const j = JUDGMENT.exec(c.prevention);
+    if (/^(none|)$/i.test(c.prevention) || (j && !j[1]!.trim())) {
+      // DT-1, DT-2: a bare "judgment:" is no prevention
       if (open.length >= 2) fails.push(c.id + " (" + c.step + ") found " + open.length + " times with no prevention: " + open.map((f) => f.id).join(", "));
       continue;
     }
+    if (j) continue; // judgment with a reason: open by judgment, no failure (SPEC-05-1)
     const check = checks.get(c.prevention);
     // DT-3: a prevention is proven when its row exists and has a replay
     if (check === undefined) fails.push(c.id + ": prevention " + c.prevention + " does not exist");
@@ -118,4 +121,15 @@ export function reworkHistory(root: string): Opened[] {
       }
   }
   return all;
+}
+
+// The causes open by judgment, one line each: "C-n open by judgment (N findings): <reason>". Notes, not failures (SPEC-05-1).
+export function reworkNotes(root: string): string[] {
+  const q = readQueue(root);
+  if (!q) return [];
+  return q.causes.flatMap((c) => {
+    const j = JUDGMENT.exec(c.prevention);
+    const n = q.findings.filter((f) => f.cause === c.id).length;
+    return j && j[1]!.trim() ? [c.id + " open by judgment (" + n + " findings): " + j[1]!.trim()] : [];
+  });
 }
