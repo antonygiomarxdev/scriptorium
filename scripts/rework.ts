@@ -31,12 +31,15 @@ export function parseQueue(text: string): Queue {
   return q;
 }
 
-// The Replay cell of each CHECKS.md row by id, read through the header row like the CHECKS rules of lint-docs (which also fail a row with no command).
-function checkRows(root: string): Map<string, string> {
-  const rows = new Map<string, string>();
+// The replay, kind and baseline of each CHECKS.md row by id, read through the header row like the CHECKS rules of lint-docs (which also fail a row with no command).
+type CheckRow = { replay: string; kind: string; baseline: string }; // kind and baseline: SPEC-05-2, SPEC-05-3
+function checkRows(root: string): Map<string, CheckRow> {
+  const rows = new Map<string, CheckRow>();
   const p = join(root, "docs", "CHECKS.md");
   if (!existsSync(p)) return rows;
   let at = -1; // the Replay column of the header row; -1 when the table has none
+  let kindAt = -1; // the Kind column of the header row; -1 when the table has none
+  let baseAt = -1; // the Baseline column of the header row; -1 when the table has none
   let header = false;
   for (const line of readFileSync(p, "utf8").split(/\r?\n/)) {
     if (!/^\s*\|/.test(line)) {
@@ -48,7 +51,14 @@ function checkRows(root: string): Map<string, string> {
     if (!header) {
       header = true;
       at = c.indexOf("Replay");
-    } else rows.set(c[0]!, c[at] ?? "");
+      kindAt = c.indexOf("Kind");
+      baseAt = c.indexOf("Baseline");
+    } else
+      rows.set(c[0]!, {
+        replay: c[at] ?? "",
+        kind: kindAt < 0 ? "command" : (c[kindAt] ?? "").trim().toLowerCase() || "command",
+        baseline: baseAt < 0 ? "" : (c[baseAt] ?? "").replace(/`/g, "").trim(),
+      });
   }
   return rows;
 }
@@ -76,7 +86,8 @@ export function reworkFails(root: string): string[] {
     const check = checks.get(c.prevention);
     // DT-3: a prevention is proven when its row exists and has a replay
     if (check === undefined) fails.push(c.id + ": prevention " + c.prevention + " does not exist");
-    else if (!check.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
+    else if (!["command", "gate", "hook", "ratchet"].includes(check.kind)) fails.push(c.id + ": prevention " + c.prevention + " has kind " + check.kind + ", not command, gate, hook or ratchet");
+    else if (!check.replay.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
     else {
       const after = open.filter((f) => f.date >= c.since); // the same day counts as after
       if (after.length)

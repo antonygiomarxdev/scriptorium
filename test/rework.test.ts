@@ -366,3 +366,51 @@ test("DT-3: a judgment prevention with a reason passes with 0 and 3 open finding
   expect(reworkFails(three)).toEqual([]);
   expect(reworkNotes(three)).toEqual(["C-6 open by judgment (3 findings): " + reason]);
 });
+
+// SPEC-05-2: a checks table with a Kind column.
+const checksKind = (...rows: string[]) => "# Checks\n\n| ID | Prevents | Kind | Command | Replay |\n|---|---|---|---|---|\n" + rows.join("\n") + "\n";
+const kindRow = (kind: string, replay = "`test/x.ts`") => "| CHECK-4 | x | " + kind + " | `bun test` | " + replay + " |";
+
+// covers: metrics/FRD-05/EX-2
+test("EX-2: a gate prevention with a command, a replay and no open finding passes", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("gate")) });
+  expect(reworkFails(root)).toEqual([]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/EX-3
+test("EX-3: a checks table with no Kind column passes, reading the row as a command", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checks(PROVEN) });
+  expect(reworkFails(root)).toEqual([]);
+});
+
+// covers: metrics/FRD-05/EX-4
+test("EX-4: a prevention of kind review fails, and kinds read case-insensitively", () => {
+  const review = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("review")) });
+  expect(fails(review)).toContain("C-3: prevention CHECK-4 has kind review, not command, gate, hook or ratchet");
+  const capital = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("Gate")) });
+  expect(reworkFails(capital)).toEqual([]);
+});
+
+// covers: metrics/FRD-05/EX-7
+test("EX-7: a hook prevention with a command but no replay fails", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("hook", "")) });
+  expect(fails(root)).toContain("C-3: prevention CHECK-4 has no replay");
+});
+
+// covers: metrics/FRD-05/DT-5
+test("DT-5: a proven prevention of any kind follows FRD-01 DT-4 to DT-6", () => {
+  const log = (findings: string[]) => queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], findings);
+  // A failure line may carry a leading format tag, so match the whole line minus that tag.
+  const says = (out: string, line: string) => out.split("\n").some((l) => l.trim().endsWith(line));
+  for (const k of ["command", "gate", "hook", "ratchet", ""]) {
+    const name = k === "" ? "(empty kind)" : k;
+    const table = { "docs/CHECKS.md": checksKind(kindRow(k)) };
+    const after = fails(rework(log([finding("R-7", "C-3", "2026-11-22")]), table));
+    expect([name, says(after, "C-3: CHECK-4 did not prevent R-7")]).toEqual([name, true]);
+    const before = fails(rework(log([finding("R-2", "C-3", "2026-11-20")]), table));
+    expect([name, says(before, "R-2: closed by CHECK-4, remove it from the log")]).toEqual([name, true]);
+    expect([name, reworkFails(rework(log([]), table))]).toEqual([name, []]);
+  }
+});
