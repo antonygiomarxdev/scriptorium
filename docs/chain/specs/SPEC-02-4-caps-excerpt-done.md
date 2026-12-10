@@ -1,7 +1,7 @@
 # SPEC-02-4: Spec caps, excerpt and done
 
-Status: Approved (2026-11-20)
-Approval: content _EXdBi-t2kG5; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Status: Approved (2026-12-10)
+Approval: content i8NcWUltdWM-; rows ../frd/FRD-02-small-specs-states.md FR-CHAIN-02-2=-O6MBomCWw0B,FR-CHAIN-02-3=GzfsQOHIl49q,FR-CHAIN-02-4=BXssTGzRf0nB,FR-CHAIN-02-5=BSpIEqg8k3CH,FR-CHAIN-02-6=kaTtVAeNLF8x,RULE-2=Vv5q4aDF6bnx,RULE-3=Yn1d2gA1rOlP,RULE-4=trHRvJ1M-f_f,EX-4=_wAfnJd8BcxW,EX-5=TsyMErtd1I5p,EX-7=Ztu6CiGSKq5U,EX-8=45uSA8L6hFFg,EX-9=tys4awcrIJW7,EX-10=o0PJ5qaQ5rQd,EX-11=sMO2U6cmjahu,EX-12=zqhslgu50qOn,EX-13=1I0Af1XacxTk
 Rests on: ../frd/FRD-02-small-specs-states.md
 Blocked by: none
 
@@ -26,6 +26,11 @@ Last change: 2026-11-20, first draft
 |---|---|---|
 | `scripts/check.ts` | Change | Caps in checkSpec, the excerpt and done commands |
 | `scripts/lint-docs.ts` | Change | SPEC cap 80; the copy check skips Rows |
+
+## Reuses
+- `scripts/check.ts` `checkSpec`: the caps join the spec check.
+- `scripts/lint-docs.ts` `lintDocs`: the document caps and the copy check the SPEC cap joins.
+- Precedent: SPEC-02-3-spec-parent-and-quotes.md, which reads the quoted rows the excerpt prints.
 
 ## Tests first
 EX-7, EX-8, EX-9, EX-10, EX-11, EX-12, EX-13, written before the code; each test carries a covers tag with the slice, FRD and id.

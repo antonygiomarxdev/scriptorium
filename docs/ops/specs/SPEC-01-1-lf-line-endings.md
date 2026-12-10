@@ -1,7 +1,7 @@
 # SPEC-01-1: LF line endings
 
-Status: Approved (2026-11-20)
-Approval: content _CrD7A9R8JTB; rests on ../../requests/REQ-3-lf-line-endings.md JmpogVoFh8qf
+Status: Approved (2026-12-10)
+Approval: content D0kJKDTSP4IW; rests on ../../requests/REQ-3-lf-line-endings.md 1gc0JMWk0Tc3
 Rests on: ../../requests/REQ-3-lf-line-endings.md
 Blocked by: none
 
@@ -22,6 +22,9 @@ Last change: 2026-11-20, first draft
 |---|---|---|
 | `.gitattributes` | Create | `* text=auto eol=lf` |
 | `.editorconfig` | Create | LF, UTF-8, final newline, trim trailing spaces except in markdown |
+
+## Reuses
+Nothing to reuse: two configuration files for git and editors; the project had neither.
 
 ## Tests first
 LF-1, LF-2, LF-3, written before the files: a test reads `git ls-files --eol` and fails naming every file whose index or attribute is CRLF, and checks that .gitattributes sets eol=lf and .editorconfig sets end_of_line = lf.

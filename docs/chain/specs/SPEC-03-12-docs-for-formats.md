@@ -1,7 +1,7 @@
 # SPEC-03-12: Skills and readme for formats
 
-Status: Approved (2026-11-20)
-Approval: content zycxfsPMow5T; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content 8rkeUMMgpsAW; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-1=ifV7_ImWcOQt,FR-CHAIN-03-2=5EuGrYhQQ5c2,FR-CHAIN-03-3=OvzDQyLUW15y,FR-CHAIN-03-11=Xtdm78U-ct1p,FR-CHAIN-03-12=qXoDNd4RoWT2,FR-CHAIN-03-13=7d7ZQCjHW0Pr,RULE-1=hegoLqz6qWnt,RULE-5=h5WaNG3GJr2I,EX-5=fJvq4wzSzoq7,EX-17=yj9xWrRYwtLH
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -22,6 +22,9 @@ Last change: 2026-11-20, first draft
 | `README.md` | Change | Migrate row, "Outside Claude Code", "Updates never break a project"; the hook runs the local tool |
 | `skills/` | Change | init and adopt run install; the new migrate skill; the scriptorium skill's formats section |
 | `examples/larder/.scriptorium/` | Create | config.json pinning format 2 |
+
+## Reuses
+Nothing to reuse: documents only; the readme and skills had no section on formats to build on.
 
 ## Tests first
 EX-5, EX-17, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.

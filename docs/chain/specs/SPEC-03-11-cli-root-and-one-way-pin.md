@@ -1,7 +1,7 @@
 # SPEC-03-11: The CLI reads the document's project, and the pin only goes up
 
-Status: Approved (2026-11-20)
-Approval: content n-qlBXG_O1p9; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content uG0sqlY5SE8k; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-6=nNyWh9SNEtzk,FR-CHAIN-03-7=fyt88YJi2o7h,FR-CHAIN-03-8=u1o7lXmwUCQf,FR-CHAIN-03-11=Xtdm78U-ct1p,FR-CHAIN-03-12=qXoDNd4RoWT2,RULE-3=G56z_9ROILvW,RULE-5=h5WaNG3GJr2I,EX-24=mcurZdEGcIH7,EX-26=AJ5urGi3Sw0T
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -21,6 +21,11 @@ Last change: 2026-11-20, first draft
 |---|---|---|
 | `scripts/cli.ts` | Change | Every path argument maps to its project root, not only .md paths |
 | `scripts/pre-commit.ts` | Change | A staged .scriptorium/config.json with a lower format than HEAD's fails the commit |
+
+## Reuses
+- `scripts/check.ts` `projectRoot`: maps every path argument to its project.
+- `scripts/format.ts` `readFormat`: the staged pin compared with HEAD's.
+- Precedent: SPEC-03-5-cli-and-install.md, which added the CLI.
 
 ## Tests first
 EX-24, EX-26, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.

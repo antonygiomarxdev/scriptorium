@@ -1,7 +1,7 @@
 # SPEC-01-3: Nightly mutation testing with an issue
 
-Status: Approved (2026-11-20)
-Approval: content P42Dg1c6X5eJ; rests on ../../requests/REQ-8-nightly-mutation.md FvsMWNLxxHHW
+Status: Approved (2026-12-10)
+Approval: content t2Ew5HmMyMCK; rests on ../../requests/REQ-8-nightly-mutation.md hSxEjP-UBdZk
 Rests on: ../../requests/REQ-8-nightly-mutation.md
 Blocked by: none
 
@@ -26,6 +26,9 @@ Last change: 2026-11-20, MUT-6 after review (L-18)
 | `scripts/mutation.ts` | Create | The map from each scripts/*.ts file to its test files; `unmapped()`; `summary(report)` turns the tool's JSON report into the issue body, grouped by file, with line and mutator, or undefined when nothing survived |
 | `.github/workflows/mutation.yml` | Create | cron at 09:00 UTC (03:00 in UTC-6) and workflow_dispatch, on main only; installs @stryker-mutator/core@10.1.1 in the job; runs each mapped file with its tests, incremental file cached; creates or comments on the open mutation issue with gh |
 | `package.json` | Change, only if needed | No mutation dependency and no script that runs it |
+
+## Reuses
+Nothing to reuse: the project had no mutation testing and no scheduled workflow.
 
 ## Tests first
 MUT-2 and MUT-3 by unit tests of `scripts/mutation.ts`: an unmapped script is reported; the list of real scripts is not empty; every mapped test file exists; the summary command merges several reports; a report with survivors gives a body grouped by file with line and mutator; a report with none gives undefined. MUT-1, MUT-4 and MUT-5 by a test that reads the workflow file: schedule and dispatch only, the exact pinned version, the cache step, and no mutation entry in package.json. MUT-6 by a test that the workflow records a failed or missing report per file, writes "Run failed for:" and exits non-zero.

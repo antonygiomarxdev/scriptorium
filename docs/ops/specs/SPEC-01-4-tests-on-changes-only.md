@@ -1,7 +1,7 @@
 # SPEC-01-4: CI runs only what a change affects
 
-Status: Approved (2026-11-21)
-Approval: content DoTeGeHMKelm; rests on ../../requests/REQ-9-tests-on-changes-only.md w5IwVNw9adeK
+Status: Approved (2026-12-10)
+Approval: content jmj2kzTfKjuG; rests on ../../requests/REQ-9-tests-on-changes-only.md NYy6kL91b6YJ
 Rests on: ../../requests/REQ-9-tests-on-changes-only.md
 Blocked by: none
 
@@ -26,6 +26,10 @@ Last change: 2026-11-20, templates and skills count as product (L-20)
 | `scripts/affected.ts` | Create | `plan(changed: string[])`: "all", "none", or the test files: the map's tests for each changed script plus the changed test files themselves; the import-graph part stays with `bun test --changed` |
 | `.github/workflows/ci.yml` | Change | Computes the changed files against the base (pull request) or the previous commit (push), runs `bun test --changed=<base>` plus the plan's files, or the whole suite, or nothing; Windows leg and example chain gated on changed paths |
 | `.github/workflows/mutation.yml` | Change | The nightly run also runs the whole suite |
+
+## Reuses
+- `scripts/mutation.ts` `MAP`: the script-to-test map; no second map.
+- Precedent: SPEC-01-3-nightly-mutation.md, which added the map.
 
 ## Tests first
 AFF-1, AFF-2 and AFF-3 by unit tests of `plan()`: a changed hook script gives its mapped test file; a changed test file gives itself; package.json gives "all"; only README.md gives "none". AFF-2 also by plan(["test/fixtures/x.json"]) giving "all". AFF-4 and AFF-5 by a test that reads both workflow files. AFF-6 by a test that the workflow treats a failed or empty plan as "all" and takes the code-changed output from the script.

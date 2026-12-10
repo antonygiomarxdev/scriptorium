@@ -1,7 +1,7 @@
 # SPEC-02-6: No branch on the system
 
-Status: Approved (2026-11-20)
-Approval: content tgCg7MQB8dD8; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Status: Approved (2026-12-10)
+Approval: content xVvIqu-PKlsE; rows ../frd/FRD-02-small-specs-states.md FR-CHAIN-02-11=yVsm1WW7jlSy,RULE-7=WetwU8MKL7i4,EX-25=9j7PTJAJONzm
 Rests on: ../frd/FRD-02-small-specs-states.md
 Blocked by: none
 
@@ -21,6 +21,10 @@ Last change: 2026-11-20, first draft
 | `scripts/drift.ts` | Change | `rel` through `toPosix` |
 | `scripts/lint-docs.ts` | Change | `rel` through `toPosix` |
 | `scripts/pre-commit.ts` | Change | `rel` through `toPosix` |
+
+## Reuses
+- `scripts/paths.ts` `toPosix`: replaces each hand-made slash conversion.
+- Precedent: SPEC-02-5-same-on-every-system.md, which added the helper.
 
 ## Tests first
 EX-25, written before the code: a test reads every file in `scripts/` and fails, naming file and line, on `process.platform`, `os.platform`, `cmd /c`, or a backslash-to-slash replace outside `scripts/paths.ts`.
