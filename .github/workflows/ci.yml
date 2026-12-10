@@ -38,6 +38,8 @@ jobs:
             BASE=""; plan=all; code=true; examples=true
           fi
           { echo "base=$BASE"; echo "plan=$plan"; echo "code=$code"; echo "examples=$examples"; } >> "$GITHUB_OUTPUT"
+      - name: A new format's rules wait for this repository's pin (FRD-16)
+        run: bun scripts/format-wait.ts .
 
   test:
     needs: changes
