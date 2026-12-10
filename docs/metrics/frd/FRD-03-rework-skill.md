@@ -1,7 +1,7 @@
 # FRD-03: The rework skill plans the heaviest cause
 
 Status: Approved (2026-11-21)
-Approval: content Giy4Vq0uPy1r; rests on ../PRD.md CMC7bbPAE2y0
+Approval: content Giy4Vq0uPy1r; rests on ../PRD.md Lww96P-ZTNOZ
 
 ## Summary
 

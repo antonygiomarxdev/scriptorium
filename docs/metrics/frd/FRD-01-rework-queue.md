@@ -1,7 +1,7 @@
 # FRD-01: The rework queue
 
 Status: Approved (2026-11-20)
-Approval: content LeMG8yiTCSTC; rests on ../PRD.md CMC7bbPAE2y0
+Approval: content LeMG8yiTCSTC; rests on ../PRD.md Lww96P-ZTNOZ
 
 ## Summary
 

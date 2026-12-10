@@ -1,13 +1,13 @@
 # Metrics PRD
 
-Status: Approved (2026-11-29)
-Approval: content CMC7bbPAE2y0; rests on ../PRODUCT.md WYQLLUQoIF4u
+Status: Approved (2026-12-10)
+Approval: content Lww96P-ZTNOZ; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
 Rework must go down, and the chain must show which step lets it through. Every finding that sends work back is queued with one cause from a fixed list. A cause that repeats with no proven prevention blocks the project until someone writes one, and a prevention that fails blocks again. The queue only holds open findings, so it shrinks when the process improves and grows when it does not.
 
-Last change: 2026-11-27, a computed verdict per prevention from two signals (R-METRICS-10; REQ-36, owner)
+Last change: 2026-12-10, a prevention may be a command, gate, hook or ratchet, and a cause no tool can catch is declared open by judgment (R-METRICS-3; REQ-48, D-58); before that 2026-11-27, a computed verdict per prevention from two signals (R-METRICS-10; REQ-36, owner)
 
 Part of [the product overview](../PRODUCT.md). States what, not how: name no technology.
 
@@ -20,7 +20,7 @@ UC-8, UC-12.
 ## Requirements
 - **R-METRICS-1.** Every finding names one cause from the project's fixed list of causes; a finding with no cause or an unknown cause fails the check.
 - **R-METRICS-2.** A cause with two or more open findings and no prevention fails status and pre-commit, naming the cause and the step to fix.
-- **R-METRICS-3.** A prevention is a project check with a replay of the failure it catches; a cause whose prevention is missing or unproven fails.
+- **R-METRICS-3.** A prevention is a project check of kind command, gate, hook or ratchet, with a replay of the failure it catches. A cause no tool can catch is declared open by judgment, with its reason, and stays visible. A cause with neither, or with an unproven prevention, fails (REQ-48, D-58).
 - **R-METRICS-4.** A finding of a cause that already has a prevention, dated after it, fails, naming the prevention that did not hold.
 - **R-METRICS-5.** The log holds only open findings: a finding of a cause with a prevention, dated before it, must be removed, and the check says so.
 - **R-METRICS-6.** One command prints the open findings per cause and per step, so nobody counts by hand.
