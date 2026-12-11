@@ -29,7 +29,7 @@ import { buildGraph, changedQuotes, cycles, impact, independent, orphans, rested
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
-import { reworkFails } from "./rework.ts";
+import { reworkFails, reworkNotes } from "./rework.ts";
 import { gate, legacyAdrsThrough, pinProblem, readFormat } from "./format.ts";
 
 // A PRD or FRD says what, not how: these names belong in the Technical Proposal.
@@ -770,10 +770,12 @@ if (import.meta.main) {
     console.error("usage:\n  " + USAGE.join("\n  "));
     process.exit(2);
   };
+  // the project whose pin applies: the root given to status, drift, trace and migrate; else the project holding the document (FR-CHAIN-03-1)
+  const project = ["status", "drift", "trace", "migrate"].includes(kind ?? "") ? (a && !a.startsWith("--") ? a : ".") : ((a && projectRoot(a)) ?? ".");
   const finish = (all: string[], ok: string, warned: string[] = []): never => {
     let pin = 1;
     try {
-      pin = readFormat(".");
+      pin = readFormat(project);
     } catch {} // a bad pin was reported above
     const g = gate(all, pin); // a rule newer than the pin is a warning, not a failure
     const fails = g.fails;
@@ -787,7 +789,7 @@ if (import.meta.main) {
   };
   // The pin lives beside docs/: status, drift and trace take the root; the others read from the project root they run in.
   if (kind) {
-    const pin = pinProblem(["status", "drift", "trace", "migrate"].includes(kind) ? (a && !a.startsWith("--") ? a : ".") : ".");
+    const pin = pinProblem(project);
     if (pin) finish([pin], "");
   }
   const read = (p: string) => {
@@ -810,6 +812,7 @@ if (import.meta.main) {
     for (const d of docs) console.log("| " + rel(d.path) + " | " + d.kind + " | " + d.status + " |");
     console.log("\n" + docs.filter((d) => d.approved).length + " of " + docs.length + " approved or accepted.");
     for (const d of driftReport(root, docs, graph).filter((x) => x.cause !== "missing")) console.log("drifted: " + rel(d.path) + ": " + (d.cause === "body" ? "edited after approval" : "suspect, " + d.parent + " changed"));
+    for (const n of reworkNotes(root)) console.log(n); // causes open by judgment (SPEC-05-1)
     for (const w of drift.warnings) console.log("WARN", toPosix(w));
     for (const c of changedQuotes(graph)) {
       const x = rested(graph, c.spec, c.id);
@@ -953,7 +956,7 @@ if (import.meta.main) {
   }
   if (kind === "spec") {
     if (!a) usage();
-    const g = gate(specFails(read(a), a, readFormat(".")), readFormat("."));
+    const g = gate(specFails(read(a), a, readFormat(project)), readFormat(project));
     finish(g.fails, a + ": spec", g.warnings);
   }
   if (kind === "excerpt") {

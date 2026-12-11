@@ -1,7 +1,7 @@
 # SPEC-03-4: Migrate one format
 
-Status: Approved (2026-11-20)
-Approval: content eoZctTMfUSVb; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content ywgKNy-j3NmC; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-6=nNyWh9SNEtzk,FR-CHAIN-03-7=fyt88YJi2o7h,FR-CHAIN-03-8=u1o7lXmwUCQf,RULE-3=G56z_9ROILvW,EX-10=lm6plDs34FO0,EX-11=cfJsCGbJBmpf,EX-12=0sg9_q-_W58w,EX-13=P5hR9aGja4b8,ST-1=DPNu2nuO7QF0,ST-2=_GJVNGGSRP9C,ST-3=SyEXKRzX72lC
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -26,6 +26,10 @@ Last change: 2026-11-20, first draft
 |---|---|---|
 | `scripts/migrate.ts` | Create | `plan(root)` (failures under pin + 1 and rewrites), `apply(root)`; the 1 to 2 rewrite: a spec's Rests on from its TP sibling, written under its Status line |
 | `scripts/check.ts` | Change | `migrate [root] [--apply]` in the CLI |
+
+## Reuses
+- `scripts/format.ts` `readFormat` and `NEWEST`: the pin to move and the highest it may reach.
+- `scripts/check.ts` `specFails`: the spec failures the plan lists under the next format.
 
 ## Tests first
 EX-10, EX-11, EX-12, EX-13, ST-1, ST-2, ST-3, written before the code; each test carries a covers tag with the slice, FRD and id.

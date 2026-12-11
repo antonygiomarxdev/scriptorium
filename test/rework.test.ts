@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readQueue, reworkFails, reworkHistory } from "../scripts/rework.ts";
+import { readQueue, reworkFails, reworkHistory, reworkNotes } from "../scripts/rework.ts";
 
 // A project with docs/metrics/rework.md built from cause rows and finding rows, and optionally a checks table.
 const cause = (id: string, step = "FRD", prevention = "none", since = "n/a") => "| " + id + " | " + step + " | some cause | 0 | " + prevention + " | " + since + " |";
@@ -271,4 +271,221 @@ test("EX-6: a project with no rework queue prints no rework queue and exits 0", 
   const r = histCli(dir);
   expect(r.code).toBe(0);
   expect(r.out.trim()).toBe("no rework queue");
+});
+
+// covers: metrics/FRD-05/EX-8
+test("EX-8: a judgment prevention with a reason passes and status prints the open-by-judgment line", () => {
+  const reason = "the lead's own text has no source a tool can read";
+  const log = queue(
+    [cause("C-6", "Lead", "judgment: " + reason)],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  const root = rework(log);
+  expect(fails(root)).toBe("");
+  expect(reworkNotes(root)).toEqual(["C-6 open by judgment (5 findings): " + reason]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("C-6 open by judgment (5 findings): " + reason);
+});
+
+// covers: metrics/FRD-05/EX-9
+test("EX-9: a bare judgment: with five open findings fails as repeated with no prevention", () => {
+  const log = queue(
+    [cause("C-6", "Lead", "judgment:")],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  expect(fails(rework(log))).toContain("C-6 (Lead) found 5 times with no prevention: R-18, R-42, R-67, R-79, R-97");
+});
+
+// covers: metrics/FRD-05/EX-10
+test("EX-10: none with the same five findings fails with the same line", () => {
+  const log = queue(
+    [cause("C-6", "Lead", "none")],
+    ["R-18", "R-42", "R-67", "R-79", "R-97"].map((id) => finding(id, "C-6")),
+  );
+  expect(fails(rework(log))).toContain("C-6 (Lead) found 5 times with no prevention: R-18, R-42, R-67, R-79, R-97");
+});
+
+// covers: metrics/FRD-05/EX-11
+test("EX-11: a judgment prevention with one open finding passes and prints it as open by judgment", () => {
+  const reason = "no tool reads the reviewer's tone";
+  const root = rework(queue([cause("C-6", "Lead", "judgment: " + reason)], [finding("R-18", "C-6")]));
+  expect(fails(root)).toBe("");
+  expect(reworkNotes(root)).toEqual(["C-6 open by judgment (1 findings): " + reason]);
+});
+
+// covers: metrics/FRD-05/EX-12
+test("EX-12: findings before and after a judgment prevention are neither un-prevented nor closed", () => {
+  const log = queue([cause("C-6", "Lead", "judgment: no tool reads the lead's own text", "2026-11-20")], [finding("R-18", "C-6", "2026-11-10"), finding("R-42", "C-6", "2026-11-30")]);
+  const root = rework(log);
+  const r = fails(root);
+  expect(r).not.toContain("did not prevent");
+  expect(r).not.toContain("remove it from the log");
+  const notes = reworkNotes(root);
+  expect(notes).toHaveLength(1);
+  expect(notes[0]!.startsWith("C-6 open by judgment (2 findings): ")).toBe(true);
+});
+
+// covers: metrics/FRD-05/EX-15
+test("EX-15: a format 3 project whose repeated causes are all judgment passes status", () => {
+  const log = queue([cause("C-1", "FRD", "judgment: no tool reads the FRD's wording"), cause("C-2", "TP", "judgment: no tool reads the design trade-off"), cause("C-3")], [finding("R-1", "C-1"), finding("R-2", "C-1"), finding("R-3", "C-2"), finding("R-4", "C-2"), finding("R-5", "C-3")]);
+  const root = rework(log, PIN(3));
+  expect(fails(root)).toBe("");
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/DT-1
+test("DT-1: none, an empty cell and a bare judgment: pass with 0 or 1 open finding", () => {
+  for (const p of ["none", "", "judgment:"]) {
+    expect(reworkFails(rework(queue([cause("C-6", "Lead", p)], [])))).toEqual([]);
+    expect(reworkFails(rework(queue([cause("C-6", "Lead", p)], [finding("R-18", "C-6")])))).toEqual([]);
+  }
+});
+
+// covers: metrics/FRD-05/DT-2
+test("DT-2: none, an empty cell and a bare judgment: fail with 2 open findings", () => {
+  for (const p of ["none", "", "judgment:"]) {
+    const r = fails(rework(queue([cause("C-6", "Lead", p)], [finding("R-18", "C-6"), finding("R-42", "C-6")])));
+    expect(r).toContain("C-6 (Lead) found 2 times with no prevention: R-18, R-42");
+  }
+});
+
+// covers: metrics/FRD-05/DT-3
+test("DT-3: a judgment prevention with a reason passes with 0 and 3 open findings, printed as open by judgment", () => {
+  const reason = "no tool reads the lead's own text";
+  const zero = rework(queue([cause("C-6", "Lead", "judgment: " + reason)], []));
+  expect(reworkFails(zero)).toEqual([]);
+  expect(reworkNotes(zero)).toEqual(["C-6 open by judgment (0 findings): " + reason]);
+  const three = rework(
+    queue(
+      [cause("C-6", "Lead", "judgment: " + reason)],
+      ["R-18", "R-42", "R-67"].map((id) => finding(id, "C-6")),
+    ),
+  );
+  expect(reworkFails(three)).toEqual([]);
+  expect(reworkNotes(three)).toEqual(["C-6 open by judgment (3 findings): " + reason]);
+});
+
+// SPEC-05-2: a checks table with a Kind column.
+const checksKind = (...rows: string[]) => "# Checks\n\n| ID | Prevents | Kind | Command | Replay |\n|---|---|---|---|---|\n" + rows.join("\n") + "\n";
+const kindRow = (kind: string, replay = "`test/x.ts`") => "| CHECK-4 | x | " + kind + " | `bun test` | " + replay + " |";
+
+// covers: metrics/FRD-05/EX-2
+test("EX-2: a gate prevention with a command, a replay and no open finding passes", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("gate")) });
+  expect(reworkFails(root)).toEqual([]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/EX-3
+test("EX-3: a checks table with no Kind column passes, reading the row as a command", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checks(PROVEN) });
+  expect(reworkFails(root)).toEqual([]);
+});
+
+// covers: metrics/FRD-05/EX-4
+test("EX-4: a prevention of kind review fails, and kinds read case-insensitively", () => {
+  const review = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("review")) });
+  expect(fails(review)).toContain("C-3: prevention CHECK-4 has kind review, not command, gate, hook or ratchet");
+  const capital = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("Gate")) });
+  expect(reworkFails(capital)).toEqual([]);
+});
+
+// covers: metrics/FRD-05/EX-7
+test("EX-7: a hook prevention with a command but no replay fails", () => {
+  const root = rework(queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], []), { "docs/CHECKS.md": checksKind(kindRow("hook", "")) });
+  expect(fails(root)).toContain("C-3: prevention CHECK-4 has no replay");
+});
+
+// covers: metrics/FRD-05/DT-5
+test("DT-5: a proven prevention of any kind follows FRD-01 DT-4 to DT-6", () => {
+  const log = (findings: string[]) => queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], findings);
+  // A failure line may carry a leading format tag, so match the whole line minus that tag.
+  const says = (out: string, line: string) => out.split("\n").some((l) => l.trim().endsWith(line));
+  for (const k of ["command", "gate", "hook", "ratchet", ""]) {
+    const name = k === "" ? "(empty kind)" : k;
+    // SPEC-05-3: a ratchet is proven only with a Baseline file holding one whole number.
+    const table: Record<string, string> = k === "ratchet" ? { "docs/CHECKS.md": checksBase(ratchet().replaceAll("CHECK-3", "CHECK-4")), [BASE]: "584\n" } : { "docs/CHECKS.md": checksKind(kindRow(k)) };
+    const after = fails(rework(log([finding("R-7", "C-3", "2026-11-22")]), table));
+    expect([name, says(after, "C-3: CHECK-4 did not prevent R-7")]).toEqual([name, true]);
+    const before = fails(rework(log([finding("R-2", "C-3", "2026-11-20")]), table));
+    expect([name, says(before, "R-2: closed by CHECK-4, remove it from the log")]).toEqual([name, true]);
+    expect([name, reworkFails(rework(log([]), table))]).toEqual([name, []]);
+  }
+});
+
+// SPEC-05-3: a checks table with Kind and Baseline columns.
+const checksBase = (...rows: string[]) => "# Checks\n\n| ID | Prevents | Kind | Command | Replay | Baseline |\n|---|---|---|---|---|---|\n" + rows.join("\n") + "\n";
+const ratchet = (baseline = "`docs/metrics/paths-baseline.txt`", kind = "ratchet") => "| CHECK-3 | x | " + kind + " | `bun test` | `test/x.ts` | " + baseline + " |";
+const C15 = queue([cause("C-15", "FRD", "CHECK-3", "2026-11-21")], []);
+const BASE = "docs/metrics/paths-baseline.txt";
+
+// covers: metrics/FRD-05/EX-1
+test("EX-1: a ratchet whose Baseline file holds one whole number passes status", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: "584\n" });
+  expect(reworkFails(root)).toEqual([]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+});
+
+// covers: metrics/FRD-05/EX-5
+test("EX-5: a ratchet whose Baseline file does not exist fails naming the path", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet()) });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+});
+
+// covers: metrics/FRD-05/EX-6
+test("EX-6: a ratchet whose Baseline file is not one whole number fails", () => {
+  const read = (text: string) => fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: text }));
+  const notOneNumber = "C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number";
+  expect(read("about 584\n")).toContain(notOneNumber);
+  expect(read("584 600\n")).toContain(notOneNumber);
+  for (const ok of ["584", "  584  \n"]) {
+    expect([ok, reworkFails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: ok }))]).toEqual([ok, []]);
+  }
+});
+
+// covers: metrics/FRD-05/EX-14
+test("EX-14: under format 2 a missing Baseline prints as a warning and status passes", () => {
+  const r = cli(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), ...PIN(2) }), "status", ".");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("WARN (format 3): ");
+  expect(r.out).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+});
+
+// covers: metrics/FRD-05/DT-4
+test("DT-4: a ratchet with no readable Baseline is an unproven prevention", () => {
+  const unreadable = (cell: string, file?: string) => fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet(cell)), ...(file === undefined ? {} : { [BASE]: file }) }));
+  expect(unreadable("")).toContain("C-15: ratchet CHECK-3: (no Baseline) does not exist");
+  expect(unreadable("`" + BASE + "`")).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+  expect(unreadable("`" + BASE + "`", "about 584\n")).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number");
+  // the Baseline cell is read only for a ratchet
+  expect(reworkFails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet("", "command")) }))).toEqual([]);
+});
+
+// SPEC-05-3 review gaps: a Baseline that is a directory, a ratchet with no Baseline column, and numbers that are not whole.
+// covers: metrics/FRD-05/DT-4
+// covers: metrics/FRD-05/EX-5
+test("DT-4, EX-5: a ratchet whose Baseline names a directory fails as does not exist, and status does not crash", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksBase(ratchet("`docs/metrics/base`")), "docs/metrics/base/keep.txt": "x\n" });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: docs/metrics/base does not exist");
+  const r = cli(root, "status", ".");
+  expect(r.out).toContain("C-15: ratchet CHECK-3: docs/metrics/base does not exist");
+  expect(r.out).not.toContain("EISDIR");
+});
+
+// covers: metrics/FRD-05/DT-4
+test("DT-4: a ratchet row in a checks table with no Baseline column fails as (no Baseline) does not exist", () => {
+  const root = rework(C15, { "docs/CHECKS.md": checksKind(kindRow("ratchet").replace("CHECK-4", "CHECK-3")) });
+  expect(fails(root)).toContain("C-15: ratchet CHECK-3: (no Baseline) does not exist");
+});
+
+// covers: metrics/FRD-05/EX-6
+test("EX-6: a Baseline holding -1 or 5.5 does not hold one whole number", () => {
+  for (const text of ["-1\n", "5.5\n"]) {
+    const out = fails(rework(C15, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: text }));
+    expect([text, out.includes("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not hold one whole number")]).toEqual([text, true]);
+  }
 });

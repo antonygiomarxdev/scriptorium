@@ -1,7 +1,7 @@
 # SPEC-03-8: Formats stay apart
 
-Status: Approved (2026-11-20)
-Approval: content f8pAnEA94_5y; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content 7KyvtZ51IUYI; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-4=_S2PUWazLJJr,FR-CHAIN-03-5=O7Hcrx8vklJ_,RULE-2=dJs-AmwJa3py,EX-19=ThtbrP95rOZ2,EX-20=Z8dTiLqTVjM3
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -21,6 +21,11 @@ Last change: 2026-11-20, first draft
 |---|---|---|
 | `scripts/check.ts` | Change, only if a test fails | specFails runs the format 1 spec check under pin 1 only |
 | `scripts/trace.ts` | Change, only if a test fails | The dead tag failure is tagged format 2 |
+
+## Reuses
+- `scripts/check.ts` `specFails`: runs the format 1 spec check under pin 1 only.
+- `scripts/format.ts` `gate`: the split the tests hold.
+- Precedent: SPEC-03-3-gate-other-rules.md, which tagged the other rules.
 
 ## Tests first
 EX-19, EX-20, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.

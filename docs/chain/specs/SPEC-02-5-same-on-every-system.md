@@ -1,7 +1,7 @@
 # SPEC-02-5: One path helper, same output everywhere
 
-Status: Approved (2026-11-20)
-Approval: content c2cjGS7sb58x; rests on ../frd/FRD-02-small-specs-states.md eyo8mK3md94c
+Status: Approved (2026-12-10)
+Approval: content 5QPhGNx7hmMo; rows ../frd/FRD-02-small-specs-states.md FR-CHAIN-02-11=yVsm1WW7jlSy,RULE-7=WetwU8MKL7i4,EX-21=tb26AvE31g9K,EX-22=4LeXqSIoawxR,EX-23=RnkYJeKAhTZ_,EX-24=_3T9_mJ2eJvs
 Rests on: ../frd/FRD-02-small-specs-states.md
 Blocked by: none
 
@@ -24,6 +24,9 @@ Last change: 2026-11-20, first draft
 | `scripts/paths.ts` | Create | `toPosix(p)`: split on `path.sep`, join with `/`; `fromDoc(docPath, p)`: join a path typed in a document to its folder, backslashes read as slashes |
 | `scripts/trace.ts` | Change | Paths in failures and notes through `toPosix` |
 | `scripts/check.ts` | Change | Paths in status failures through `toPosix`; Rests on, Quoted from and Superseded by through `fromDoc`; done runs the command with the runtime's own shell |
+
+## Reuses
+Nothing to reuse: the first shared path helper; each script turned paths into slashes by hand, so it builds on node:path only.
 
 ## Tests first
 EX-21, EX-22, EX-23, EX-24, written before the code. Each output assertion checks that no backslash appears, so the Windows CI run fails without the fix.

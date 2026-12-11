@@ -1,7 +1,7 @@
 # SPEC-04-4: A drifted spec or another FRD's tag does not count
 
-Status: Approved (2026-11-20)
-Approval: content IFDqQn5Ve5PZ; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Status: Approved (2026-12-10)
+Approval: content 3zt-yRTd3kEh; rows ../frd/FRD-04-gate-before-code.md FR-CHAIN-04-1=G2aq8vOCNT-6,FR-CHAIN-04-2=iKG6PUpDhSMm,FR-CHAIN-04-3=YVVFluwIoSRo,FR-CHAIN-04-4=xAr7EcqHtHbK,FR-CHAIN-04-5=blXRUO31URmS,RULE-1=SfwGgNP82DdB,RULE-2=tcFqk3pySxFu,EX-4=XDh13FHOx753,EX-14=p3oPtVr6LPzd,EX-15=TWDf0E0oT2eh
 Rests on: ../frd/FRD-04-gate-before-code.md
 Blocked by: none
 
@@ -20,6 +20,10 @@ Last change: 2026-11-20, first draft
 | Path | Create or change | Holds |
 |---|---|---|
 | `scripts/gate.ts` | Change, only if a test fails | Approved means no drift; a tag matches slice, FRD number and id |
+
+## Reuses
+- `scripts/gate.ts` `gateFile`: the rules the tests hold.
+- `scripts/drift.ts` `driftReport`: a drifted spec does not count as approved.
 
 ## Tests first
 EX-14, EX-15, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.
