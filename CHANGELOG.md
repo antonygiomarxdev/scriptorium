@@ -1,5 +1,19 @@
 # scriptorium
 
+## 0.16.0
+
+### Minor Changes
+
+- ba7e05b: A prevention in the rework log may name a checks row of kind command, gate, hook or ratchet (a Kind column in docs/CHECKS.md); any other kind fails. A table with no Kind column reads every row as a command.
+- fb19641: A cause of rework that no tool catches can be declared open by judgment: a Prevention cell `judgment: <reason>` passes the rework check, and status prints the cause with its open findings and the reason.
+- f754e0d: A ratchet prevention names, in the Baseline cell of its checks row, a file that holds one whole number: the count its command may never exceed. Status fails a missing file or one that holds anything else.
+
+### Patch Changes
+
+- 13733e8: Continuous integration runs the format check (`scripts/format-wait.ts`) on every change to the default branch.
+- 1e10d59: `scripts/format-wait.ts` fails a change that adds a rule of a new format while this repository is pinned too far below it: migrate first or hold the rule back.
+- 0a94b96: A check reads the pin of the project that holds the document
+
 ## 0.15.0
 
 ### Minor Changes
