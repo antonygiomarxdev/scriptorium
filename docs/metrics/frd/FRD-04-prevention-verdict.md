@@ -1,7 +1,7 @@
 # FRD-04: A verdict for every prevention
 
 Status: Approved (2026-11-29)
-Approval: content eIo1i481D_g0; rests on ../PRD.md CMC7bbPAE2y0
+Approval: content eIo1i481D_g0; rests on ../PRD.md Lww96P-ZTNOZ
 Written by: lead (the session that coordinates this work)
 Near misses by: near-miss writer (independent agent), 2026-11-27
 

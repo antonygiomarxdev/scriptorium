@@ -1,10 +1,11 @@
 // The rework queue (FRD-01 of metrics): docs/metrics/rework.md holds the causes of rework and the open findings. Pure reads, no log.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cells } from "./lint-docs.ts"; // the table reading the CHECKS rules of lint-docs use
 
 export const QUEUE = "docs/metrics/rework.md";
+const JUDGMENT = /^judgment:\s*(.*)$/i; // a prevention no tool can check: open by judgment, with its reason (SPEC-05-1)
 export type Cause = { id: string; step: string; prevention: string; since: string };
 export type Finding = { id: string; date: string; change: string; cause: string };
 export type Queue = { causes: Cause[]; findings: Finding[]; unreadable: string[] };
@@ -30,12 +31,15 @@ export function parseQueue(text: string): Queue {
   return q;
 }
 
-// The Replay cell of each CHECKS.md row by id, read through the header row like the CHECKS rules of lint-docs (which also fail a row with no command).
-function checkRows(root: string): Map<string, string> {
-  const rows = new Map<string, string>();
+// The replay, kind and baseline of each CHECKS.md row by id, read through the header row like the CHECKS rules of lint-docs (which also fail a row with no command).
+type CheckRow = { replay: string; kind: string; baseline: string }; // kind and baseline: SPEC-05-2, SPEC-05-3
+function checkRows(root: string): Map<string, CheckRow> {
+  const rows = new Map<string, CheckRow>();
   const p = join(root, "docs", "CHECKS.md");
   if (!existsSync(p)) return rows;
   let at = -1; // the Replay column of the header row; -1 when the table has none
+  let kindAt = -1; // the Kind column of the header row; -1 when the table has none
+  let baseAt = -1; // the Baseline column of the header row; -1 when the table has none
   let header = false;
   for (const line of readFileSync(p, "utf8").split(/\r?\n/)) {
     if (!/^\s*\|/.test(line)) {
@@ -47,7 +51,14 @@ function checkRows(root: string): Map<string, string> {
     if (!header) {
       header = true;
       at = c.indexOf("Replay");
-    } else rows.set(c[0]!, c[at] ?? "");
+      kindAt = c.indexOf("Kind");
+      baseAt = c.indexOf("Baseline");
+    } else
+      rows.set(c[0]!, {
+        replay: c[at] ?? "",
+        kind: kindAt < 0 ? "command" : (c[kindAt] ?? "").trim().toLowerCase() || "command",
+        baseline: baseAt < 0 ? "" : (c[baseAt] ?? "").replace(/`/g, "").trim(),
+      });
   }
   return rows;
 }
@@ -63,17 +74,36 @@ export function reworkFails(root: string): string[] {
     else if (!known.has(f.cause)) fails.push(f.id + ": unknown cause " + f.cause);
   }
   const checks = checkRows(root);
+  // What is wrong with a ratchet's Baseline file, "" when it holds one whole number (SPEC-05-3).
+  // A path that is not a regular file, or that cannot be read, does not exist as a baseline.
+  const bad = (p: string): string => {
+    const at = join(root, p);
+    let text: string;
+    try {
+      if (!p || !statSync(at).isFile()) return "does not exist";
+      text = readFileSync(at, "utf8");
+    } catch {
+      return "does not exist";
+    }
+    return /^\s*\d+\s*$/.test(text) ? "" : "does not hold one whole number";
+  };
   for (const c of q.causes) {
     const open = q.findings.filter((f) => f.cause === c.id);
-    if (/^(none|)$/i.test(c.prevention)) {
-      // DT-1, DT-2
+    const j = JUDGMENT.exec(c.prevention);
+    if (/^(none|)$/i.test(c.prevention) || (j && !j[1]!.trim())) {
+      // DT-1, DT-2: a bare "judgment:" is no prevention
       if (open.length >= 2) fails.push(c.id + " (" + c.step + ") found " + open.length + " times with no prevention: " + open.map((f) => f.id).join(", "));
       continue;
     }
+    if (j) continue; // judgment with a reason: open by judgment, no failure (SPEC-05-1)
     const check = checks.get(c.prevention);
+    const wrong = check?.kind === "ratchet" ? bad(check.baseline) : ""; // read the Baseline once
     // DT-3: a prevention is proven when its row exists and has a replay
     if (check === undefined) fails.push(c.id + ": prevention " + c.prevention + " does not exist");
-    else if (!check.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
+    else if (!["command", "gate", "hook", "ratchet"].includes(check.kind)) fails.push(c.id + ": prevention " + c.prevention + " has kind " + check.kind + ", not command, gate, hook or ratchet");
+    else if (!check.replay.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
+    else if (wrong)
+      fails.push(c.id + ": ratchet " + c.prevention + ": " + (check.baseline || "(no Baseline)") + " " + wrong); // SPEC-05-3
     else {
       const after = open.filter((f) => f.date >= c.since); // the same day counts as after
       if (after.length)
@@ -118,4 +148,15 @@ export function reworkHistory(root: string): Opened[] {
       }
   }
   return all;
+}
+
+// The causes open by judgment, one line each: "C-n open by judgment (N findings): <reason>". Notes, not failures (SPEC-05-1).
+export function reworkNotes(root: string): string[] {
+  const q = readQueue(root);
+  if (!q) return [];
+  return q.causes.flatMap((c) => {
+    const j = JUDGMENT.exec(c.prevention);
+    const n = q.findings.filter((f) => f.cause === c.id).length;
+    return j && j[1]!.trim() ? [c.id + " open by judgment (" + n + " findings): " + j[1]!.trim()] : [];
+  });
 }

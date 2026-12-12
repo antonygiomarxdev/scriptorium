@@ -1,7 +1,7 @@
 # SPEC-03-9: Migrate lists every failure and keeps line endings
 
-Status: Approved (2026-11-20)
-Approval: content J8gTiGGbH-fr; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content NLNHjDft1F5c; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-6=nNyWh9SNEtzk,FR-CHAIN-03-7=fyt88YJi2o7h,FR-CHAIN-03-8=u1o7lXmwUCQf,RULE-3=G56z_9ROILvW,EX-21=nZLHJGafZJZC,EX-22=lm4bdhtmdnyx
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -20,6 +20,11 @@ Last change: 2026-11-20, first draft
 | Path | Create or change | Holds |
 |---|---|---|
 | `scripts/migrate.ts` | Change | The plan gathers lint, coverage and spec failures under the next format; rewrites keep CRLF |
+
+## Reuses
+- `scripts/lint-docs.ts` `lintDocs`: the lint failures, run with the next pin.
+- `scripts/trace.ts` `traceFails`: the coverage failures, run with the next pin.
+- Precedent: SPEC-03-4-migrate.md, the plan this widens.
 
 ## Tests first
 EX-21, EX-22, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.

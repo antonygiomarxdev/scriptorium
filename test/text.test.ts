@@ -172,3 +172,40 @@ test("EX-23: a copy of the spec skill without the refactor-first sentence fails 
   expect(copy).not.toBe(skill);
   expect(thinSliceMissing(copy)).toEqual(["a refactor that makes the change easy is a spec of its own and comes first"]);
 });
+
+// SPEC-16-2 (REQ-48): the changes job of the CI workflow runs the format check. Returns the missing parts, [] when the step is there.
+const FORMAT_WAIT_RUN = "run: bun scripts/format-wait.ts .";
+function formatWaitStep(text: string): string[] {
+  const t = text.replace(/\r\n/g, "\n");
+  const start = t.indexOf("\n  changes:");
+  if (start < 0) return ["the changes job has no step running bun scripts/format-wait.ts"];
+  const rest = t.slice(start + 1);
+  const next = rest.slice(1).search(/\n  [A-Za-z][\w-]*:/);
+  const job = next < 0 ? rest : rest.slice(0, next + 1);
+  return job.split("\n").some((l) => l.trim() === FORMAT_WAIT_RUN) ? [] : ["the changes job has no step running bun scripts/format-wait.ts"];
+}
+
+// covers: chain/FRD-16/EX-7
+test("EX-7: the changes job runs bun scripts/format-wait.ts on every pull request and push to main", () => {
+  const ci = read(".github/workflows/ci.yml");
+  expect(formatWaitStep(ci)).toEqual([]);
+  const on = ci.replace(/\r\n/g, "\n").split("\njobs:")[0]!;
+  expect(on).toContain("pull_request:");
+  expect(on).toMatch(/push:\n\s+branches: \[main\]/);
+});
+
+// covers: chain/FRD-16/EX-8
+test("EX-8: a copy of the workflow without the step fails and names it", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const copy = ci
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((l) => l.trim() !== FORMAT_WAIT_RUN)
+    .join("\n");
+  expect(formatWaitStep(copy)).toEqual(["the changes job has no step running bun scripts/format-wait.ts"]);
+  // the step in another job does not count
+  const elsewhere = "on:\n  pull_request:\njobs:\n  changes:\n    steps:\n      - id: diff\n  test:\n    steps:\n      - " + FORMAT_WAIT_RUN + "\n";
+  expect(formatWaitStep(elsewhere)).toEqual(["the changes job has no step running bun scripts/format-wait.ts"]);
+  const inside = "on:\n  pull_request:\njobs:\n  changes:\n    steps:\n      - id: diff\n      - name: x\n        " + FORMAT_WAIT_RUN + "\n  test:\n    steps:\n      - run: bun test\n";
+  expect(formatWaitStep(inside)).toEqual([]);
+});

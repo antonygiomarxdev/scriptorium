@@ -6,9 +6,9 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-11-29, R-107 logged: the gate reads a merge's files as the branch's change; R-6, R-79 and R-81 moved out of C-1 and C-15 added (owner, 2026-11-27)
+Last change: 2026-12-10, the 12 repeated causes declared open by judgment, each with its reason (owner, SPEC-01-9, REQ-48)
 
-- Blocking today: C-1 (13 open), C-2 (2), C-8 (2) and C-9 (2). None has a prevention.
+- Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
 
 ## Causes
@@ -17,20 +17,20 @@ A new cause needs the owner. Prevention: a CHECK-n of the project's checks, with
 
 | ID | Step | Cause | Open | Prevention | Since |
 |---|---|---|---|---|---|
-| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 24 | none | n/a |
-| C-2 | Spec | A clause of a Files row's Holds column, or of the summary, has no row behind it. | 4 | none | n/a |
-| C-3 | Spec | The Files table misses a file the change needs. | 4 | none | n/a |
-| C-4 | Spec | The spec asks for behavior no row and no user needs. | 3 | none | n/a |
-| C-5 | FRD | A row describes something a test cannot assert. | 2 | none | n/a |
-| C-6 | Lead | The lead wrote text or code with no review against its source. | 2 | none | n/a |
+| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 24 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
+| C-2 | Spec | A clause of a Files row's Holds column, or of the summary, has no row behind it. | 4 | judgment: whether a Holds clause has a row behind it is a reading of its meaning | 2026-12-10 |
+| C-3 | Spec | The Files table misses a file the change needs. | 4 | judgment: which file a change needs is known only once it is built | 2026-12-10 |
+| C-4 | Spec | The spec asks for behavior no row and no user needs. | 3 | judgment: whether a user needs a behavior is the owner's call | 2026-12-10 |
+| C-5 | FRD | A row describes something a test cannot assert. | 2 | judgment: whether a test can assert a row depends on what the row means | 2026-12-10 |
+| C-6 | Lead | The lead wrote text or code with no review against its source. | 2 | judgment: the lead's own text has no source a tool can read | 2026-12-10 |
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
-| C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 2 | none | n/a |
-| C-9 | Check | Two checks apply the same rule differently. | 3 | none | n/a |
-| C-10 | Check | A document error no check catches. | 3 | none | n/a |
+| C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 2 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
+| C-9 | Check | Two checks apply the same rule differently. | 3 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
+| C-10 | Check | A document error no check catches. | 3 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
-| C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 2 | none | n/a |
-| C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 3 | none | n/a |
-| C-14 | Ask | The owner was asked a question that research or the lead could answer (REQ-10). | 1 | none | n/a |
+| C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 2 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
+| C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 3 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
+| C-14 | Ask | The owner was asked a question that research or the lead could answer (REQ-10). | 1 | judgment: whether research could answer a question is a judgment | 2026-12-10 |
 | C-15 | Build | A name or command resolves to something outside the project: another person's package, a global tool, a path above the project. | 1 | none | n/a |
 
 ## Open findings

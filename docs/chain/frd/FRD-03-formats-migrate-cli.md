@@ -1,13 +1,13 @@
 # FRD-03: Pinned formats, migrate and the command-line tool
 
-Status: Approved (2026-11-20)
-Approval: content qE3unsi9mr_h; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-10)
+Approval: content fW1_7uu1sbfv; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
-Each project pins the format of its rules in its own `.scriptorium/` folder; with no pin it keeps the rules of 0.3.0. A rule from a newer format only warns until the project migrates, and one command migrates: a dry run first, mechanical rewrites only, the pin moved only when the next format passes. The checks also run as a `scriptorium` command any agent or CI can pin, and the git hook installs from the committed folder.
+Each project pins the format of its rules in its own `.scriptorium/` folder, and a check reads the pin of the project that holds the document it checks, wherever it runs from; with no pin it keeps the rules of 0.3.0. A rule from a newer format only warns until the project migrates, and one command migrates: a dry run first, mechanical rewrites only, the pin moved only when the next format passes. The checks also run as a `scriptorium` command any agent or CI can pin, and the git hook installs from the committed folder.
 
-Last change: 2026-11-20, EX-19 to EX-26 from the review: no format 1 leak, dead tag, migrate lists all, CRLF, subfolder commit, CLI root, no fetched package, no pin downgrade
+Last change: 2026-12-10, EX-27 and EX-28 (REQ-49): a check run directly on a document reads the pin of that document's project, not of the folder it runs from
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -73,6 +73,8 @@ R-CHAIN-30, R-CHAIN-31, R-CHAIN-32, R-CHAIN-33, R-CHAIN-34.
 | EX-24 | RULE-5 | negative | A project pinned to format 9, and the tool started from another folder | the spec command runs on a document of that project | it exits 1 with the update message |
 | EX-25 | RULE-4 | negative | install has written the hook | the hook file is read | it runs $SCRIPTORIUM_CLI or the tool path in .scriptorium/local, never a package fetched by name, and with neither it fails with "run scriptorium install" |
 | EX-26 | RULE-3 | negative | HEAD pins format 2 and a commit stages .scriptorium/config.json pinning format 1 | pre-commit runs | it is blocked: migration is one-way |
+| EX-27 | RULE-1 | positive | A project pinned to format 2 has a spec with no Reuses section, and the check script starts from a folder pinned to format 5 | the spec check runs on that spec | it passes and prints a "WARN (format 3):" line for the missing Reuses section |
+| EX-28 | RULE-1 | negative | A project pinned to format 3 has the same spec, and the check script starts from a folder with no .scriptorium folder | the spec check runs on that spec | it fails with "no Reuses section" |
 
 ### Coverage waivers
 None.
@@ -108,7 +110,7 @@ n/a: the repository keeps no invariants register yet; RULE-1 to RULE-5 are cover
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 18 examples pass, and the scan reports 0 uncovered ids of this FRD. |
+| QC-1 | Functional suitability | All 28 examples pass, and the scan reports 0 uncovered ids of this FRD. |
 | QC-2 | Performance efficiency | Reading the pin adds under 50 ms to a check run, measured in one test. |
 | QC-3 | Compatibility | The frozen example and EX-16 pass on both CI systems. |
 | QC-4 | Interaction capability | Every warning and refusal names the format, the file and the command that fixes it, asserted in EX-3, EX-6, EX-12 and EX-15. |
@@ -162,3 +164,5 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-30** (ST-1): Given the transition "Format 1 to format 2 by migrate when format 2 passes", then it is allowed, and only the pin and the mechanical rewrites change.
 - **AC-31** (ST-2): Given the transition "Format 2 to format 1", then it is refused: migration is one-way.
 - **AC-32** (ST-3): Given the transition "Format 1 to format 3 in one step", then it is refused: one format at a time.
+- **AC-33** (EX-27): Given a project pinned to format 2 has a spec with no Reuses section, and the check script starts from a folder pinned to format 5, when the spec check runs on that spec, then it passes and prints a "WARN (format 3):" line for the missing Reuses section.
+- **AC-34** (EX-28): Given a project pinned to format 3 has the same spec, and the check script starts from a folder with no .scriptorium folder, when the spec check runs on that spec, then it fails with "no Reuses section".

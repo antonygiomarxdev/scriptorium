@@ -1,7 +1,7 @@
 # SPEC-03-1: Read the pin
 
-Status: Approved (2026-11-20)
-Approval: content K4h4igeEh5dQ; rests on ../frd/FRD-03-formats-migrate-cli.md qE3unsi9mr_h
+Status: Approved (2026-12-10)
+Approval: content 9x8j9SG1Oi9i; rows ../frd/FRD-03-formats-migrate-cli.md FR-CHAIN-03-1=ifV7_ImWcOQt,FR-CHAIN-03-2=5EuGrYhQQ5c2,FR-CHAIN-03-3=OvzDQyLUW15y,FR-CHAIN-03-13=7d7ZQCjHW0Pr,RULE-1=hegoLqz6qWnt,EX-3=vv-6-ey9_ng-,EX-4=2d8msCxI2Us9,DT-1=SSsad-Ck09a4
 Rests on: ../frd/FRD-03-formats-migrate-cli.md
 Blocked by: none
 
@@ -23,6 +23,9 @@ Last change: 2026-11-20, first draft
 | `scripts/format.ts` | Create | `NEWEST`, `readFormat(root)` (1 when missing, an error for a bad file), `gate(failures, pin)` splitting tagged failures into fails and `WARN (format N):` warnings |
 | `scripts/check.ts` | Change | The CLI exits 1 on an unknown or bad pin |
 | `scripts/hook-doc-check.ts` | Change | The hooks warn on an unknown pin and pass |
+
+## Reuses
+- `scripts/check.ts` `projectRoot`: the folder holding docs/, where the pin is read.
 
 ## Tests first
 EX-3, EX-4, DT-1, written before the code; each test carries a covers tag with the slice, FRD and id.

@@ -1,7 +1,7 @@
 # SPEC-04-1: Who may edit a file
 
-Status: Approved (2026-11-20)
-Approval: content bn92GpDLc0Pt; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Status: Approved (2026-12-10)
+Approval: content tACbcFoPV3fx; rows ../frd/FRD-04-gate-before-code.md FR-CHAIN-04-1=G2aq8vOCNT-6,FR-CHAIN-04-2=iKG6PUpDhSMm,FR-CHAIN-04-4=xAr7EcqHtHbK,FR-CHAIN-04-5=blXRUO31URmS,RULE-1=SfwGgNP82DdB,EX-2=6O2XX4dkmsGB,EX-3=LflX696ZTjFd,EX-4=XDh13FHOx753,EX-5=1PeJI5wCzJIO,EX-6=ExTAN-AfDh7-,EX-7=mAQH6zQfiuJS,EX-8=taIc46rBx3v6,DT-1=HH7_lliO5cTE,DT-2=1PQSAlsOCzm2,DT-4=yU2UrrPF5yZ2
 Rests on: ../frd/FRD-04-gate-before-code.md
 Blocked by: none
 
@@ -28,6 +28,11 @@ Last change: 2026-11-20, first draft
 | Path | Create or change | Holds |
 |---|---|---|
 | `scripts/gate.ts` | Create | `gateFile(root, file)`: undefined when allowed, else the refusal text tagged format 2; Files rows read from every spec through the existing spec parser; a row ending in a slash names a folder |
+
+## Reuses
+- `scripts/check.ts` `chainStatus`: the statuses of the specs.
+- `scripts/pre-commit.ts` `changesetRule`: its exemption list for tests.
+- `scripts/paths.ts` `typed`: reads the edited path.
 
 ## Tests first
 EX-2, EX-3, EX-4, EX-5, EX-6, EX-7, EX-8, DT-1, DT-2, DT-4, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.

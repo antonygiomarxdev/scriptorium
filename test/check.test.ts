@@ -1967,3 +1967,36 @@ test("EX-20: when every blocker of SPEC-01-7 is built it prints nothing for it a
   expect(r.lines).toEqual([]);
   expect(r.out).not.toContain("SPEC-01-7");
 });
+
+// SPEC-03-13: a spec with no Reuses section in a project pinned at `pin`, checked by a child process started from a
+// second folder pinned at `cwdPin` (undefined: that folder has no .scriptorium folder at all).
+function specNoReusesRun(pin: number, cwdPin?: number) {
+  const specPath = specAt(undefined, { ".scriptorium/config.json": JSON.stringify({ format: pin }) });
+  mkdirSync(join(specPath, ".."), { recursive: true });
+  // Also adds the four format-1 sections a small spec lacks, so that under format 1 (no pin read from the run-from
+  // folder) the spec still passes and only the missing Reuses section is left to report.
+  const text = SPEC.replace("## Reuses\nNothing to reuse: the fixture builds on nothing\n\n", "").replace("## Files", "## Context\nc\n\n## Interfaces\ni\n\n## Data\nd\n\n## Tasks\n### Task 1: a\n- **Tests first:** EX-1, EX-2\n- **Done when:** ok\n\n## Files");
+  writeFileSync(specPath, text);
+  const elsewhere = mkdtempSync(join(tmpdir(), "scriptorium-elsewhere-"));
+  if (cwdPin !== undefined) {
+    mkdirSync(join(elsewhere, ".scriptorium"), { recursive: true });
+    writeFileSync(join(elsewhere, ".scriptorium", "config.json"), JSON.stringify({ format: cwdPin }));
+  }
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", specPath], { cwd: elsewhere });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+
+// covers: chain/FRD-03/EX-27
+test("EX-27: the spec check reads the pin of the project that holds the spec, not the pin of the folder it runs in", () => {
+  const r = specNoReusesRun(2, 5); // the spec's own project is pinned at 2: the Reuses rule (format 3) is only a warning
+  expect(r.out).toContain("WARN (format 3): no Reuses section");
+  expect(r.code).toBe(0);
+});
+
+// covers: chain/FRD-03/EX-28
+test('EX-28: a spec whose own project is pinned at 3 fails with "no Reuses section" though the folder it runs in has no pin', () => {
+  const r = specNoReusesRun(3); // the folder it runs in has no .scriptorium folder, so no pin of its own to read
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("FAIL no Reuses section");
+  expect(r.out).not.toContain("WARN (format 3)");
+});

@@ -1,7 +1,7 @@
 # SPEC-01-2: Code formatter
 
-Status: Approved (2026-11-20)
-Approval: content YRdWO2nKw0HA; rests on ../../requests/REQ-4-code-formatter.md PqAd-ArS_aV4
+Status: Approved (2026-12-10)
+Approval: content FnuajGs-Z76k; rests on ../../requests/REQ-4-code-formatter.md FY9_xMRacMg0
 Rests on: ../../requests/REQ-4-code-formatter.md
 Blocked by: none
 
@@ -23,6 +23,9 @@ Last change: 2026-11-20, first draft
 | `biome.json` | Create | Formatter only (linter off), spaces, width 2, LF, double quotes, a line width that keeps today's long lines; markdown, CHANGELOG and node_modules ignored |
 | `package.json` | Change | Biome as a pinned dev dependency; `format` and `format:check` scripts |
 | `.github/workflows/ci.yml` | Change | A `bun run format:check` step |
+
+## Reuses
+Nothing to reuse: the project had no formatter or its configuration.
 
 ## Tests first
 FMT-1, FMT-2, FMT-3, before the configuration: `bun run format:check` must fail on a TypeScript file with wrong indentation and pass on a markdown file with any layout.

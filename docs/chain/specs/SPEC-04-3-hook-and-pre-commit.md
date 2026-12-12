@@ -1,7 +1,7 @@
 # SPEC-04-3: The edit hook and pre-commit
 
-Status: Approved (2026-11-20)
-Approval: content j2jZwNELCJv-; rests on ../frd/FRD-04-gate-before-code.md uL6Edt_koZHn
+Status: Approved (2026-12-10)
+Approval: content kHunS9rw7n5F; rows ../frd/FRD-04-gate-before-code.md FR-CHAIN-04-1=G2aq8vOCNT-6,FR-CHAIN-04-2=iKG6PUpDhSMm,FR-CHAIN-04-4=xAr7EcqHtHbK,FR-CHAIN-04-5=blXRUO31URmS,FR-CHAIN-04-6=ZYVrONMG_HMQ,RULE-1=SfwGgNP82DdB,RULE-3=aoDD3xrRDthO,EX-9=Xijr1TdLocbE,EX-12=RhxDHsW_l-Ld,EX-13=NIukgebyIHSY
 Rests on: ../frd/FRD-04-gate-before-code.md
 Blocked by: none
 
@@ -23,6 +23,10 @@ Last change: 2026-11-20, first draft
 | `scripts/hook-gate.ts` | Create | Reads the edited path from the host's JSON on stdin; exit 2 with the refusal, exit 0 when allowed or not a chain project; a hook error refuses |
 | `hooks/hooks.json` | Change | A PreToolUse entry for Edit, Write, MultiEdit and NotebookEdit |
 | `scripts/pre-commit.ts` | Change | gateFile on every staged file through gate() with the pin |
+
+## Reuses
+- `scripts/gate.ts` `gateFile`: the refusal both the hook and pre-commit ask.
+- `scripts/format.ts` `gate`: turns the refusal into a warning under format 1.
 
 ## Tests first
 EX-9, EX-12, EX-13, written by a tester who has not seen the code; each test carries a covers tag with the slice, FRD and id.
