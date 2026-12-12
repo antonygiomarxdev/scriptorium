@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-10, the 12 repeated causes declared open by judgment, each with its reason (owner, SPEC-01-9, REQ-48)
+Last change: 2026-12-12, five findings from the closed review of SPEC-03-13 (REQ-50)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -144,3 +144,8 @@ A new cause needs the owner. Prevention: a CHECK-n of the project's checks, with
 | R-105 | 2026-11-26 | SPEC-11-4, SPEC-11-5 | C-3 | The Done when command `bun test test/install.test.ts` times out on EX-23 at bun's 5 s default; package.json runs the suite with --timeout 120000, and the spec did not say so. |
 | R-106 | 2026-11-26 | Issue 15 prototype | C-10 | The FRD placement warning gave 8 of 8 false positives on this repository's own FRDs. It was held and the code removed; the evidence is on issue 15. No cause fits exactly. |
 | R-107 | 2026-11-29 | Merge of main into claude/practical-ptolemy-yb5icg | C-9 | The pre-commit gate judged every staged file of a merge commit as the branch's change: .claude-plugin/plugin.json and CHANGELOG.md, byte for byte main's release commits, were refused as files no spec names and as a change with no changeset. CI's checks compare against the base branch and pass; the gate has no notion of a merge. |
+| R-108 | 2026-12-12 | SPEC-03-13 | C-2 | The Holds column says EX-27 and EX-28 prove `finish` reading the project's pin; reverting `finish` to `readFormat(".")` leaves both green. The `tp` path is caught only by FRD-09 EX-1 in test/adopted.test.ts, which the Holds does not cite. |
+| R-109 | 2026-12-12 | SPEC-03-13 | C-2 | The Holds column says EX-27 and EX-28 prove the unknown-pin check reading the project's pin; reverting it to `pinProblem(".")` leaves the Done when green (167 pass). No test runs `check.ts spec` directly on a project pinned at 9 from another folder: FRD-03 EX-24 covers the command-line tool, which starts the script from the document's project. |
+| R-110 | 2026-12-12 | SPEC-03-13 | C-2 | Removing `"migrate"` from the `project` list leaves all 167 tests green, so the clause that migrate keeps reading the root it is given has no test of its own. |
+| R-111 | 2026-12-12 | SPEC-03-13 | C-2 | Of the spec command's two `readFormat(project)` calls, only the gate call is covered: reverting the `specFails` call to "." leaves 24 tests green and flips a format-1 spec checked from a format-5 folder from FAIL to PASS. |
+| R-112 | 2026-12-12 | SPEC-03-13 | C-3 | The Done when `bun test test/check.test.ts test/adopted.test.ts` omits `--timeout 120000`; on a loaded machine 3 or 4 child-process tests time out at bun's 5 s default. Same shape as R-105. |
