@@ -1,7 +1,6 @@
 name: Version
 
-# After CI passes on a push to main: while changesets are pending, version them, commit to main, tag it and create the GitHub release.
-# With no changeset pending nothing happens. No pull request is opened. Nothing is published to a package registry.
+# After CI passes on a push to main, tag and release the version in package.json that has no tag yet. The release branch bumps it and the merge to main brings it; nothing here versions or commits.
 on:
   workflow_run:
     workflows: [CI]
@@ -24,12 +23,6 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Look for pending changesets
-        id: pending
-        run: |
-          # A later push moves main past the commit CI passed on: that push has its own run, so this one leaves it alone.
-          if [ "$(git rev-parse HEAD)" != "${{ github.event.workflow_run.head_sha }}" ]; then echo "pending=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if ls .changeset/*.md 2>/dev/null | grep -qv 'README.md$'; then echo "pending=true" >> "$GITHUB_OUTPUT"; else echo "pending=false" >> "$GITHUB_OUTPUT"; fi
       - name: Look for a version that has no tag yet
         id: untagged
         run: |
@@ -38,21 +31,8 @@ jobs:
           if [ "$(git rev-parse HEAD)" != "${{ github.event.workflow_run.head_sha }}" ]; then echo "untagged=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           VERSION=$(bun -e 'console.log(require("./package.json").version)')
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then echo "untagged=false" >> "$GITHUB_OUTPUT"; else echo "untagged=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Version the pending changesets
-        if: steps.pending.outputs.pending == 'true'
-        run: |
-          bunx changeset version
-          bun scripts/sync-version.ts
-      - name: Commit the version and the changelog to main
-        if: steps.pending.outputs.pending == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore(release): version packages"
-          git push origin HEAD:main
       - name: Tag and release the new version
-        if: steps.pending.outputs.pending == 'true' || steps.untagged.outputs.untagged == 'true'
+        if: steps.untagged.outputs.untagged == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -186,12 +186,12 @@ function formatWaitStep(text: string): string[] {
 }
 
 // covers: chain/FRD-16/EX-7
-test("EX-7: the changes job runs bun scripts/format-wait.ts on every pull request and push to main", () => {
+test("EX-7: the changes job runs bun scripts/format-wait.ts on every pull request and push to main and develop", () => {
   const ci = read(".github/workflows/ci.yml");
   expect(formatWaitStep(ci)).toEqual([]);
   const on = ci.replace(/\r\n/g, "\n").split("\njobs:")[0]!;
   expect(on).toContain("pull_request:");
-  expect(on).toMatch(/push:\n\s+branches: \[main\]/);
+  expect(on).toMatch(/push:\n\s+branches: \[main, develop\]/);
 });
 
 // covers: chain/FRD-16/EX-8

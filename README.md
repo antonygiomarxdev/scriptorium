@@ -232,7 +232,7 @@ bun test
 bun run typecheck
 ```
 
-Every change a user would notice adds a changeset (`bunx changeset`). Release: on every push to `main`, the Version workflow keeps a "Version Packages" pull request open while changesets are pending (it bumps `package.json`, copies the version to `.claude-plugin/plugin.json` and writes `CHANGELOG.md`). Merging it tags `vX.Y.Z` and publishes the GitHub release. `bun run version` and `bun run release` still work by hand.
+Every change a user would notice adds a changeset (`bunx changeset`). Releasing: cut `release/x.y.z` from `develop`, run `bunx changeset version` and `bun scripts/sync-version.ts`, commit, and merge into `main`; that merge tags `vX.Y.Z` and publishes the GitHub release. Merge the branch back into `develop`. A `hotfix/<slug>` follows the same path from `main` with a patch changeset. `bun run version` and `bun run release` still work by hand.
 
 ## License
 
