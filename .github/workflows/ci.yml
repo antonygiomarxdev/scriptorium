@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   # What the change touches: decides which of the jobs below run, and which tests (SPEC-01-4).
