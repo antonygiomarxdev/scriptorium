@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-12, five findings from the closed review of SPEC-03-13 (REQ-50)
+Last change: 2026-12-14, one finding from the round-2 review of SPEC-01-14 (REQ-52)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -149,3 +149,7 @@ A new cause needs the owner. Prevention: a CHECK-n of the project's checks, with
 | R-110 | 2026-12-12 | SPEC-03-13 | C-2 | Removing `"migrate"` from the `project` list leaves all 167 tests green, so the clause that migrate keeps reading the root it is given has no test of its own. |
 | R-111 | 2026-12-12 | SPEC-03-13 | C-2 | Of the spec command's two `readFormat(project)` calls, only the gate call is covered: reverting the `specFails` call to "." leaves 24 tests green and flips a format-1 spec checked from a format-5 folder from FAIL to PASS. |
 | R-112 | 2026-12-12 | SPEC-03-13 | C-3 | The Done when `bun test test/check.test.ts test/adopted.test.ts` omits `--timeout 120000`; on a loaded machine 3 or 4 child-process tests time out at bun's 5 s default. Same shape as R-105. |
+| R-113 | 2026-12-13 | SPEC-01-11 | C-3 | test/text.test.ts still asserted that the CI push trigger lists only main, and the spec's Files table did not list it, so the whole suite went red (EX-7). Found by the review of PR #40; fixed in SPEC-01-13. |
+| R-114 | 2026-12-13 | SPEC-01-11 | C-3 | README.md still described the "Version Packages" release path, and the spec's Files table did not list it, so the repository's own instructions contradicted GL-3. Found by the review of PR #40; fixed in SPEC-01-13. |
+| R-115 | 2026-12-14 | SPEC-01-12, CLAUDE.md | C-10 | The documented release step (changeset version and sync-version committed on release/x.y.z) was refused by pre-commit: plugin.json and CHANGELOG.md have no approved spec and the bump commit adds no new changeset. Found when cutting release/0.16.1; no cause fits exactly, C-10 is closest. Request REQ-52. |
+| R-116 | 2026-12-14 | SPEC-01-14 | C-3 | The second empty changeset added so the round-2 build commit passes the changeset rule (release-bump-gate-narrow.md) was not in the spec's Files table. Found by the round-2 review of SPEC-01-14; added to the Files table in the same spec. |
