@@ -490,5 +490,31 @@ test("pre-commit still refuses a release bump that also changes code", () => {
   git(root, "add", "-A");
   const r = hook("pre-commit.ts", { cwd: root });
   expect(r.code).toBe(1);
-  expect(r.err + r.out).toContain("scripts/x.ts");
+  expect(r.out + r.err).toContain("scripts/x.ts: no approved spec names it");
+  expect(r.out + r.err).toContain("Changeset missing:");
+}, 60000);
+
+// covers: ops/REQ-52/RB-2
+test("pre-commit refuses a release bump that also changes .changeset/config.json", () => {
+  const root = project({
+    "docs/PRODUCT.md": PRODUCT,
+    ".scriptorium/config.json": PIN2,
+    ".changeset/config.json": "{}",
+    ".changeset/a.md": "---\n---\n",
+    "package.json": '{"name":"x","version":"0.1.0"}',
+    ".claude-plugin/plugin.json": '{"name":"x","version":"0.1.0"}',
+    "CHANGELOG.md": "# x\n\n## 0.1.0\n",
+  });
+  git(root, "init");
+  git(root, "add", ".");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "init", "--no-verify");
+  writeFileSync(join(root, "package.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, ".claude-plugin/plugin.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, "CHANGELOG.md"), "# x\n\n## 0.1.1\n\n## 0.1.0\n");
+  rmSync(join(root, ".changeset/a.md"));
+  writeFileSync(join(root, ".changeset/config.json"), '{"access":"restricted"}');
+  git(root, "add", "-A");
+  const r = hook("pre-commit.ts", { cwd: root });
+  expect(r.code).toBe(1);
+  expect(r.out + r.err).toContain("Changeset missing:");
 }, 60000);
