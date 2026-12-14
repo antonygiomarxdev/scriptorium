@@ -15,12 +15,24 @@ import { reworkFails } from "./rework.ts";
 import { isTest, toPosix } from "./paths.ts";
 
 const sh = (args: string[], cwd?: string) => Bun.spawnSync(args, { cwd }).stdout.toString().trim();
-// L-15 Changesets: staged `git diff --name-status` lines; fails a change outside docs/, tests and .changeset/ that stages no new changeset.
-export function changesetRule(nameStatus: string[]): string[] {
-  const rows = nameStatus
+const parseNameStatus = (nameStatus: string[]) =>
+  nameStatus
     .map((l) => l.split("\t"))
     .filter((c) => c.length >= 2)
     .map((c) => ({ s: c[0]![0]!, ps: c.slice(1).map((p) => toPosix(p)) }));
+const RELEASE_BUMP_FILES = new Set(["package.json", ".claude-plugin/plugin.json", "CHANGELOG.md"]);
+// REQ-52/RB-1: a release bump changes only the version files and deletes a changeset.
+export function releaseBump(nameStatus: string[]): boolean {
+  const rows = parseNameStatus(nameStatus);
+  const paths = rows.flatMap((r) => r.ps);
+  const onlyBump = paths.every((p) => RELEASE_BUMP_FILES.has(p) || p.startsWith(".changeset/"));
+  const deletesChangeset = rows.some((r) => r.s === "D" && r.ps.some((p) => /^\.changeset\/[^/]+\.md$/.test(p)));
+  return onlyBump && deletesChangeset && paths.includes("package.json");
+}
+// L-15 Changesets: staged `git diff --name-status` lines; fails a change outside docs/, tests and .changeset/ that stages no new changeset.
+export function changesetRule(nameStatus: string[]): string[] {
+  if (releaseBump(nameStatus)) return [];
+  const rows = parseNameStatus(nameStatus);
   const isChangeset = (r: { s: string; ps: string[] }) => r.s === "A" && /^\.changeset\/(?!README\.md$)[^/]+\.md$/.test(r.ps[0]!);
   // A rename or copy has two paths: code moved into docs/ is still a code change.
   const codePath = rows.flatMap((r) => r.ps).find((p) => !p.startsWith("docs/") && !p.startsWith(".changeset/") && !isTest(p));
@@ -64,22 +76,28 @@ if (import.meta.main) {
       const now = pinOf(":" + CONFIG);
       if (now < was) fails.push(CONFIG + ": format " + was + " to " + now + ": migration is one-way, the pin only goes up");
     }
+    const stagedRows = sh(["git", "diff", "--cached", "--name-status", "--diff-filter=ACMRD"], top).split("\n").filter(Boolean);
+    const bump = releaseBump(stagedRows);
     if (isChainProject(top)) {
       // a rework queue that fails blocks any commit
       const rw = gate(reworkFails(top), readFormat(top));
       fails.push(...rw.fails);
       warnings.push(...rw.warnings);
-      const staged = sh(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], top).split("\n").filter(Boolean);
+      const staged = parseNameStatus(stagedRows)
+        .filter((r) => r.s !== "D")
+        .map((r) => r.ps[r.ps.length - 1]!);
       const state = chainState(top);
       const g = gate(
-        staged.filter((f) => !f.startsWith(".scriptorium/")).flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
+        staged
+          .filter((f) => !f.startsWith(".scriptorium/") && !(bump && RELEASE_BUMP_FILES.has(toPosix(f))))
+          .flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
         readFormat(top),
       );
       fails.push(...g.fails);
       warnings.push(...g.warnings);
     }
     if (existsSync(join(top, ".changeset", "config.json"))) {
-      const g = gate(changesetRule(sh(["git", "diff", "--cached", "--name-status", "--diff-filter=ACMRD"], top).split("\n").filter(Boolean)), readFormat(top));
+      const g = gate(changesetRule(stagedRows), readFormat(top));
       fails.push(...g.fails);
       warnings.push(...g.warnings);
     }
