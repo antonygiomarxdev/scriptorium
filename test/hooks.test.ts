@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changesetRule } from "../scripts/pre-commit.ts";
@@ -443,3 +443,52 @@ test("EX-13: with tests only under apps/x/test, the document check hook runs tra
   });
   expect(runTrace(root).join("\n")).toContain("uncovered: FRD-01/EX-2");
 });
+
+// covers: ops/REQ-52/RB-1
+test("pre-commit passes a release bump commit", () => {
+  const root = project({
+    "docs/PRODUCT.md": PRODUCT,
+    ".scriptorium/config.json": PIN2,
+    ".changeset/config.json": "{}",
+    ".changeset/a.md": "---\n---\n",
+    "package.json": '{"name":"x","version":"0.1.0"}',
+    ".claude-plugin/plugin.json": '{"name":"x","version":"0.1.0"}',
+    "CHANGELOG.md": "# x\n\n## 0.1.0\n",
+  });
+  git(root, "init");
+  git(root, "add", ".");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "init", "--no-verify");
+  writeFileSync(join(root, "package.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, ".claude-plugin/plugin.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, "CHANGELOG.md"), "# x\n\n## 0.1.1\n\n## 0.1.0\n");
+  rmSync(join(root, ".changeset/a.md"));
+  git(root, "add", "-A");
+  const r = hook("pre-commit.ts", { cwd: root });
+  expect(r.code).toBe(0);
+}, 60000);
+
+// covers: ops/REQ-52/RB-2
+test("pre-commit still refuses a release bump that also changes code", () => {
+  const root = project({
+    "docs/PRODUCT.md": PRODUCT,
+    ".scriptorium/config.json": PIN2,
+    ".changeset/config.json": "{}",
+    ".changeset/a.md": "---\n---\n",
+    "package.json": '{"name":"x","version":"0.1.0"}',
+    ".claude-plugin/plugin.json": '{"name":"x","version":"0.1.0"}',
+    "CHANGELOG.md": "# x\n\n## 0.1.0\n",
+  });
+  git(root, "init");
+  git(root, "add", ".");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "init", "--no-verify");
+  writeFileSync(join(root, "package.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, ".claude-plugin/plugin.json"), '{"name":"x","version":"0.1.1"}');
+  writeFileSync(join(root, "CHANGELOG.md"), "# x\n\n## 0.1.1\n\n## 0.1.0\n");
+  rmSync(join(root, ".changeset/a.md"));
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  writeFileSync(join(root, "scripts/x.ts"), "x");
+  git(root, "add", "-A");
+  const r = hook("pre-commit.ts", { cwd: root });
+  expect(r.code).toBe(1);
+  expect(r.err + r.out).toContain("scripts/x.ts");
+}, 60000);
