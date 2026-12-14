@@ -1,12 +1,12 @@
 # REQ-52: A release bump commit passes the gate
 
-Status: Open
+Status: Accepted
 
 ## Summary
 
 The documented Gitflow release step (on `release/x.y.z`, run `bunx changeset version` and `bun scripts/sync-version.ts`, commit) is refused by the repository's own pre-commit: no approved spec names `.claude-plugin/plugin.json` or `CHANGELOG.md`, and the changeset rule wants a new changeset in the bump commit. Cutting release 0.16.1 stopped here.
 
-Last change: 2026-12-14, opened while cutting release/0.16.1
+Last change: 2026-12-14, accepted by the owner
 
 ## Who asked and when
 The lead, 2026-12-14, while cutting release/0.16.1 after the owner chose Gitflow (D-60).
@@ -22,4 +22,8 @@ Under Gitflow the version bump is committed on the release branch by a person or
 - `CLAUDE.md` and SPEC-01-12 document the step; the closed review's walkthrough of the release path did not run it.
 
 ## Decision
-Open. Proposed: a release bump commit (one that changes only `package.json`, `.claude-plugin/plugin.json` and `CHANGELOG.md`, and deletes `.changeset/*.md` files) passes the gate and the changeset rule; any commit that also touches another code file still needs an approved spec and a new changeset. It needs a small spec resting on REQ-51 GL-3 and tests in `test/hooks.test.ts`; the owner decides.
+Accepted by the owner, 2026-12-14. The rows a spec builds:
+
+- RB-1: a release bump commit changes only `package.json`, `.claude-plugin/plugin.json` and `CHANGELOG.md`, and deletes `.changeset/*.md` files; the pre-commit gate and the changeset rule let it pass.
+- RB-2: a commit that also changes any other file still needs an approved spec naming that file and a new changeset.
+- RB-3: on `release/x.y.z`, the documented step (`bunx changeset version`, `bun scripts/sync-version.ts`, commit) works, with no extra changeset and no extra approval.
