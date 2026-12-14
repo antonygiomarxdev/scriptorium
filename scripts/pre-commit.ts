@@ -24,10 +24,9 @@ const RELEASE_BUMP_FILES = new Set(["package.json", ".claude-plugin/plugin.json"
 // REQ-52/RB-1: a release bump changes only the version files and deletes a changeset.
 export function releaseBump(nameStatus: string[]): boolean {
   const rows = parseNameStatus(nameStatus);
-  const paths = rows.flatMap((r) => r.ps);
-  const onlyBump = paths.every((p) => RELEASE_BUMP_FILES.has(p) || p.startsWith(".changeset/"));
-  const deletesChangeset = rows.some((r) => r.s === "D" && r.ps.some((p) => /^\.changeset\/[^/]+\.md$/.test(p)));
-  return onlyBump && deletesChangeset && paths.includes("package.json");
+  const bump = (r: { s: string; ps: string[] }) => (r.s === "A" || r.s === "M") && r.ps.every((p) => RELEASE_BUMP_FILES.has(p));
+  const gone = (r: { s: string; ps: string[] }) => r.s === "D" && r.ps.length === 1 && /^\.changeset\/[^/]+\.md$/.test(r.ps[0]!);
+  return rows.every((r) => bump(r) || gone(r)) && rows.some(gone) && rows.some((r) => bump(r) && r.ps.includes("package.json"));
 }
 // L-15 Changesets: staged `git diff --name-status` lines; fails a change outside docs/, tests and .changeset/ that stages no new changeset.
 export function changesetRule(nameStatus: string[]): string[] {
