@@ -87,9 +87,7 @@ if (import.meta.main) {
         .map((r) => r.ps[r.ps.length - 1]!);
       const state = chainState(top);
       const g = gate(
-        staged
-          .filter((f) => !f.startsWith(".scriptorium/") && !(bump && RELEASE_BUMP_FILES.has(toPosix(f))))
-          .flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
+        staged.filter((f) => !f.startsWith(".scriptorium/") && !(bump && RELEASE_BUMP_FILES.has(toPosix(f)))).flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
         readFormat(top),
       );
       fails.push(...g.fails);
