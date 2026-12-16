@@ -4,7 +4,7 @@ Status: Open
 
 ## Summary
 
-The format 4 tracked-path rule fails a path named in Files, Tests first or Done when if git does not track it, unless a Files row marks it Create. A path that a later change deleted or moved therefore fails forever once its spec is built. An adopted project reports 643 such findings across 366 specs, 92% of its distance from format 3 to format 4. The rule exists to stop a builder being sent to a path that does not exist, and a built spec is history in the chain already. This request asks to skip a built spec and accept a path a Files row marks Delete.
+The format 4 tracked-path rule fails a path named in Files, Tests first or Done when if git does not track it, unless a Files row marks it Create. A path that a later change deleted or moved therefore fails forever once its spec is built. An adopted project reports 643 such findings across 366 specs, 92% of its distance from format 3 to format 4. The rule exists to stop a builder being sent to a path that does not exist, and a built spec is history in the chain already. This request asks to skip a built spec, accept a path a Files row marks Delete, and name a tracked variant of a rejected path when one exists.
 
 Last change: 2026-12-16, opened from issue #34 and its comment
 
