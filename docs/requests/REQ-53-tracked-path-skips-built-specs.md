@@ -23,4 +23,4 @@ FRD-10 RULE-1 comes from REQ-14: a spec naming a file that does not exist fails 
 - FRD-02 RULE-9 "A built spec is history: the quote check skips it" and FRD-01 FR-CHAIN-01-18, drift skips a built spec.
 
 ## Decision
-Open. Proposed: the tracked-path rule skips a spec that is built (every row it quotes has a covers tag in a test committed on the default branch) and accepts a path a Files row marks Delete. This changes FRD-10 and needs the owner's approval and a small spec; the built state is computed from covers tags, which a project at format 4 also has.
+Open. Proposed: the tracked-path rule skips a spec that is built (every row it quotes has a covers tag in a test committed on the default branch) and accepts a path a Files row marks Delete. When it rejects a path, it also names a tracked variant of that path when one exists (asked on issue #34: 170 of 225 path findings in not-built specs were a missing app-folder prefix). This changes FRD-10 and needs the owner's approval and a small spec; the built state is computed from covers tags, which a project at format 4 also has.
