@@ -1,12 +1,12 @@
 # REQ-54: A ratchet prevention keeps its open findings in the log
 
-Status: Open
+Status: Accepted
 
 ## Summary
 
 A rework cause whose prevention is a ratchet (a baseline count that may only fall) currently fails the rework check while it still has open findings: FRD-01 DT-4 fails findings dated on or after the cause's Since and DT-5 fails older ones with "remove it from the log". A ratchet is the prevention for a cause whose legacy findings are still there, so naming one forces deleting those rows first and erases the history the baseline measures. This request asks that a ratchet prevention accept the open findings of its cause the way `judgment:` does, with a note and not a failure.
 
-Last change: 2026-12-16, opened at an adopting project's request on issue #34
+Last change: 2026-12-16, accepted by the owner (D-62)
 
 ## Who asked and when
 An adopting project, through an Orca message quoted on GitHub issue #34 (2026-12-16), while preparing its format 4 migration.
@@ -23,4 +23,4 @@ FRD-05 defines a ratchet as a baseline count kept in a file that may only fall. 
 - The adopting project's cause has 52 open findings that the ratchet would measure.
 
 ## Decision
-Open. Proposed: for a prevention of kind ratchet, the open findings of its cause do not fail the rework check; they are listed as a note like `judgment:`, and the baseline row still holds the count. This changes FRD-05 and FRD-01 and needs the owner's approval.
+Accepted, owner 2026-12-16, D-62. For a prevention of kind ratchet, the open findings of its cause do not fail the rework check; they are listed as a note like `judgment:`, and the baseline row still holds the count. This changes FRD-05 and FRD-01 and needs a small spec.
