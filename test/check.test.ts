@@ -2000,3 +2000,45 @@ test('EX-28: a spec whose own project is pinned at 3 fails with "no Reuses secti
   expect(r.out).toContain("FAIL no Reuses section");
   expect(r.out).not.toContain("WARN (format 3)");
 });
+
+// REQ-50: the other clauses of SPEC-03-13 that no test held. Same fixture as above: a project in its own folder,
+// the check started from a second folder whose pin is different.
+function specFromElsewhere(projectPin: number | undefined, cwdPin: number) {
+  const specPath = specAt(undefined, projectPin === undefined ? {} : { ".scriptorium/config.json": JSON.stringify({ format: projectPin }) });
+  mkdirSync(join(specPath, ".."), { recursive: true });
+  writeFileSync(specPath, SPEC);
+  const elsewhere = mkdtempSync(join(tmpdir(), "scriptorium-elsewhere-"));
+  mkdirSync(join(elsewhere, ".scriptorium"), { recursive: true });
+  writeFileSync(join(elsewhere, ".scriptorium", "config.json"), JSON.stringify({ format: cwdPin }));
+  const run = (args: string[]) => {
+    const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), ...args], { cwd: elsewhere });
+    return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+  };
+  return { specPath, run, elsewhere };
+}
+
+test("REQ-50 R-111: the spec command runs the rules of the spec's own project pin, not of the folder it starts from", () => {
+  // SPEC passes the format 2 small-spec rules but not the format 1 ones (it has no Tasks): starting from a format 5
+  // folder, a pin taken from "". lets it pass; the project's pin 1 fails it.
+  const { specPath, run } = specFromElsewhere(undefined, 5);
+  const r = run(["spec", specPath]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("Tasks");
+});
+
+test("REQ-50 R-109: the spec command reports an unknown pin of the document's project though it starts from a valid folder", () => {
+  const { specPath, run } = specFromElsewhere(9, 5);
+  const r = run(["spec", specPath]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("uses format 9");
+});
+
+test("REQ-50 R-110: migrate reports an unknown pin of the root it is given, not of the folder it starts from", () => {
+  const root = project("Status: Draft\n", FRD_ROWS + "other | row\n", { ".scriptorium/config.json": JSON.stringify({ format: 9 }) });
+  const elsewhere = mkdtempSync(join(tmpdir(), "scriptorium-elsewhere-"));
+  mkdirSync(join(elsewhere, ".scriptorium"), { recursive: true });
+  writeFileSync(join(elsewhere, ".scriptorium", "config.json"), JSON.stringify({ format: 5 }));
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "migrate", root], { cwd: elsewhere });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout.toString() + r.stderr.toString()).toContain("uses format 9");
+});

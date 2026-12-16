@@ -1,12 +1,12 @@
 # REQ-50: The coverage SPEC-03-13 claims
 
-Status: Open
+Status: Accepted
 
 ## Summary
 
 The closed review of SPEC-03-13 found that its Files row claims test coverage the tests do not give: EX-27 and EX-28 reach the spec command, not `finish`, the unknown-pin check, the `migrate` entry or the first `readFormat` call. The behavior is correct and merged; a future change to `scripts/check.ts` could break it with no test red. This request asks the owner whether to narrow the spec's claims, add the missing tests, or both.
 
-Last change: 2026-12-12, opened from the review of SPEC-03-13 on pull request #38
+Last change: 2026-12-16, accepted by the owner (D-63)
 
 ## Who asked and when
 The reviewer of SPEC-03-13 (task 209), 2026-12-12, in the closed review of pull request #38. The lead logged the findings.
@@ -23,4 +23,4 @@ The chain asks that every clause of a Files row's "Holds" column map to a row, a
 - Parent-folder runs by the reviewer: a project pinned at 3 checked from a folder pinned at 5 reads 3, and the reverse reads 5, so the behavior itself is right.
 
 ## Decision
-Open. The owner decides between, or combines: (1) narrow the Holds column to what EX-27 and EX-28 prove, and cite FRD-09 EX-1 for the `tp` path and FRD-03 EX-24 for the unknown pin; (2) add tests for the first `readFormat` call and the `migrate` entry; (3) add `--timeout 120000` to the spec's Done when. Options 1 and 3 change an approved spec, so the owner re-approves SPEC-03-13; option 2 does not need a new row.
+Accepted, owner 2026-12-16, D-63. (1) SPEC-03-13's Holds cites the test that holds each clause and points at FRD-09 EX-1 and FRD-03 EX-24 where they hold it; (2) the three missing tests are added to `test/check.test.ts`; (3) Done when adds `--timeout 120000`. SPEC-03-13 is re-approved with the new Holds and command.
