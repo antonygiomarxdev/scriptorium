@@ -1,7 +1,7 @@
 # SPEC-05-2: A prevention's checks row has a kind
 
-Status: Approved (2026-12-10)
-Approval: content voFxgP9OgPck; rows ../frd/FRD-05-preventions-beyond-commands.md FR-METRICS-05-1=AjR4tKRhaaLd,FR-METRICS-05-2=OpwmVTaszKAy,FR-METRICS-05-3=j0gqzH1fkP7v,RULE-1=9jPGl9Kg1M10,EX-2=IYfzygm9xD5C,EX-3=B2HRTzsygxnB,EX-4=0rMo7qWuMUbQ,EX-7=ULap6Ww66sEi,DT-4=MPOq-VUxxXeQ,DT-5=QREhQLhf8XMt
+Status: Approved (2026-12-17)
+Approval: content HwF0Ox3zY26D; rows ../frd/FRD-05-preventions-beyond-commands.md FR-METRICS-05-1=AjR4tKRhaaLd,FR-METRICS-05-2=OpwmVTaszKAy,FR-METRICS-05-3=j0gqzH1fkP7v,RULE-1=9jPGl9Kg1M10,EX-2=IYfzygm9xD5C,EX-3=B2HRTzsygxnB,EX-4=0rMo7qWuMUbQ,EX-7=ULap6Ww66sEi,DT-4=MPOq-VUxxXeQ,DT-5=-FNEGhlGUs3D,DT-6=FKDcHejqxD0B
 Rests on: ../frd/FRD-05-preventions-beyond-commands.md
 Blocked by: SPEC-05-1
 
@@ -19,7 +19,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 | EX-3 | RULE-1 | boundary | The checks table has no Kind column, and C-3 names CHECK-4, which has a command and a replay | status runs | it passes, reading CHECK-4 as a command |
 | EX-4 | RULE-1 | negative | C-3 names CHECK-4, whose Kind is "review" | status runs | it fails with "C-3: prevention CHECK-4 has kind review, not command, gate, hook or ratchet" |
 | EX-7 | RULE-1 | negative | C-3 names CHECK-4, of Kind hook, with a command and no replay | status runs | it fails with "C-3: prevention CHECK-4 has no replay" |
-| DT-5 | a proven checks row of any kind | any | As FRD-01 DT-4 to DT-6 |
+| DT-5 | a proven checks row of kind command, gate or hook | any | As FRD-01 DT-4 to DT-6 |
 
 ## Files
 | Path | Create or change | Holds |
