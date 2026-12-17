@@ -1,6 +1,6 @@
 {
   "name": "@antonygiomarxdev/scriptorium",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "private": true,
   "type": "module",
   "description": "Write the product before the code: a checked document chain (requests, product, PRDs, FRDs, UX, technical proposals, ADRs, specs) that AI coding agents write, build from and are reviewed against",
