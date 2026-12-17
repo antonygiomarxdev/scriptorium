@@ -366,8 +366,26 @@ function reusesFails(text: string, specPath: string): string[] {
   return fails.map((f) => "[format 3] " + f);
 }
 
-// Format 4: a path named in Files, Tests first or Done when must be a file git tracks, unless a Files row marks it Create.
+// Format 4: a path named in Files, Tests first or Done when must be a file git tracks, unless a Files row marks it Create or Delete.
 // A path ending in a slash is a folder: it counts when git tracks a file under it. Outside a git repository nothing can be told, so nothing fails.
+// REQ-53: a built spec is history (every quoted row has a covers tag in a test), so it is skipped; a rejected path names a tracked file ending with it when one exists.
+const builtCache = new Map<string, Set<string>>();
+function builtSpecIds(root: string): Set<string> {
+  const key = resolve(root);
+  let ids = builtCache.get(key);
+  if (ids) return ids;
+  ids = new Set<string>();
+  const g = buildGraph(key, testFiles(key, readFormat(key) >= 6));
+  const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
+  for (const n of g.nodes) {
+    if (!n.spec?.approved || !n.spec.ids.length) continue;
+    const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to;
+    if (parent && n.spec.ids.every((id) => covered.has(parent + "#" + id))) ids.add(n.id);
+  }
+  builtCache.set(key, ids);
+  return ids;
+}
+
 function trackedFails(text: string, specPath: string): string[] {
   const root = projectRoot(specPath) ?? "";
   let tracked: string[];
@@ -379,6 +397,7 @@ function trackedFails(text: string, specPath: string): string[] {
     return [];
   }
   const created = new Set<string>();
+  const deleted = new Set<string>();
   const named = new Set<string>();
   const placeholder = (p: string) => /[<>]/.test(p);
   for (const l of filesLines(text).filter((x) => x.trim().startsWith("|"))) {
@@ -387,6 +406,7 @@ function trackedFails(text: string, specPath: string): string[] {
     if (!/[\w]\/|\w\.\w/.test(p) || p === "Path" || placeholder(p)) continue;
     named.add(p);
     if (/^Create\b/i.test(c[1] ?? "")) created.add(p);
+    if (/^Delete\b/i.test(c[1] ?? "")) deleted.add(p);
   }
   for (const body of [section(text, "Tests first") ?? "", section(text, "Done when") ?? ""])
     for (const m of body.matchAll(/(?:^|[\s`(,])((?:[\w.-]+\/)+[\w.-]*)(?=$|[\s`),:;])/g)) {
@@ -394,7 +414,13 @@ function trackedFails(text: string, specPath: string): string[] {
       const p = typed(m[1]!).replace(/\.+$/, (d) => (m[1]!.endsWith("/") ? d : ""));
       if (/\.\w+$/.test(p) || p.endsWith("/")) named.add(p);
     }
-  return [...named].filter((p) => !created.has(p) && !(p.endsWith("/") ? tracked.some((t) => t.startsWith(p)) : tracked.includes(p) || tracked.some((t) => t.startsWith(p + "/")))).map((p) => "[format 4] " + p + " is not a tracked file");
+  const bad = [...named].filter((p) => !created.has(p) && !deleted.has(p) && !(p.endsWith("/") ? tracked.some((t) => t.startsWith(p)) : tracked.includes(p) || tracked.some((t) => t.startsWith(p + "/"))));
+  if (!bad.length) return [];
+  if (builtSpecIds(root).has(toPosix(relative(resolve(root), resolve(specPath))))) return [];
+  return bad.map((p) => {
+    const variant = p.endsWith("/") || p.startsWith("/") ? undefined : tracked.find((t) => t.endsWith("/" + p));
+    return "[format 4] " + p + " is not a tracked file" + (variant ? "; " + variant + " is" : "");
+  });
 }
 
 // Format 4: the code blocks of a Build section declare functions, methods and constructors and call them. A call whose argument count
