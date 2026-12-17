@@ -404,16 +404,41 @@ test("DT-5: a proven prevention of any kind follows FRD-01 DT-4 to DT-6", () => 
   const log = (findings: string[]) => queue([cause("C-3", "FRD", "CHECK-4", "2026-11-21")], findings);
   // A failure line may carry a leading format tag, so match the whole line minus that tag.
   const says = (out: string, line: string) => out.split("\n").some((l) => l.trim().endsWith(line));
-  for (const k of ["command", "gate", "hook", "ratchet", ""]) {
+  for (const k of ["command", "gate", "hook", ""]) {
     const name = k === "" ? "(empty kind)" : k;
-    // SPEC-05-3: a ratchet is proven only with a Baseline file holding one whole number.
-    const table: Record<string, string> = k === "ratchet" ? { "docs/CHECKS.md": checksBase(ratchet().replaceAll("CHECK-3", "CHECK-4")), [BASE]: "584\n" } : { "docs/CHECKS.md": checksKind(kindRow(k)) };
+    const table: Record<string, string> = { "docs/CHECKS.md": checksKind(kindRow(k)) };
     const after = fails(rework(log([finding("R-7", "C-3", "2026-11-22")]), table));
     expect([name, says(after, "C-3: CHECK-4 did not prevent R-7")]).toEqual([name, true]);
     const before = fails(rework(log([finding("R-2", "C-3", "2026-11-20")]), table));
     expect([name, says(before, "R-2: closed by CHECK-4, remove it from the log")]).toEqual([name, true]);
     expect([name, reworkFails(rework(log([]), table))]).toEqual([name, []]);
   }
+});
+
+// covers: metrics/FRD-05/EX-16
+// property: metrics/FRD-05/EX-16
+test("EX-16: a ratchet with open findings passes and prints them as open by ratchet", () => {
+  const log = queue([cause("C-15", "FRD", "CHECK-3", "2026-11-21")], [finding("R-1", "C-15", "2026-11-20"), finding("R-2", "C-15", "2026-11-22")]);
+  const root = rework(log, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: "584\n" });
+  expect(reworkFails(root)).toEqual([]);
+  expect(reworkNotes(root)).toEqual(["C-15 ratchet (2 findings): CHECK-3"]);
+  const r = cli(root, "status", ".");
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("C-15 ratchet (2 findings): CHECK-3");
+});
+
+// covers: metrics/FRD-05/EX-17
+test("EX-17: a ratchet whose Baseline is missing still fails with open findings", () => {
+  const log = queue([cause("C-15", "FRD", "CHECK-3", "2026-11-21")], [finding("R-1", "C-15", "2026-11-20"), finding("R-2", "C-15", "2026-11-22")]);
+  expect(fails(rework(log, { "docs/CHECKS.md": checksBase(ratchet()) }))).toContain("C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist");
+});
+
+// covers: metrics/FRD-05/DT-6
+test("DT-6: a proven ratchet passes findings dated before and after it, and prints them as open by ratchet", () => {
+  const log = queue([cause("C-15", "FRD", "CHECK-3", "2026-11-21")], [finding("R-1", "C-15", "2026-11-20"), finding("R-2", "C-15", "2026-11-22")]);
+  const root = rework(log, { "docs/CHECKS.md": checksBase(ratchet()), [BASE]: "584\n" });
+  expect(reworkFails(root)).toEqual([]);
+  expect(reworkNotes(root)).toEqual(["C-15 ratchet (2 findings): CHECK-3"]);
 });
 
 // SPEC-05-3: a checks table with Kind and Baseline columns.

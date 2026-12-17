@@ -1,5 +1,12 @@
 # scriptorium
 
+## 0.16.2
+
+### Patch Changes
+
+- da75da2: A ratchet prevention keeps the open findings of its cause in the rework log and lists them as open by ratchet.
+- 25d0272: The tracked-path check skips a built spec, accepts a path a Files row marks Delete, and names a tracked file that ends with a rejected path.
+
 ## 0.16.1
 
 ### Patch Changes

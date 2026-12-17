@@ -1,7 +1,7 @@
 # SPEC-10-1: Every path a spec names is tracked or created
 
 Status: Approved (2026-11-22)
-Approval: content pss6Uva50lKN; rests on ../frd/FRD-10-specs-checked-against-code.md _9JVArVmxyzY
+Approval: content pss6Uva50lKN; rows ../frd/FRD-10-specs-checked-against-code.md FR-CHAIN-10-1=ye-RY9hDNGtW,FR-CHAIN-10-3=DbBjJsIJJz4m,RULE-1=sQHUhedJoYgu,RULE-3=X924aI4n2vla,EX-1=Q9AQcVpuc7UH,EX-2=NKcU9xQJbrVL,EX-3=hQ_2ZCxmxBId,EX-6=REQn0dfaKZ-g,EX-7=1AjFBLDr7fNK
 Rests on: ../frd/FRD-10-specs-checked-against-code.md
 Blocked by: none
 

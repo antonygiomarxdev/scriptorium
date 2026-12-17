@@ -1,7 +1,7 @@
 # SPEC-10-2: Sibling specs agree on argument counts
 
 Status: Approved (2026-11-22)
-Approval: content RidBcOfSbGgo; rests on ../frd/FRD-10-specs-checked-against-code.md _9JVArVmxyzY
+Approval: content RidBcOfSbGgo; rows ../frd/FRD-10-specs-checked-against-code.md FR-CHAIN-10-2=SC_lH74tSTHG,RULE-2=DfVC0toC5FII,EX-4=HbGSLPa_SpTl,EX-5=7bG8TnAXXdXL
 Rests on: ../frd/FRD-10-specs-checked-against-code.md
 Blocked by: none
 

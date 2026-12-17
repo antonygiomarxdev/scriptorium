@@ -78,3 +78,25 @@ test("readFormat takes 1 when missing; gate turns failures of newer formats into
   expect(gate(["old", "[format 2] new"], 1)).toEqual({ fails: ["old"], warnings: ["WARN (format 2): new"] });
   expect(gate(["old", "[format 2] new"], 2)).toEqual({ fails: ["old", "new"], warnings: [] });
 });
+
+// CI workflow: git history where a job compares with a base, and the step order the jobs rely on.
+const ciJob = (ci: string, name: string) => ci.split(/\n(?=  [a-z]+:\n)/).find((j) => j.startsWith("  " + name + ":\n")) ?? "";
+test("CI: the jobs that read git history check out full history (fetch-depth: 0)", () => {
+  const ci = require("node:fs").readFileSync(join(root, ".github/workflows/ci.yml"), "utf8").replace(/\r\n/g, "\n");
+  for (const name of ["changes", "test", "summary"]) expect(ciJob(ci, name)).toContain("fetch-depth: 0");
+  expect(ciJob(ci, "docs")).not.toContain("fetch-depth: 0"); // documents only, it reads no history
+});
+
+test("CI: each job keeps the step order it relies on", () => {
+  const ci = require("node:fs").readFileSync(join(root, ".github/workflows/ci.yml"), "utf8").replace(/\r\n/g, "\n");
+  const order = (name: string, markers: string[]) => {
+    const block = ciJob(ci, name);
+    const at = markers.map((m) => block.indexOf(m));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  };
+  order("changes", ["actions/checkout@v4", "setup-bun@v2", "id: diff", "format-wait.ts"]);
+  order("test", ["actions/checkout@v4", "setup-bun@v2", "bun install --frozen-lockfile", "The whole suite", "bun run typecheck", "bun run format:check"]);
+  order("docs", ["actions/checkout@v4", "setup-bun@v2", "bun install --frozen-lockfile", "check.ts status"]);
+  order("summary", ["actions/checkout@v4", "setup-bun@v2", "summary-diff.ts"]);
+});

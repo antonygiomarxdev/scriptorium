@@ -1206,6 +1206,78 @@ test("EX-7: under format 4, a spec whose paths are all tracked or created passes
   expect(r.out).not.toContain("not a tracked file");
 });
 
+// REQ-53 fixtures: like trackedSpec, plus an approval status, covers tags in a test file, and extra files.
+function trackedFix(opts: { files: string; testsFirst?: string; done?: string; tracked: string[]; pin?: number; covers?: string[]; status?: string; extra?: Record<string, string> }) {
+  const p = specAt(undefined, { "scripts/paths.ts": "export const typed = 1;\n", ...(opts.extra ?? {}) });
+  const root = join(p, "..", "..", "..", "..");
+  let text = SPEC.replace("| File | Change |\n|---|---|\n| a.ts | new |", "| Path | Create or change | Holds |\n|---|---|---|\n" + opts.files);
+  if (opts.status) text = text.replace("Status: Draft", "Status: " + opts.status);
+  if (opts.testsFirst) text = text.replace("EX-1, EX-2\n\n## Build", "EX-1, EX-2, " + opts.testsFirst + "\n\n## Build");
+  if (opts.done) text = text.replace("`bun test`", opts.done);
+  mkdirSync(join(p, ".."), { recursive: true });
+  writeFileSync(p, text);
+  for (const f of opts.tracked) {
+    mkdirSync(join(root, f, ".."), { recursive: true });
+    writeFileSync(join(root, f), "x\n");
+  }
+  if (opts.covers) {
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "test", "a.test.ts"), opts.covers.map((c) => "// covers: " + c).join("\n") + "\n");
+  }
+  if (opts.pin) {
+    mkdirSync(join(root, ".scriptorium"), { recursive: true });
+    writeFileSync(join(root, ".scriptorium", "config.json"), JSON.stringify({ format: opts.pin }));
+  }
+  const g = (...a: string[]) => Bun.spawnSync(["git", ...a], { cwd: root });
+  g("init", "-q");
+  g("add", "-A");
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", p], { cwd: root });
+  return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+}
+
+// covers: chain/FRD-10/EX-8
+// property: chain/FRD-10/EX-8
+test("EX-8: a built spec naming a path that is not tracked passes the tracked-path rule", () => {
+  const r = trackedFix({ files: "| `src/gone.ts` | Change | x |", tracked: [], pin: 4, status: "Approved (2026-12-16)", covers: ["inbox/FRD-01/EX-1", "inbox/FRD-01/EX-2"] });
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("src/gone.ts is not a tracked file");
+});
+
+// covers: chain/FRD-10/EX-9
+test("EX-9: a started spec whose quoted rows are not all covered still fails on an untracked path", () => {
+  const r = trackedFix({ files: "| `src/gone.ts` | Change | x |", tracked: [], pin: 4, status: "Approved (2026-12-16)", covers: ["inbox/FRD-01/EX-1"] });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("src/gone.ts is not a tracked file");
+});
+
+// covers: chain/FRD-10/EX-10
+test("EX-10: a path a Files row marks Delete is accepted even when it is not tracked", () => {
+  const r = trackedFix({ files: "| `src/old.ts` | Delete | x |", testsFirst: "`src/old.ts` does not exist", tracked: ["scripts/paths.ts"], pin: 4 });
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("src/old.ts is not a tracked file");
+});
+
+// covers: chain/FRD-10/EX-11
+test("EX-11: a Change row naming an untracked path still fails", () => {
+  const r = trackedFix({ files: "| `src/old.ts` | Change | x |", tracked: ["scripts/paths.ts"], pin: 4 });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("src/old.ts is not a tracked file");
+});
+
+// covers: chain/FRD-10/EX-12
+test("EX-12: a rejected path names the tracked file that ends with it", () => {
+  const r = trackedFix({ files: "| `src/x.ts` | Change | x |", tracked: ["scripts/paths.ts", "apps/mobile/src/x.ts"], pin: 4 });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("src/x.ts is not a tracked file; apps/mobile/src/x.ts is");
+});
+
+// covers: chain/FRD-10/EX-13
+test("EX-13: a rejected path with no tracked file ending with it names only the path", () => {
+  const r = trackedFix({ files: "| `src/x.ts` | Change | x |", tracked: ["scripts/paths.ts", "other/y.ts"], pin: 4 });
+  expect(r.code).toBe(1);
+  expect(r.out).not.toMatch(/src\/x\.ts is not a tracked file;/);
+});
+
 // Two sibling specs in one folder, each with a code block in its Build section; the check runs on the second one.
 function siblings(declaring: string, calling: string, pin = 4) {
   const first = specAt(undefined, { "a.ts": "export {};\n" });
@@ -1999,4 +2071,46 @@ test('EX-28: a spec whose own project is pinned at 3 fails with "no Reuses secti
   expect(r.code).toBe(1);
   expect(r.out).toContain("FAIL no Reuses section");
   expect(r.out).not.toContain("WARN (format 3)");
+});
+
+// REQ-50: the other clauses of SPEC-03-13 that no test held. Same fixture as above: a project in its own folder,
+// the check started from a second folder whose pin is different.
+function specFromElsewhere(projectPin: number | undefined, cwdPin: number) {
+  const specPath = specAt(undefined, projectPin === undefined ? {} : { ".scriptorium/config.json": JSON.stringify({ format: projectPin }) });
+  mkdirSync(join(specPath, ".."), { recursive: true });
+  writeFileSync(specPath, SPEC);
+  const elsewhere = mkdtempSync(join(tmpdir(), "scriptorium-elsewhere-"));
+  mkdirSync(join(elsewhere, ".scriptorium"), { recursive: true });
+  writeFileSync(join(elsewhere, ".scriptorium", "config.json"), JSON.stringify({ format: cwdPin }));
+  const run = (args: string[]) => {
+    const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), ...args], { cwd: elsewhere });
+    return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+  };
+  return { specPath, run, elsewhere };
+}
+
+test("REQ-50 R-111: the spec command runs the rules of the spec's own project pin, not of the folder it starts from", () => {
+  // SPEC passes the format 2 small-spec rules but not the format 1 ones (it has no Tasks): starting from a format 5
+  // folder, a pin taken from "". lets it pass; the project's pin 1 fails it.
+  const { specPath, run } = specFromElsewhere(undefined, 5);
+  const r = run(["spec", specPath]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("Tasks");
+});
+
+test("REQ-50 R-109: the spec command reports an unknown pin of the document's project though it starts from a valid folder", () => {
+  const { specPath, run } = specFromElsewhere(9, 5);
+  const r = run(["spec", specPath]);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain("uses format 9");
+});
+
+test("REQ-50 R-110: migrate reports an unknown pin of the root it is given, not of the folder it starts from", () => {
+  const root = project("Status: Draft\n", FRD_ROWS + "other | row\n", { ".scriptorium/config.json": JSON.stringify({ format: 9 }) });
+  const elsewhere = mkdtempSync(join(tmpdir(), "scriptorium-elsewhere-"));
+  mkdirSync(join(elsewhere, ".scriptorium"), { recursive: true });
+  writeFileSync(join(elsewhere, ".scriptorium", "config.json"), JSON.stringify({ format: 5 }));
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "migrate", root], { cwd: elsewhere });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout.toString() + r.stderr.toString()).toContain("uses format 9");
 });
