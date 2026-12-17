@@ -74,19 +74,6 @@ export function reworkFails(root: string): string[] {
     else if (!known.has(f.cause)) fails.push(f.id + ": unknown cause " + f.cause);
   }
   const checks = checkRows(root);
-  // What is wrong with a ratchet's Baseline file, "" when it holds one whole number (SPEC-05-3).
-  // A path that is not a regular file, or that cannot be read, does not exist as a baseline.
-  const bad = (p: string): string => {
-    const at = join(root, p);
-    let text: string;
-    try {
-      if (!p || !statSync(at).isFile()) return "does not exist";
-      text = readFileSync(at, "utf8");
-    } catch {
-      return "does not exist";
-    }
-    return /^\s*\d+\s*$/.test(text) ? "" : "does not hold one whole number";
-  };
   for (const c of q.causes) {
     const open = q.findings.filter((f) => f.cause === c.id);
     const j = JUDGMENT.exec(c.prevention);
@@ -97,13 +84,15 @@ export function reworkFails(root: string): string[] {
     }
     if (j) continue; // judgment with a reason: open by judgment, no failure (SPEC-05-1)
     const check = checks.get(c.prevention);
-    const wrong = check?.kind === "ratchet" ? bad(check.baseline) : ""; // read the Baseline once
+    const wrong = check?.kind === "ratchet" ? baselineProblem(root, check.baseline) : ""; // read the Baseline once
     // DT-3: a prevention is proven when its row exists and has a replay
     if (check === undefined) fails.push(c.id + ": prevention " + c.prevention + " does not exist");
     else if (!["command", "gate", "hook", "ratchet"].includes(check.kind)) fails.push(c.id + ": prevention " + c.prevention + " has kind " + check.kind + ", not command, gate, hook or ratchet");
     else if (!check.replay.trim()) fails.push(c.id + ": prevention " + c.prevention + " has no replay");
     else if (wrong)
       fails.push(c.id + ": ratchet " + c.prevention + ": " + (check.baseline || "(no Baseline)") + " " + wrong); // SPEC-05-3
+    else if (check.kind === "ratchet")
+      continue; // DT-6: a ratchet keeps its cause's open findings in the log
     else {
       const after = open.filter((f) => f.date >= c.since); // the same day counts as after
       if (after.length)
@@ -150,13 +139,31 @@ export function reworkHistory(root: string): Opened[] {
   return all;
 }
 
-// The causes open by judgment, one line each: "C-n open by judgment (N findings): <reason>". Notes, not failures (SPEC-05-1).
+// What is wrong with a ratchet's Baseline file, "" when it holds one whole number (SPEC-05-3).
+// A path that is not a regular file, or that cannot be read, does not exist as a baseline.
+function baselineProblem(root: string, p: string): string {
+  const at = join(root, p);
+  let text: string;
+  try {
+    if (!p || !statSync(at).isFile()) return "does not exist";
+    text = readFileSync(at, "utf8");
+  } catch {
+    return "does not exist";
+  }
+  return /^\s*\d+\s*$/.test(text) ? "" : "does not hold one whole number";
+}
+
+// The causes open by judgment, one line each: "C-n open by judgment (N findings): <reason>", and a ratchet's open
+// findings as "C-n ratchet (N findings): CHECK-x". Notes, not failures (SPEC-05-1, SPEC-05-4).
 export function reworkNotes(root: string): string[] {
   const q = readQueue(root);
   if (!q) return [];
+  const checks = checkRows(root);
   return q.causes.flatMap((c) => {
     const j = JUDGMENT.exec(c.prevention);
     const n = q.findings.filter((f) => f.cause === c.id).length;
-    return j && j[1]!.trim() ? [c.id + " open by judgment (" + n + " findings): " + j[1]!.trim()] : [];
+    if (j && j[1]!.trim()) return [c.id + " open by judgment (" + n + " findings): " + j[1]!.trim()];
+    const check = checks.get(c.prevention);
+    return check?.kind === "ratchet" && check.replay.trim() && !baselineProblem(root, check.baseline) ? [c.id + " ratchet (" + n + " findings): " + c.prevention] : [];
   });
 }

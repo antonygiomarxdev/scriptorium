@@ -1,13 +1,13 @@
 # FRD-05: Preventions beyond commands, and causes left to judgment
 
-Status: Approved (2026-12-10)
-Approval: content s-hR-Hcg-68o; rests on ../PRD.md Lww96P-ZTNOZ
+Status: Approved (2026-12-17)
+Approval: content uDArnutAnZ6s; rests on ../PRD.md Lww96P-ZTNOZ
 
 ## Summary
 
-A cause's prevention may now be any check that refuses the failure, with a replay: a command, a gate or hook stage, or a baseline ratchet, a count kept in a file that may only fall. A cause that no tool can catch is written `judgment: <why no tool catches it>`: it passes the rework check, stays in the log and is listed by status as open by judgment, so it no longer blocks the format pin. An empty or `none` prevention still fails as before.
+A cause's prevention may now be any check that refuses the failure, with a replay: a command, a gate or hook stage, or a baseline ratchet, a count kept in a file that may only fall. A cause that no tool can catch is written `judgment: <why no tool catches it>`: it passes the rework check, stays in the log and is listed by status as open by judgment, so it no longer blocks the format pin. A ratchet prevention also keeps the open findings of its cause in the log and lists them as open by ratchet. An empty or `none` prevention still fails as before.
 
-Last change: 2026-12-10, first draft for the owner, answering REQ-48 LD-1 (D-58)
+Last change: 2026-12-16, a ratchet prevention keeps the open findings of its cause in the log and lists them as a note (REQ-54, D-62)
 
 One feature of the [metrics PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -28,6 +28,7 @@ R-METRICS-2, R-METRICS-3.
 | FR-METRICS-05-5 | IF | IF a cause's prevention reads "judgment:" with no reason after it THEN the rework check shall treat it as no prevention. |
 | FR-METRICS-05-6 | WHEN | WHEN the rework report runs, it shall print no verdict line for a cause left to judgment. |
 | FR-METRICS-05-7 | WHERE | WHERE a project is pinned below format 3, the failures of this FRD shall print as warnings and pass, as the rest of the rework check does. |
+| FR-METRICS-05-8 | IF | IF a cause's prevention is a proven checks row of kind ratchet THEN the rework check shall pass the cause whatever its open findings, keep them in the log, and status shall print "C-n ratchet (N findings): CHECK-x". |
 
 ## Rules and examples
 
@@ -36,6 +37,7 @@ R-METRICS-2, R-METRICS-3.
 | RULE-1 | A prevention is any check that refuses the failure and has a replay: a command, a gate or hook stage, or a ratchet whose baseline may only fall. | FR-METRICS-05-1, FR-METRICS-05-2, FR-METRICS-05-3 |
 | RULE-2 | A cause no tool catches says why, stays open and visible, and blocks nothing; saying nothing still blocks. | FR-METRICS-05-4, FR-METRICS-05-5, FR-METRICS-05-6 |
 | RULE-3 | These rules belong to format 3, with the rest of the rework check. | FR-METRICS-05-7 |
+| RULE-4 | A ratchet keeps the open findings of its cause in the log and lists them as a note. | FR-METRICS-05-8 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -54,6 +56,8 @@ R-METRICS-2, R-METRICS-3.
 | EX-13 | RULE-2 | positive | C-1 names CHECK-9 with the counts of FRD-04 EX-4, and C-6 has a judgment prevention | the rework report runs | it prints the verdict line of C-1 and no verdict line for C-6 |
 | EX-14 | RULE-3 | boundary | The project is pinned to format 2, and C-15 names a ratchet whose Baseline file does not exist | status runs | it passes and prints the failure as a warning |
 | EX-15 | RULE-3 | positive | The project is pinned to format 3, every cause with 2 or more open findings has a judgment prevention with a reason, and no other cause has a prevention | status runs | it passes |
+| EX-16 | RULE-4 | positive | C-15 names CHECK-3, a checks row of Kind ratchet with a command, a replay and the Baseline file docs/metrics/paths-baseline.txt holding 584, and C-15 has 2 open findings | status runs | it passes and prints "C-15 ratchet (2 findings): CHECK-3" |
+| EX-17 | RULE-4 | negative | C-15 names a ratchet whose Baseline file docs/metrics/paths-baseline.txt does not exist, and C-15 has 2 open findings | status runs | it fails with "C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist" |
 
 ## Decision table
 The rework check for one cause, widening the table of FRD-01. The first row that matches wins.
@@ -64,7 +68,8 @@ The rework check for one cause, widening the table of FRD-01. The first row that
 | DT-2 | none, empty, or "judgment:" with no reason | 2 or more | Fail: repeated with no prevention |
 | DT-3 | "judgment:" with a reason | any | Pass, printed as open by judgment |
 | DT-4 | a checks row that is missing, has no replay, has an unknown kind, or is a ratchet with no readable baseline | any | Fail: unproven prevention |
-| DT-5 | a proven checks row of any kind | any | As FRD-01 DT-4 to DT-6 |
+| DT-5 | a proven checks row of kind command, gate or hook | any | As FRD-01 DT-4 to DT-6 |
+| DT-6 | a proven checks row of kind ratchet | any | Pass, printed as open by ratchet |
 
 ## States
 n/a: the check reads the queue and the checks on each run and stores nothing.
@@ -76,7 +81,7 @@ n/a: the repository keeps no invariants register yet; the rules are covered by t
 
 | ID | Characteristic (ISO/IEC 25010) | Criterion |
 |---|---|---|
-| QC-1 | Functional suitability | All 15 examples pass in the test run: 15 of 15, and the scan reports 0 uncovered examples of this FRD. |
+| QC-1 | Functional suitability | All 17 examples pass in the test run: 17 of 17, and the scan reports 0 uncovered examples of this FRD. |
 | QC-2 | Performance efficiency | n/a: it reads one more file per ratchet the queue names. |
 | QC-3 | Compatibility | A checks table written before this FRD, with no Kind column, gives the same verdicts as before, asserted in EX-3. |
 | QC-4 | Interaction capability | Every failure names the cause, the checks row and what is wrong, asserted in EX-4, EX-5 and EX-6. |
@@ -117,4 +122,7 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-17** (DT-2): Given a cause whose prevention is none, empty, or "judgment:" with no reason and 2 or more open findings, when the rework check runs, then it fails: repeated with no prevention.
 - **AC-18** (DT-3): Given a cause whose prevention is "judgment:" with a reason, when the rework check runs, then it passes and is printed as open by judgment.
 - **AC-19** (DT-4): Given a cause whose prevention is a checks row that is missing, has no replay, has an unknown kind, or is a ratchet with no readable baseline, when the rework check runs, then it fails: unproven prevention.
-- **AC-20** (DT-5): Given a cause whose prevention is a proven checks row of any kind, when the rework check runs, then it follows FRD-01 DT-4 to DT-6.
+- **AC-20** (DT-5): Given a cause whose prevention is a proven checks row of kind command, gate or hook, when the rework check runs, then it follows FRD-01 DT-4 to DT-6.
+- **AC-21** (EX-16): Given C-15 names CHECK-3, a checks row of Kind ratchet with a command, a replay and the Baseline file docs/metrics/paths-baseline.txt holding 584, and C-15 has 2 open findings, when status runs, then it passes and prints "C-15 ratchet (2 findings): CHECK-3".
+- **AC-22** (EX-17): Given C-15 names a ratchet whose Baseline file docs/metrics/paths-baseline.txt does not exist, and C-15 has 2 open findings, when status runs, then it fails with "C-15: ratchet CHECK-3: docs/metrics/paths-baseline.txt does not exist".
+- **AC-23** (DT-6): Given a cause whose prevention is a proven checks row of kind ratchet, when the rework check runs, then it passes and is printed as open by ratchet.
