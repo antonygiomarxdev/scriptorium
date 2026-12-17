@@ -25,7 +25,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { approve, clear, driftReport, driftFails } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
 import { testFiles } from "./testfiles.ts";
-import { buildGraph, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
+import { buildGraph, builtSpecs, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
 import { history } from "./history.ts";
 import { ADR_NAME, docNumber, kindOf, RESERVED } from "./kinds.ts";
 import { cells } from "./lint-docs.ts";
@@ -374,14 +374,7 @@ function builtSpecIds(root: string): Set<string> {
   const key = resolve(root);
   let ids = builtCache.get(key);
   if (ids) return ids;
-  ids = new Set<string>();
-  const g = buildGraph(key, testFiles(key, readFormat(key) >= 6));
-  const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
-  for (const n of g.nodes) {
-    if (!n.spec?.approved || !n.spec.ids.length) continue;
-    const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to;
-    if (parent && n.spec.ids.every((id) => covered.has(parent + "#" + id))) ids.add(n.id);
-  }
+  ids = builtSpecs(buildGraph(key, testFiles(key, readFormat(key) >= 6)));
   builtCache.set(key, ids);
   return ids;
 }

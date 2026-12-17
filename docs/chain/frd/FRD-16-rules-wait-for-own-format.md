@@ -1,13 +1,13 @@
 # FRD-16: A new format's rules wait until Scriptorium reaches the one before
 
-Status: Approved (2026-12-10)
-Approval: content lFdrfzMwpgaA; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-17)
+Approval: content wfayJNc3HzYk; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 A change that adds the first rule of a new format N fails the continuous-integration check unless this repository is pinned at format N-1 or above, so Scriptorium never ships a rule it is not close enough to meet itself. The check compares the highest format any rule carries in the change with the highest at the last release; the format 6 rules already released stay. A rule of a format that already shipped is not new and passes.
 
-Last change: 2026-12-10, first draft for the owner, answering REQ-48 LD-3 (D-58)
+Last change: 2026-12-16, a release tag is one named v<digits>; another tag is not a release (REQ-48 follow-up)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -25,6 +25,7 @@ R-CHAIN-31, R-CHAIN-33.
 | FR-CHAIN-16-2 | IF | IF the highest format of a change is above the highest format of the last release tag, and this repository's pin is below that format minus one, THEN the check shall fail, name the format, the pin and the format the pin must reach, and say to migrate first or hold the rule back. |
 | FR-CHAIN-16-3 | IF | IF no release tag exists THEN the check shall pass and print "no earlier release". |
 | FR-CHAIN-16-4 | always | The continuous-integration workflow shall run this check on every change to the default branch, before the change can be merged. |
+| FR-CHAIN-16-5 | always | A release tag shall be a tag named v<digits>; another tag shall not be read as the last release. |
 
 ## Rules and examples
 
@@ -32,6 +33,7 @@ R-CHAIN-31, R-CHAIN-33.
 |---|---|---|
 | RULE-1 | A rule of a new format N waits until this repository is pinned at N-1 or above; the formats already released are not new. | FR-CHAIN-16-1, FR-CHAIN-16-2, FR-CHAIN-16-3 |
 | RULE-2 | The check runs before a change reaches the default branch, because every merge releases. | FR-CHAIN-16-4 |
+| RULE-3 | The last release is the last tag named v<digits>; another tag is ignored. | FR-CHAIN-16-5 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -43,6 +45,8 @@ R-CHAIN-31, R-CHAIN-33.
 | EX-6 | RULE-1 | positive | The checks of a commit tag rules as formats 2, 3, 4 and 6 | the highest format of the commit is asked for | it is 6 |
 | EX-7 | RULE-2 | positive | The text of the continuous-integration workflow | the text test reads it | it runs the check on every change to the default branch |
 | EX-8 | RULE-2 | negative | A copy of the workflow text with the step taken out | the text test reads it | it fails and names the missing step |
+| EX-9 | RULE-3 | boundary | A tag wip sits after the release tag v0.1.0, whose highest format is 6, the change holds a rule of format 7, and the pin is 2 | the check runs | it ignores wip and fails naming format 7 and pin 2 |
+| EX-10 | RULE-3 | positive | Tags wip and snapshot sit on the change, whose highest format is 7, and v0.1.0 is the only tag named v<digits>, with format 6 | the check runs | it reads the last release as v0.1.0 and fails naming format 7, pin 2 and format 6 |
 
 ## Decision table
 n/a: each rule is one condition; the examples cover them.
@@ -87,3 +91,5 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-6** (EX-6): Given The checks of a commit tag rules as formats 2, 3, 4 and 6, when the highest format of the commit is asked for, then it is 6.
 - **AC-7** (EX-7): Given The text of the continuous-integration workflow, when the text test reads it, then it runs the check on every change to the default branch.
 - **AC-8** (EX-8): Given A copy of the workflow text with the step taken out, when the text test reads it, then it fails and names the missing step.
+- **AC-9** (EX-9): Given A tag wip sits after the release tag v0.1.0, whose highest format is 6, the change holds a rule of format 7, and the pin is 2, when the check runs, then it ignores wip and fails naming format 7 and pin 2.
+- **AC-10** (EX-10): Given Tags wip and snapshot sit on the change, whose highest format is 7, and v0.1.0 is the only tag named v<digits>, with format 6, when the check runs, then it reads the last release as v0.1.0 and fails naming format 7, pin 2 and format 6.

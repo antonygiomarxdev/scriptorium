@@ -9,6 +9,7 @@ import { lintDocs, loadPhrases } from "./lint-docs.ts";
 import { traceFails } from "./trace.ts";
 import { toPosix } from "./paths.ts";
 import { testFiles } from "./testfiles.ts";
+import { reworkFails } from "./rework.ts";
 
 const specsOf = (root: string): string[] => {
   const dd = join(root, "docs");
@@ -43,7 +44,7 @@ function rewrites(root: string): Rewrite[] {
 
 // What fails under format n: the chain status, every spec, the docs lint and the coverage scan.
 export function failsAt(root: string, n: number): { fails: string[]; bySpec: string[] } {
-  const fails = gate(chainStatus(root).fails, n).fails;
+  const fails = gate([...chainStatus(root).fails, ...reworkFails(root)], n).fails;
   const bySpec: string[] = [];
   for (const spec of specsOf(root)) {
     const f = gate(specFails(readFileSync(spec, "utf8"), spec, n), n).fails;

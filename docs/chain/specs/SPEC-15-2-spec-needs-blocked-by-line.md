@@ -1,7 +1,7 @@
 # SPEC-15-2: A spec must carry a Blocked by line
 
-Status: Approved (2026-12-07)
-Approval: content T-Ukm2kt7lMK; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-3=k59YBKwIYACI,RULE-1=dyPWXEZEoE4N,RULE-2=qy8XIRPiQiWG,EX-2=wrKh5YHuI2g5,EX-8=qRKy6Jj4gUSV,EX-10=W0vmzowaZmYb,EX-11=tqFaYk46vQJa,EX-12=OOII-F2lj-1N
+Status: Approved (2026-12-17)
+Approval: content pFi5po1GBkXb; rows ../frd/FRD-15-spec-blockers.md FR-CHAIN-15-1=nStGI_O6R604,FR-CHAIN-15-2=XYk_8BsrufJv,FR-CHAIN-15-3=k59YBKwIYACI,RULE-1=dyPWXEZEoE4N,RULE-2=qy8XIRPiQiWG,EX-2=wrKh5YHuI2g5,EX-8=qRKy6Jj4gUSV,EX-10=W0vmzowaZmYb,EX-11=tqFaYk46vQJa,EX-12=OOII-F2lj-1N
 Rests on: ../frd/FRD-15-spec-blockers.md
 Blocked by: none
 
@@ -9,7 +9,7 @@ Blocked by: none
 
 The spec check fails a spec with no `Blocked by:` line in its header as a format 6 failure, and prints it as a warning below format 6. A line `Blocked by: none` passes. A helper reads the line for the specs after this one. It answers REQ-43 and D-57 (1, 2), after nothing else.
 
-Last change: 2026-12-07, first draft
+Last change: 2026-12-16, Holds and Build name the message the code emits (it names the spec)
 
 One spec is one agent run: at most 80 lines, 3 files and one done command. Too big: split it into another spec, never add context. A spec decides nothing new.
 
@@ -24,7 +24,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 ## Files
 | Path | Create or change | Holds |
 |---|---|---|
-| `scripts/check.ts` | Change | `blockedBy(text)`: the names on the header `Blocked by:` line, or undefined when there is none; `checkSpec` adds `[format 6] no "Blocked by:" line in the header` when it is undefined (EX-2, EX-8, EX-10, EX-11, EX-12) |
+| `scripts/check.ts` | Change | `blockedBy(text)`: the names on the header `Blocked by:` line, or undefined when there is none; `checkSpec` adds `[format 6] "Blocked by:" line missing in the header: <spec file name>` when it is undefined (EX-2, EX-8, EX-10, EX-11, EX-12) |
 | `test/check.test.ts` | Change | One test per row above, on a spec text and a project pin (EX-2, EX-8, EX-10, EX-11, EX-12) |
 | `.changeset/spec-blocked-by-line.md` | Create | A minor changeset: every spec carries a Blocked by line, a format 6 check |
 
@@ -37,7 +37,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 EX-2, EX-8, EX-10, EX-11, EX-12, written before the code, without it in view. EX-8 and EX-10 fail before the build because a spec with no line passes; EX-2, EX-11 and EX-12 pass before and after and hold the boundaries.
 
 ## Build
-`blockedBy(text)` reads the first 20 lines for `^Blocked by:\s*(.*)$` and returns the names split on commas and trimmed, with `none` as an empty list; undefined when no line. It stops at the first `## ` heading, so a line in the body is not read. In `checkSpec`, when it returns undefined, push `[format 6] "Blocked by:" line missing in the header`. Order and names are checked by SPEC-15-3.
+`blockedBy(text)` reads the first 20 lines for `^Blocked by:\s*(.*)$` and returns the names split on commas and trimmed, with `none` as an empty list; undefined when no line. It stops at the first `## ` heading, so a line in the body is not read. In `checkSpec`, when it returns undefined, push `[format 6] "Blocked by:" line missing in the header: ` followed by the spec's file name (`basename(specPath)`), so the failure names the spec. Order and names are checked by SPEC-15-3.
 
 ## Done when
 `bun test test/check.test.ts`
