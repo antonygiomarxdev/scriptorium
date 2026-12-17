@@ -82,3 +82,22 @@ test("EX-6: checks tagged as formats 2, 3, 4 and 6 give 6; no tag gives 0", () =
   expect(highestFormat([tag(2) + " a", "x " + tag(3) + " b " + tag(6), tag(4)])).toBe(6);
   expect(highestFormat(["no tag here", ""])).toBe(0);
 });
+
+// covers: chain/FRD-16/EX-9
+test("EX-9: a tag that is not a release (wip) after the release tag is ignored", () => {
+  const dir = repo([2, 6], [7], 2);
+  execFileSync("git", ["tag", "wip"], { cwd: dir });
+  const r = formatWait(dir);
+  expect(r.code).toBe(1);
+  expect(r.lines[0]).toContain("a rule of format 7 needs this repository pinned at 6 or above; the pin is 2");
+});
+
+// covers: chain/FRD-16/EX-10
+test("EX-10: only tags named v<digits> are release tags when several other tags sit on the change", () => {
+  const dir = repo([2, 6], [7], 2);
+  execFileSync("git", ["tag", "wip"], { cwd: dir });
+  execFileSync("git", ["tag", "snapshot"], { cwd: dir });
+  const r = formatWait(dir);
+  expect(r.code).toBe(1);
+  expect(r.lines[0]).toContain("needs this repository pinned at 6 or above");
+});

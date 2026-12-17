@@ -19,7 +19,7 @@ export function highestFormat(texts: string[]): number {
 export function formatWait(root: string): { lines: string[]; code: number } {
   let tag: string;
   try {
-    tag = git(root, "describe", "--tags", "--abbrev=0").trim();
+    tag = git(root, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*").trim();
   } catch {
     return { lines: ["no earlier release"], code: 0 };
   }

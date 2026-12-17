@@ -197,12 +197,24 @@ export function rested(g: Pick<Graph, "edges">, specId: string, rowId: string): 
   };
 }
 
+// The specs that are built (FRD-01 RULE-10, FRD-02 RULE-8): Approved, resting on an existing parent, and every id their Rows quote carries a covers tag; a spec quoting no example id counts as built (REQ-55).
+export function builtSpecs(g: Pick<Graph, "nodes" | "edges">): Set<string> {
+  const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
+  const out = new Set<string>();
+  for (const n of g.nodes) {
+    if (!n.spec?.approved) continue;
+    const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to;
+    if (parent && n.spec.ids.every((id) => covered.has(parent + "#" + id))) out.add(n.id);
+  }
+  return out;
+}
+
 // The approved specs that are not built: some row they quote has no test tagging it yet. Built specs are history.
 function notBuilt(g: Graph): { spec: Node; parent: string }[] {
-  const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
+  const built = builtSpecs(g);
   return g.nodes.flatMap((n) => {
     const parent = n.spec?.approved ? g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to : undefined;
-    return parent && !n.spec!.ids.every((id) => covered.has(parent + "#" + id)) ? [{ spec: n, parent }] : [];
+    return parent && !built.has(n.id) ? [{ spec: n, parent }] : [];
   });
 }
 

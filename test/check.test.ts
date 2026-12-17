@@ -1278,6 +1278,27 @@ test("EX-13: a rejected path with no tracked file ending with it names only the 
   expect(r.out).not.toMatch(/src\/x\.ts is not a tracked file;/);
 });
 
+// covers: chain/FRD-10/EX-14
+test("EX-14: a spec whose Rows quote no FRD example id counts as built for the tracked-path check and independent", () => {
+  const p = specAt("| NOTE-1 | a | b |\n");
+  const root = join(p, "..", "..", "..", "..");
+  mkdirSync(join(p, ".."), { recursive: true });
+  let text = SPEC.replace("| EX-1 | a | b |\n| EX-2 | c | d |", "| NOTE-1 | a | b |").replace("EX-1, EX-2\n\n## Build", "NOTE-1\n\n## Build");
+  text = text.replace("| File | Change |\n|---|---|\n| a.ts | new |", "| Path | Create or change | Holds |\n|---|---|---|\n| `src/gone.ts` | Change | x |");
+  text = text.replace("Status: Draft", "Status: Approved (2026-12-16)");
+  writeFileSync(p, text);
+  mkdirSync(join(root, ".scriptorium"), { recursive: true });
+  writeFileSync(join(root, ".scriptorium", "config.json"), JSON.stringify({ format: 4 }));
+  Bun.spawnSync(["git", "init", "-q"], { cwd: root });
+  Bun.spawnSync(["git", "add", "-A"], { cwd: root });
+  const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "spec", p], { cwd: root });
+  const out = r.stdout.toString() + r.stderr.toString();
+  expect(r.exitCode).toBe(0);
+  expect(out).not.toContain("not a tracked file");
+  const ind = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", "check.ts"), "independent", root], { cwd: root });
+  expect(ind.stdout.toString()).not.toContain("SPEC-01-1-a");
+});
+
 // Two sibling specs in one folder, each with a code block in its Build section; the check runs on the second one.
 function siblings(declaring: string, calling: string, pin = 4) {
   const first = specAt(undefined, { "a.ts": "export {};\n" });

@@ -1,13 +1,13 @@
 # FRD-10: Specs checked against the code
 
 Status: Approved (2026-12-17)
-Approval: content g9PDbU0kOLA_; rests on ../PRD.md ml-3mwDvadhP
+Approval: content 5hnft9eFJJaL; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 The spec check fails a path a spec names that is not a tracked file of the repository, unless a Files row of the spec creates or deletes it or the spec is built, and it names a tracked file ending with the rejected path when one exists; it also fails a call in one spec's Build block whose argument count differs from the declaration of the same function, method or constructor in a sibling spec of the same folder.
 
-Last change: 2026-12-16, a built spec and a Files row marked Delete are exempt from the tracked-path rule, and a rejected path names a tracked file ending with it (REQ-53, D-61)
+Last change: 2026-12-16, a built spec and a Files row marked Delete are exempt from the tracked-path rule, and a rejected path names a tracked file ending with it (REQ-53, D-61); a spec whose Rows quote no FRD example id counts as built for it (REQ-55, D-64)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -54,6 +54,7 @@ R-CHAIN-39.
 | EX-11 | RULE-5 | negative | A Files row marks "src/old.ts, Change" and the path is not tracked | the spec check runs | it fails with "src/old.ts is not a tracked file" |
 | EX-12 | RULE-6 | positive | A spec names src/x.ts and git tracks apps/mobile/src/x.ts | the spec check runs | it fails with "src/x.ts is not a tracked file; apps/mobile/src/x.ts is" |
 | EX-13 | RULE-6 | boundary | A spec names src/x.ts and no tracked file ends with it | the spec check runs | it fails with "src/x.ts is not a tracked file" and names no other file |
+| EX-14 | RULE-4 | boundary | A spec rests on its parent, its Rows quote no id of an FRD example (only a prose row), and it names src/gone.ts, which is not tracked | the spec check runs | it reports nothing for src/gone.ts |
 
 ## Decision table
 n/a: each rule is one condition; the examples cover them.
@@ -103,3 +104,4 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-11** (EX-11): Given A Files row marks "src/old.ts, Change" and the path is not tracked, when the spec check runs, then it fails with "src/old.ts is not a tracked file".
 - **AC-12** (EX-12): Given A spec names src/x.ts and git tracks apps/mobile/src/x.ts, when the spec check runs, then it fails with "src/x.ts is not a tracked file; apps/mobile/src/x.ts is".
 - **AC-13** (EX-13): Given A spec names src/x.ts and no tracked file ends with it, when the spec check runs, then it fails with "src/x.ts is not a tracked file" and names no other file.
+- **AC-14** (EX-14): Given A spec rests on its parent, its Rows quote no id of an FRD example (only a prose row), and it names src/gone.ts, which is not tracked, when the spec check runs, then it reports nothing for src/gone.ts.
