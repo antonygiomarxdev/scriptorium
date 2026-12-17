@@ -116,3 +116,11 @@ test("EX-14: the coverage scan under format 6 reads the nested test folders, so 
   expect(failsAt(root, 6).fails.join("\n")).toContain("dead tag FRD-01/EX-99");
   expect(failsAt(root, 5).fails.join("\n")).not.toContain("dead tag FRD-01/EX-99"); // below 6 it is a warning, not a failure
 });
+
+// REQ-54 follow-up: the dry run lists the rework queue failures of the next format.
+test("the dry run counts the rework queue failures of the next format", () => {
+  const queue =
+    "# Rework queue\n\nStatus: Draft\n\n## Causes\n\n| ID | Step | Cause | Open | Prevention | Since |\n|---|---|---|---|---|---|\n| C-1 | FRD | c | 2 | none | n/a |\n\n## Open findings\n\n| ID | Date | Change | Cause | Finding |\n|---|---|---|---|---|\n| R-1 | 2026-11-20 | SPEC-01-1 | C-1 | f |\n| R-2 | 2026-11-20 | SPEC-01-1 | C-1 | f |\n";
+  const root = project({ "docs/metrics/rework.md": queue });
+  expect(failsAt(root, 3).fails.some((f) => f.includes("C-1 (FRD) found 2 times with no prevention"))).toBe(true);
+});

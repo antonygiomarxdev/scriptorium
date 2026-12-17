@@ -1,12 +1,12 @@
 # REQ-55: One definition of a built spec for check independent and the tracked-path skip
 
-Status: Open
+Status: Accepted
 
 ## Summary
 
 After 0.16.2 an adopting project measured that `check independent` and the built-spec skip of the format 4 tracked-path check (REQ-53) can disagree on which specs are built. They are two copies of the rule: `notBuilt` in `scripts/graph.ts` and `builtSpecIds` in `scripts/check.ts`. Where they differ, a spec counts as built for one and not for the other. This request asks for one exported definition in the graph, used by both, with examples that pin a spec quoting no row ids and a spec whose parent is not a graph document.
 
-Last change: 2026-12-16, examples added from the adopting project and the cause pinned to specs quoting no FRD example id
+Last change: 2026-12-16, accepted by the owner (D-64)
 
 ## Who asked and when
 An adopting project, through an Orca message quoted on GitHub issue #34 (2026-12-16), after migrating formats 3 to 5 on 0.16.2.
@@ -24,4 +24,4 @@ An adopting project, through an Orca message quoted on GitHub issue #34 (2026-12
 - Three example specs from that project: `docs/ci/specs/SPEC-04-4-vitest-sql-text.md`, `docs/ci/specs/SPEC-06-15-delete-check-doc-contents.md` (Rows quote D-58 from DECISIONS.md) and `docs/ci/specs/SPEC-06-23-touched-ratchets-out.md`.
 
 ## Decision
-Open. Proposed: export one function from `scripts/graph.ts` that returns the built spec ids of a graph, call it from `notBuilt` and from `trackedFails`, and add examples for a spec with an empty Rows id set and one resting on a registry so both commands agree. Changes FRD-01 or FRD-10 if the empty-rows case must be spelled out; needs the owner's decision on whether a spec quoting no row ids is built.
+Accepted, owner 2026-12-16, D-64. One exported `builtSpecs(g)` in `scripts/graph.ts` returns the built spec ids (Approved, a restsOn parent, every quoted id covered; an empty quoted id set counts as built), and both `notBuilt` (`independent`, `changedQuotes`, `ready`) and the tracked-path skip in `scripts/check.ts` read it. FRD-10 EX-14 pins the empty-rows case.
