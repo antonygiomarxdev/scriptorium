@@ -209,3 +209,51 @@ test("EX-8: a copy of the workflow without the step fails and names it", () => {
   const inside = "on:\n  pull_request:\njobs:\n  changes:\n    steps:\n      - id: diff\n      - name: x\n        " + FORMAT_WAIT_RUN + "\n  test:\n    steps:\n      - run: bun test\n";
   expect(formatWaitStep(inside)).toEqual([]);
 });
+
+// chain skills that already carry the block; each later spec adds names
+const WITH_BLOCK = ["request"];
+
+function ifItFails(text: string): string[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  let last = -1;
+  for (let i = 0; i < lines.length; i++) if (lines[i]!.startsWith("## ")) last = i;
+  if (last < 0 || lines[last] !== "## If it fails") return ["no final '## If it fails' section"];
+  const body = lines.slice(last + 1).filter((l) => l.trim() !== "");
+  const fails: string[] = [];
+  if (body.length < 1 || body.length > 3) fails.push(`the block has ${body.length} lines, expected 1 to 3`);
+  if (!body.join("\n").includes("/scriptorium:feedback")) fails.push("the block does not point to /scriptorium:feedback");
+  return fails;
+}
+
+// covers: ops/REQ-57/FB-1
+test("FB-1: the feedback skill documents agent-feedback, duplicates, the owner and R-n", () => {
+  const t = read("skills/feedback/SKILL.md").replace(/\r\n/g, "\n");
+  for (const w of ["R-n", "agent-feedback", "duplicate", "owner"]) expect(t).toContain(w);
+  expect(t).toMatch(/^---\nname: feedback\n/);
+});
+
+// covers: ops/REQ-57/FB-3
+test("FB-3: each chain skill in WITH_BLOCK ends with the 'If it fails' block pointing to /scriptorium:feedback", () => {
+  for (const name of WITH_BLOCK) {
+    expect(ifItFails(read("skills/" + name + "/SKILL.md"))).toEqual([]);
+  }
+});
+
+// covers: ops/REQ-57/FB-3
+test("FB-3: a short literal skill with a 2-line block pointing to /scriptorium:feedback passes", () => {
+  const good = "# T\n\nbody\n\n## If it fails\nRun /scriptorium:feedback.\nReport what you tried.\n";
+  expect(ifItFails(good)).toEqual([]);
+});
+
+// covers: ops/REQ-57/FB-3
+test("FB-3: mutants of a good literal skill fail for a missing block, a 4-line block and a block not pointing to feedback", () => {
+  const base = "# T\n\nbody\n\n## If it fails\nRun /scriptorium:feedback.\nReport what you tried.\n";
+  const before = base.slice(0, base.indexOf("## If it fails"));
+  expect(ifItFails(base)).toEqual([]);
+  const removed = before;
+  expect(ifItFails(removed)).toEqual(["no final '## If it fails' section"]);
+  const four = before + "## If it fails\none\n/scriptorium:feedback\ntwo\nthree\n";
+  expect(ifItFails(four)).toEqual(["the block has 4 lines, expected 1 to 3"]);
+  const noPoint = before + "## If it fails\njust try again.\n";
+  expect(ifItFails(noPoint)).toEqual(["the block does not point to /scriptorium:feedback"]);
+});

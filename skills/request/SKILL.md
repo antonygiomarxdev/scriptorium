@@ -34,3 +34,8 @@ bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" summary <file>
 ```
 
 Then the request is cited by the PRD or FRD that answers it (`REQ-n` in its Why section).
+
+## If it fails
+
+If this step failed, or a rule above was unclear or wrong, follow `/scriptorium:feedback`.
+Record it in the project's rework queue before you go on.

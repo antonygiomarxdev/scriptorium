@@ -60,7 +60,7 @@ docs/
 | Any chain document | | `## Summary` in the first 20 lines, ending with `Last change: YYYY-MM-DD, <what>` | | `check.ts summary <file>` |
 | Status | | Every document and where it stands | `/scriptorium:status` | `check.ts status .` |
 
-Every document type has its own skill that teaches how to write it: `/scriptorium:migrate` (move the project to the next format), `/scriptorium:fix`, `/scriptorium:ops`, `/scriptorium:request`, `/scriptorium:decision`, `/scriptorium:glossary`, `/scriptorium:invariant`, `/scriptorium:concern`, `/scriptorium:ux`, `/scriptorium:adr`, and for the rest of the loop `/scriptorium:check` (add a project rule), `/scriptorium:review` (closed review) and `/scriptorium:rework` (turn the heaviest cause of the rework queue into an improvement plan, as a request for the owner). PRD and FRD name no technology. A TP proposes; an ADR decides. Owner decisions go in `docs/DECISIONS.md` the same day; shared terms in `docs/GLOSSARY.md`.
+Every document type has its own skill that teaches how to write it: `/scriptorium:migrate` (move the project to the next format), `/scriptorium:fix`, `/scriptorium:ops`, `/scriptorium:request`, `/scriptorium:decision`, `/scriptorium:glossary`, `/scriptorium:invariant`, `/scriptorium:concern`, `/scriptorium:ux`, `/scriptorium:adr`, and for the rest of the loop `/scriptorium:check` (add a project rule), `/scriptorium:review` (closed review), `/scriptorium:rework` (turn the heaviest cause of the rework queue into an improvement plan, as a request for the owner) and `/scriptorium:feedback` (report a failed step or an unclear rule). PRD and FRD name no technology. A TP proposes; an ADR decides. Owner decisions go in `docs/DECISIONS.md` the same day; shared terms in `docs/GLOSSARY.md`.
 
 ## Short path
 
