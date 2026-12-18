@@ -33,11 +33,9 @@ export function normalizeV1(text: string): string {
     .trim();
 }
 
-// Formatting is not drift: runs of spaces collapse, blank lines drop and a table separator row has one form, besides the V1 rules.
-export function normalize(text: string): string {
-  const lines = text.split(/\r?\n/);
-  const b = headerLine(lines, "Blocked by"); // the header Blocked by line is not part of the fingerprint (SPEC-15-1)
-  return normalizeV1(b < 0 ? text : lines.filter((_, i) => i !== b).join("\n"))
+// Formatting is not drift: runs of spaces collapse, blank lines drop and a table separator row has one form.
+function collapse(text: string): string {
+  return text
     .split("\n")
     .map((l) => l.replace(/ {2,}/g, " "))
     .filter((l) => l.trim() !== "")
@@ -56,11 +54,24 @@ export function normalize(text: string): string {
     .join("\n");
 }
 
+// The current form: the V1 rules, then formatting collapse, with the header Blocked by line left out (SPEC-15-1).
+export function normalize(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const b = headerLine(lines, "Blocked by"); // the header Blocked by line is not part of the fingerprint (SPEC-15-1)
+  return collapse(normalizeV1(b < 0 ? text : lines.filter((_, i) => i !== b).join("\n")));
+}
+
+// The form before the Blocked by line was left out: the V1 rules and formatting collapse.
+export function normalizeV2(text: string): string {
+  return collapse(normalizeV1(text));
+}
+
 const hash = (s: string): string => createHash("sha256").update(s).digest("base64url").slice(0, 12);
 export const fingerprint = (text: string): string => hash(normalize(text));
 export const fingerprintV1 = (text: string): string => hash(normalizeV1(text));
-// A stored fingerprint matches the text under either normalizer.
-export const same = (stored: string | undefined, text: string): boolean => stored === fingerprint(text) || stored === fingerprintV1(text);
+export const fingerprintV2 = (text: string): string => hash(normalizeV2(text));
+// A stored fingerprint matches the text under the current form, the form before SPEC-15-1, or V1.
+export const same = (stored: string | undefined, text: string): boolean => stored === fingerprint(text) || stored === fingerprintV2(text) || stored === fingerprintV1(text);
 
 const read = (p: string) => readFileSync(p, "utf8");
 const rel = (from: string, to: string) => toPosix(relative(dirname(from), to));

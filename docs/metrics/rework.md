@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-18, R-117 to R-119 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
+Last change: 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -26,7 +26,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
 | C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 7 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
 | C-9 | Check | Two checks apply the same rule differently. | 7 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
-| C-10 | Check | A document error no check catches. | 9 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
+| C-10 | Check | A document error no check catches. | 10 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
 | C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 6 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
@@ -156,3 +156,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-117 | 2026-12-18 | REQ-56 | C-6 | The lead told the owner nothing capped a spec's size, without reading scripts/lint-docs.ts, where CAPS already caps a spec at 80 lines (D-5); the owner's decision rested on it until the lead corrected the request. |
 | R-118 | 2026-12-18 | SPEC-01-16 | C-10 | Adding the id SC-1 to a Decision bullet of REQ-56 failed the CI summary job (body changed, Summary did not); nothing runs summary-diff before the push, so it showed only on the pull request, and the fix needed a PR line and a new commit. |
 | R-119 | 2026-12-18 | REQ-57 | C-8 | The lead wrote the feedback duty (record an R-n row when a step fails) and then did not do it: a CI failure and a writer run that wrote nothing went unrecorded until the owner asked. The rule lives only in the skill text; nothing reminds the lead at the moment a step fails. |
+| R-120 | 2026-12-18 | SPEC-15-7 | C-10 | The writer's two files failed `biome format` (one line wrapped, one extra pair of parentheses); the Done when command `bun test test/drift.test.ts` does not run it, so the lead found it only by running format:check by hand. |
