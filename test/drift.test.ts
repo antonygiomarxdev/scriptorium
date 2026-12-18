@@ -3,7 +3,7 @@ import * as check from "../scripts/check.ts";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { approve, backfillBlockedBy, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1 } from "../scripts/drift.ts";
+import { approve, backfillBlockedBy, clear, driftFails, driftReport, fingerprint, fingerprintV1, normalize, normalizeV1, same } from "../scripts/drift.ts";
 import { createHash } from "node:crypto";
 import { buildGraph } from "../scripts/graph.ts";
 
@@ -894,4 +894,32 @@ test("LD-5: with one spec approved now and one under V1, both pass after the bac
   expect(approvalLine(other)).toBe(currentBefore);
   expect(approvalLine(spec)).not.toBe(v1Before);
   expect(approvalLine(spec)).toContain("content " + fingerprint(rd(spec)));
+});
+
+const T9 = "# SPEC-9-1: A\n\nStatus: Approved (2026-11-22)\nRests on: none\nBlocked by: none\n\n## Summary\n\nOne run.\n\n## Build\nDo it.\n";
+const OLD9 = "vq_d5K-WTxl0";
+
+// covers: chain/FRD-15/EX-24
+test("EX-24: a token taken with the Blocked by line inside still matches", () => {
+  expect(fingerprint(T9)).toBe("7styvQHi01oz");
+  expect(same(OLD9, T9)).toBe(true);
+});
+
+// covers: chain/FRD-15/EX-24
+test("EX-24: the same old token does not match a changed body", () => {
+  expect(same(OLD9, T9.replace("Do it", "Dont it"))).toBe(false);
+});
+
+// covers: chain/FRD-15/EX-24
+// property: chain/FRD-15/EX-24
+test("EX-24: the old token matches under random spacing, blank lines and CRLF", () => {
+  let s = 20261122;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const newlines = ["\n", "\n\n", "\r\n"];
+  for (let n = 0; n < 100; n++) {
+    const spaced = T9.replace("One run.", "One" + " ".repeat(1 + Math.floor(rnd() * 3)) + "run.");
+    let text = "";
+    for (const ch of spaced) text += ch === "\n" ? newlines[Math.floor(rnd() * newlines.length)] : ch;
+    expect(same(OLD9, text)).toBe(true);
+  }
 });

@@ -1,13 +1,13 @@
 # FRD-15: Every spec says what must be built first
 
-Status: Approved (2026-12-07)
-Approval: content QllvxaH1Vhxh; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-18)
+Approval: content p5kRcmzFkF6b; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 Every spec carries a `Blocked by:` line under its header, naming `none` or the specs of its own folder that must be built before it. A name must be a strictly earlier spec, so no cycle can form. The whole check is a format 6 check: below format 6 its failures are warnings. The line is scheduling, not content: it is left out of the fingerprint, so adding it approves nothing again. The graph reads the line as an edge, a query lists the specs that are ready, and one command prints the blockers still open for each spec, ready to copy into the team's task pile. The spec skill and template ask for thin vertical slices and a refactor of its own first.
 
-Last change: 2026-12-07, a bad name is a format 6 failure too, a warning below it (FR-CHAIN-15-2, EX-9); before that, first draft for the owner, answering REQ-43 (D-44, D-57)
+Last change: 2026-12-18, EX-24: a spec approved before the Blocked by line left the fingerprint still passes (REQ-59, D-67); before that 2026-12-07, a bad name is a format 6 failure too, a warning below it (FR-CHAIN-15-2, EX-9); before that, first draft for the owner, answering REQ-43 (D-44, D-57)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -65,6 +65,7 @@ R-CHAIN-26.
 | EX-21 | RULE-5 | positive | The text of the spec skill | the text test reads it | it says a spec is a thin vertical slice, shown alone, fitting one fresh context, and that a refactor comes first as a spec of its own |
 | EX-22 | RULE-5 | positive | The text of the spec template | the text test reads it | it holds the "Blocked by:" line |
 | EX-23 | RULE-5 | negative | A copy of the spec skill text with the refactor-first sentence taken out | the text test reads it | it fails and names the missing sentence |
+| EX-24 | RULE-3 | boundary | An approved spec whose stored fingerprint was taken before FR-CHAIN-15-4, with its "Blocked by:" line inside, and the file is unchanged | status runs | the spec still passes and nothing is suspect |
 
 ## Decision table
 n/a: each rule is one condition; the examples cover them.
