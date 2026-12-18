@@ -94,6 +94,16 @@ test("each document type has a line cap", () => {
   expect(CAPS).toEqual({ PRODUCT: 250, PRD: 150, FRD: 300, UX: 150, TP: 250, ADR: 80, SPEC: 80, REQUEST: 60, DECISIONS: 120 });
 });
 
+// covers: ops/REQ-56/SC-1
+test("SC-1: an over-cap SPEC asks to split the spec, an ADR does not, and a SPEC at its cap stays quiet", () => {
+  const lines = (n: number) => "## A\n" + "x\n".repeat(n - 1);
+  expect(has(reasons("a/specs/SPEC-01-a.md", lines(81)), "SPEC is 81 lines, over its cap of 80, split the spec")).toBe(true);
+  const adr = reasons("adr/ADR-001-a.md", lines(81));
+  expect(has(adr, "ADR is 81 lines, over its cap of 80")).toBe(true);
+  expect(has(adr, "split the spec")).toBe(false);
+  expect(has(reasons("a/specs/SPEC-01-a.md", lines(80)), "over its cap")).toBe(false);
+});
+
 test("registry rows need their column filled: Goes into, Check, Command, Rule", () => {
   const t = (head: string, row: string) => "# R\n## Rows\n| ID | " + head + " |\n|---|---|\n| X-1 | " + row + " |\n";
   for (const [rel, col] of [
