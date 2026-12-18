@@ -245,7 +245,7 @@ export function lintFile(rel: string, text: string, phrases: string[], upstream:
 
   const all = text.replace(/\r?\n$/, "").split(/\r?\n/);
   const total = all.length - ["Links", "Approval"].filter((k) => headerLine(all, k) >= 0).length; // the Links and Approval header lines are not counted toward the cap
-  if (kind && CAPS[kind] && !legacy && total > CAPS[kind]) f(total, kind + " is " + total + " lines, over its cap of " + CAPS[kind]);
+  if (kind && CAPS[kind] && !legacy && total > CAPS[kind]) f(total, kind + " is " + total + " lines, over its cap of " + CAPS[kind] + (kind === "SPEC" ? ", split the spec" : ""));
 
   const col = kind && REGISTRY[kind];
   if (col) {
