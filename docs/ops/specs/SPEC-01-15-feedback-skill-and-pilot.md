@@ -1,6 +1,7 @@
 # SPEC-01-15: The feedback skill, and one chain skill that points to it
 
-Status: Draft
+Status: Approved (2026-12-18)
+Approval: content bhcW8nZ7N1eJ; rests on ../../requests/REQ-57-feedback-at-every-step.md Vx1QWdcAP6QD
 Rests on: ../../requests/REQ-57-feedback-at-every-step.md
 Blocked by: none
 
