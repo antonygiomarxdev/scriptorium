@@ -6,7 +6,7 @@ Status: Accepted
 
 Feedback today is one step done by hand: the lead writes a finding in the rework queue after something went wrong. The agents and people who work each step (documents, specs, delegation, build, review) are not told that reporting a failure or an unclear rule is part of their work, so most of it is lost. This request asks that every skill of the chain carries a short "If it fails" block pointing to one shared rule, and that a check fails a chain skill without it. The shared rule says what to record in the project and when to draft an issue for Scriptorium itself.
 
-Last change: 2026-12-18, accepted by the owner (D-66)
+Last change: 2026-12-18, accepted by the owner (D-66); row ids FB-1 to FB-4 added so specs can quote them
 
 ## Who asked and when
 The owner, 2026-12-18, in the lead session, after REQ-56 was accepted.
@@ -24,9 +24,10 @@ The rework queue already names the steps where a finding can arise: request, PRD
 - Unknown: which steps lose the most feedback today. The first findings after this ships show it.
 
 ## Decision
-Accepted, owner 2026-12-18, D-66:
-- One new skill `feedback`: what to record at the step, the `R-n` row with step and cause for the project, and a draft `agent-feedback` issue only when the gap is in Scriptorium itself (format, template, skill, `check.ts`). The lead searches open issues first, shows the draft to the owner, and never creates it automatically.
-- Each chain skill ends with a block "If it fails" of at most three lines, pointing to the `feedback` skill.
-- A check fails a chain skill without that block; its test passes a good skill and fails a mutant without it.
-- The work goes in small specs: the `feedback` skill and the check first, then a few skills at a time.
+Accepted, owner 2026-12-18, D-66. The rows a spec builds:
+
+- FB-1: one new skill `feedback`: what to record at the step, the `R-n` row with step and cause for the project, and a draft `agent-feedback` issue only when the gap is in Scriptorium itself (format, template, skill, `check.ts`). The lead searches open issues first, shows the draft to the owner, and never creates it automatically.
+- FB-2: each chain skill ends with a block "If it fails" of at most three lines, pointing to the `feedback` skill.
+- FB-3: a test fails a chain skill without that block; its test passes a good skill and fails a mutant without it.
+- FB-4: the work goes in small specs: the `feedback` skill and the check first, then a few skills at a time.
 - Augur hooks that remind an agent at a step are a later decision, after the first findings.
