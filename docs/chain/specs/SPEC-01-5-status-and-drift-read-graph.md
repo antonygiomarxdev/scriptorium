@@ -1,7 +1,7 @@
 # SPEC-01-5: Status and drift read the graph
 
 Status: Approved (2026-12-04)
-Approval: content 3rIfypdvXFUf; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content 3rIfypdvXFUf; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-22=HqBAbTMkdoYw,FR-CHAIN-01-23=FGIUONpOvIIt,RULE-12=GHr71KmOD7Kg,EX-43=feDQacbTVB71
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Blocked by: none
 

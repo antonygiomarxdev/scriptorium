@@ -1,13 +1,13 @@
 # FRD-01: Drift, traceability and history
 
-Status: Approved (2026-12-04)
-Approval: content vqL6gfxHTJPX; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-19)
+Approval: content zhSeK8zDzhdl; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 An owner who approves a document gets a record of what it said and what it rested on. From then on a check fails the document when its body is edited or its parent changes, until the owner approves again or clears the parent change. Tests name the examples they cover, and a scan fails dead names and approved examples nobody tests. The history of a document is read from git on request, never kept in the document. No document carries a version number. An example nobody tests yet is pending until a spec that quotes it has started; once every spec resting on the FRD is built, an untagged example fails. A trace report lists which test file tags which ids and how many rows of each FRD have no tag. An approval counts only when the owner merged it, and a built spec is history that drift skips. The chain is held as one graph per run, which status, drift, trace and the gate read, and which answers the impact of a row, the orphans (a request counts as cited by a PRD, an FRD, a spec or a decision row, and superseded or non-accepted pieces are skipped), a cycle of parents, a warning on what rested on a changed row, and which specs are independent.
 
-Last change: 2026-12-04, orphans count a request cited by a spec or named in the decision register, and skip superseded and non-accepted ones (FR-CHAIN-01-25, EX-61 to EX-64, D-54); before that 2026-12-04, draft for the owner: the chain is one graph per run, with impact, orphan, cycle and independent-spec queries and a warning on what rested on a changed row (FR-CHAIN-01-22 to FR-CHAIN-01-29, RULE-12 to RULE-16, EX-42 to EX-60, REQ-46, D-52); before that 2026-12-03, an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
+Last change: 2026-12-18, the Stop hook reports drift only for documents the session changed and the ones that rest on them (FR-CHAIN-01-30, RULE-17, EX-65 to EX-67, REQ-60, D-67); before that 2026-12-04, orphans count a request cited by a spec or named in the decision register, and skip superseded and non-accepted ones (FR-CHAIN-01-25, EX-61 to EX-64, D-54); before that 2026-12-04, draft for the owner: the chain is one graph per run, with impact, orphan, cycle and independent-spec queries and a warning on what rested on a changed row (FR-CHAIN-01-22 to FR-CHAIN-01-29, RULE-12 to RULE-16, EX-42 to EX-60, REQ-46, D-52); before that 2026-12-03, an untagged row fails once every spec resting on the FRD is built, and a trace report (FR-CHAIN-01-19 to FR-CHAIN-01-21, EX-35 to EX-41, RULE-11, REQ-41, D-42); before that 2026-11-26, draft for the owner: the merger check is format 6, approve stamps the local day (EX-33, EX-34, REQ-33), pending rows (D-37), the merger check (D-38) and built specs skipped by drift (D-39), under D-40; before that 2026-11-20, a missing Approval line is a warning, not a failure (FR-CHAIN-01-3, EX-5, DT-2)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -50,6 +50,7 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | FR-CHAIN-01-29 | WHEN | WHEN independent specs are asked for, the system shall group the specs that are not built so that two specs share a group only through a shared path in their Files tables, and specs in different groups are independent. |
 | FR-CHAIN-01-12 | WHEN | WHEN history is asked for a document, the system shall print one line per commit that touched it, newest first, from git, and shall write no file. |
 | FR-CHAIN-01-13 | IF | IF a document carries a version number THEN the lint shall fail it. |
+| FR-CHAIN-01-30 | WHEN | WHEN the Stop hook checks the chain status, the system shall report a drift failure only for a document that differs from HEAD in the working tree and for a document that rests on one, and shall report every other failure of status as before. |
 
 ## Rules and examples
 
@@ -71,6 +72,7 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | RULE-14 | Loose pieces are listed and fail nothing; a cycle of rests-on edges fails. | FR-CHAIN-01-25, FR-CHAIN-01-26, FR-CHAIN-01-27 |
 | RULE-15 | A changed quoted row reports what else rested on it, as a warning and never a failure. | FR-CHAIN-01-28 |
 | RULE-16 | Two specs are independent when they share no path in their Files tables. | FR-CHAIN-01-29 |
+| RULE-17 | A session is stopped for the drift of its own work: a document it changed, or one that rests on a document it changed. A stale document nobody changed never stops it; any other failure of status still does. | FR-CHAIN-01-30 |
 
 | Example | Rule | Kind | Given | When | Then |
 |---|---|---|---|---|---|
@@ -136,6 +138,9 @@ R-CHAIN-3, R-CHAIN-9, R-CHAIN-23, R-CHAIN-24, R-CHAIN-25.
 | EX-62 | RULE-14 | boundary | An accepted request that nothing cites, and a row of the decision register names it | orphans are asked for | it does not list the request |
 | EX-63 | RULE-14 | boundary | A superseded FRD defines EX-1, and no spec quotes it | orphans are asked for | it does not list FRD-01 EX-1 |
 | EX-64 | RULE-14 | boundary | A request whose status is Open, and nothing cites it | orphans are asked for | it does not list the request |
+| EX-65 | RULE-17 | negative | An approved spec fails drift, nobody changed it in the working tree, and the session edited only an unrelated request | the Stop hook runs | it exits 0 and reports nothing about that spec |
+| EX-66 | RULE-17 | positive | An approved FRD is edited in the working tree and an approved spec that rests on it was not edited | the Stop hook runs | it exits 2 and names the spec as suspect because its parent changed |
+| EX-67 | RULE-17 | boundary | An approved document holds an open question and nobody changed it | the Stop hook runs | it exits 2, because that is a failure of status that is not drift |
 | EX-29 | RULE-10 | positive | A built spec quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it reports nothing for that spec |
 | EX-30 | RULE-10 | negative | A spec that is pending quotes a row of an approved FRD, and the row changed after the spec was approved | the drift check runs | it fails the spec as suspect, naming the FRD |
 
@@ -272,3 +277,6 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-70** (EX-62): Given An accepted request that nothing cites, and a row of the decision register names it, when orphans are asked for, then it does not list the request.
 - **AC-71** (EX-63): Given A superseded FRD defines EX-1, and no spec quotes it, when orphans are asked for, then it does not list FRD-01 EX-1.
 - **AC-72** (EX-64): Given A request whose status is Open, and nothing cites it, when orphans are asked for, then it does not list the request.
+- **AC-73** (EX-65): Given An approved spec fails drift, nobody changed it in the working tree, and the session edited only an unrelated request, when the Stop hook runs, then it exits 0 and reports nothing about that spec.
+- **AC-74** (EX-66): Given An approved FRD is edited in the working tree and an approved spec that rests on it was not edited, when the Stop hook runs, then it exits 2 and names the spec as suspect because its parent changed.
+- **AC-75** (EX-67): Given An approved document holds an open question and nobody changed it, when the Stop hook runs, then it exits 2, because that is a failure of status that is not drift.
