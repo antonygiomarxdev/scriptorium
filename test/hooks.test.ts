@@ -3,7 +3,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changesetRule } from "../scripts/pre-commit.ts";
-import { splitDocPath, checksFor, runDocChecks, isChainProject, changedDocs, runTrace } from "../scripts/hook-doc-check.ts";
+import { splitDocPath, checksFor, runDocChecks, isChainProject, changedDocs, runTrace, ownWork } from "../scripts/hook-doc-check.ts";
+import { approve } from "../scripts/drift.ts";
 
 const S = join(import.meta.dir, "..", "scripts");
 const REQ = "# REQ-1: x\n\nStatus: Open\n\n## Summary\n\ns\n\nLast change: 2026-11-20, opened\n\n## Who asked and when\nMarta, 2026-11-12.\n## What they said\n> words\n## The problem behind it\np\n## Evidence\nUnknown\n## Decision\nOpen.\n";
@@ -125,6 +126,7 @@ test("the stop hook warns but does not block again when stop_hook_active is true
   expect(r.err).toContain("Last change");
 }, 60000);
 
+// covers: chain/FRD-01/EX-67
 test("the stop hook fails on the chain status: an approved document holding an open question", () => {
   const root = committed({ "docs/PRODUCT.md": "Status: Approved (2026-11-17)\n## Open questions\nQ-1 who pays?\n" });
   const r = hook("hook-stop.ts", { cwd: root });
@@ -540,4 +542,92 @@ test("pre-commit refuses a commit that changes the bump files without deleting a
   const r = hook("pre-commit.ts", { cwd: root });
   expect(r.code).toBe(1);
   expect(r.out + r.err).toContain("Changeset missing:");
+}, 60000);
+
+// covers: chain/FRD-01/RULE-17
+test("ownWork keeps a drift failure only for a changed document or one resting on a changed one", () => {
+  const root = process.cwd();
+  const SA = "docs/chain/specs/SPEC-01-8-cycle-check.md";
+  const SB = "docs/chain/specs/SPEC-01-9-warn-what-rested-on-a-row.md";
+  const FX = "docs/chain/frd/FRD-15-spec-blockers.md";
+  const FY = "docs/chain/frd/FRD-16-rules-wait-for-own-format.md";
+  const FX_REL = "../frd/FRD-15-spec-blockers.md";
+  const body = "FAIL " + SA + ": body changed since approval: approve it again";
+  const suspect = "FAIL " + SA + ": suspect: " + FX_REL + " changed since approval: clear or approve it again";
+  const row = "FAIL " + SA + ": suspect: " + FX_REL + "#EX-65 changed since approval: clear or approve it again";
+  const gone = "FAIL " + SA + ": suspect: " + FX_REL + " is missing since approval: clear or approve it again";
+  const other = "FAIL docs/PRODUCT.md: an approved document holds an open question";
+  const fails = [body, suspect, row, gone, other];
+  expect(ownWork(root, fails, [])).toEqual([gone, other]); // nobody touched the spec or its parent
+  expect(ownWork(root, fails, [SA])).toEqual([body, suspect, row, gone, other]); // the spec itself changed
+  expect(ownWork(root, fails, [FX])).toEqual([suspect, row, gone, other]); // only the parent changed
+  expect(ownWork(root, fails, [FY])).toEqual([gone, other]); // an unrelated parent changed
+});
+
+// property: chain/FRD-01/EX-65
+test("ownWork: over random change sets, a BODY line is kept iff its spec changed, a SUSPECT or ROW line iff its spec or parent changed", () => {
+  const root = process.cwd();
+  const SA = "docs/chain/specs/SPEC-01-8-cycle-check.md";
+  const SB = "docs/chain/specs/SPEC-01-9-warn-what-rested-on-a-row.md";
+  const FX = "docs/chain/frd/FRD-15-spec-blockers.md";
+  const FX_REL = "../frd/FRD-15-spec-blockers.md";
+  const specs = [SA, SB];
+  const range = (lines: string[], changed: string[]) => ownWork(root, lines, changed);
+  let seed = 0x2f6e2b1;
+  const next = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed;
+  };
+  for (let i = 0; i < 100; i++) {
+    const changed = [SA, SB, FX].filter(() => (next() & 1) === 1);
+    const set = new Set(changed);
+    const lines: string[] = [];
+    const kept: string[] = [];
+    for (const s of specs) {
+      const body = "FAIL " + s + ": body changed since approval: approve it again";
+      const suspect = "FAIL " + s + ": suspect: " + FX_REL + " changed since approval: clear or approve it again";
+      const row = "FAIL " + s + ": suspect: " + FX_REL + "#EX-65 changed since approval: clear or approve it again";
+      lines.push(body, suspect, row);
+      if (set.has(s)) kept.push(body);
+      if (set.has(s) || set.has(FX)) kept.push(suspect, row);
+    }
+    expect(range(lines, changed)).toEqual(kept);
+  }
+});
+
+const P_DOC = "# Product\n\nStatus: Draft\n\n## Summary\n\nA.\n\nLast change: 2026-11-01, x\n\nR-1 the system shall work.\n";
+const P_PRD = "# PRD\n\nStatus: Draft\n\n## Summary\n\nB.\n\nLast change: 2026-11-01, x\n\nThe system shall do RULE-1.\n";
+
+function approvedProject() {
+  const root = project({ "docs/PRODUCT.md": P_DOC, "docs/chain/PRD.md": P_PRD });
+  approve(join(root, "docs/PRODUCT.md"), root, "2026-11-21");
+  approve(join(root, "docs/chain/PRD.md"), root, "2026-11-21");
+  git(root, "init");
+  git(root, "add", ".");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "x");
+  return root;
+}
+
+// covers: chain/FRD-01/EX-65
+test("EX-65: a stale approval nobody changed does not stop the session, and an unrelated new request does not name it", () => {
+  const root = approvedProject();
+  const prdFile = join(root, "docs/chain/PRD.md");
+  writeFileSync(prdFile, readFileSync(prdFile, "utf8").replace("shall do", "should do"));
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-am", "stale prd");
+  mkdirSync(join(root, "docs/requests"), { recursive: true });
+  writeFileSync(join(root, "docs/requests/REQ-2-new.md"), REQ);
+  const r = hook("hook-stop.ts", { cwd: root });
+  expect(r.code).toBe(0);
+  expect(r.err).not.toContain("PRD");
+}, 60000);
+
+// covers: chain/FRD-01/EX-66
+test("EX-66: editing an approved parent in the working tree stops the session and names the untouched spec as suspect", () => {
+  const root = approvedProject();
+  const productFile = join(root, "docs/PRODUCT.md");
+  writeFileSync(productFile, readFileSync(productFile, "utf8").replace("shall work", "shall not work"));
+  const r = hook("hook-stop.ts", { cwd: root });
+  expect(r.code).toBe(2);
+  expect(r.err).toContain("suspect");
+  expect(r.err).toContain("PRD.md");
 }, 60000);
