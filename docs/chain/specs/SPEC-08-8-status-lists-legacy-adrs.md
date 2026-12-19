@@ -1,7 +1,7 @@
 # SPEC-08-8: Status lists an ADR below the cutoff as legacy
 
 Status: Approved (2026-11-21)
-Approval: content DGIGCP5eCSi0; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content DGIGCP5eCSi0; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-3=sHzM-gvbzsF0,FR-CHAIN-08-4=ruk570jHYTKT,FR-CHAIN-08-7=iOo0mXFItoVb,FR-CHAIN-08-11=P1Zs7J39rGsz,RULE-2=5u7yKCg0SCJu,EX-20=ehJ2KsLO_age,EX-21=K3RmkoHvv0xj
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

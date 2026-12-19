@@ -63,3 +63,46 @@ test("in a pull request: body+summary passes, body-only fails, waiver passes, ne
   expect(run(put("docs/a/frd/FRD-01-x.md", doc("n", "n"))).code).toBe(0);
   expect(run(put("docs/GLOSSARY.md", "x\n")).code).toBe(0);
 }, 60000); // each run spawns a dozen processes; Windows needs the time
+
+const BASE = "# T\n\nStatus: Approved (2026-12-01)\nApproval: content aaa; rests on x bbb\n\n## Summary\n\nS\n\n## Build\n\nalpha beta gamma\n";
+
+// covers: chain/FRD-08/EX-38
+test("a change to only the Approval or Status line is not a stale summary", () => {
+  const approvalHead = BASE.replace("Approval: content aaa; rests on x bbb", "Approval: content aaa; rests on x ccc");
+  expect(staleSummary(BASE, approvalHead)).toBe(false);
+  const statusHead = BASE.replace("Status: Approved (2026-12-01)", "Status: Draft");
+  expect(staleSummary(BASE, statusHead)).toBe(false);
+});
+
+// covers: chain/FRD-08/EX-39
+test("a changed word in the Build section with the same Summary is a stale summary", () => {
+  const head = BASE.replace("alpha beta gamma", "alpha delta gamma");
+  expect(staleSummary(BASE, head)).toBe(true);
+});
+
+// property: chain/FRD-08/EX-38
+test("property: rewriting Status and Approval lines passes, changing a Build word fails", () => {
+  let state = 123456789;
+  const rand = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  const token = (prefix: string) => prefix + Math.floor(rand() * 0x100000000).toString(36);
+  const date = () => {
+    const y = 2026 + Math.floor(rand() * 10);
+    const m = 1 + Math.floor(rand() * 12);
+    const d = 1 + Math.floor(rand() * 28);
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  };
+  const words = ["alpha", "beta", "gamma"];
+  for (let i = 0; i < 100; i++) {
+    const status = `Status: ${rand() < 0.5 ? "Draft" : "Approved"} (${date()})`;
+    const approval = `Approval: content ${token("c")}; rests on x ${token("r")}`;
+    const head = BASE.replace(/^Status:.*$/m, status).replace(/^Approval:.*$/m, approval);
+    expect(staleSummary(BASE, head)).toBe(false);
+
+    const at = Math.floor(rand() * words.length);
+    const changed = words.map((w, j) => (j === at ? token("w") : w)).join(" ");
+    expect(staleSummary(BASE, BASE.replace("alpha beta gamma", changed))).toBe(true);
+  }
+});

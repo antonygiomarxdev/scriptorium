@@ -1,7 +1,7 @@
 # SPEC-08-1: An ADR is found as NNNN-name.md too
 
 Status: Approved (2026-11-21)
-Approval: content exNwY9Ng_jKL; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content exNwY9Ng_jKL; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-1=dX2oratCcznC,FR-CHAIN-08-2=WqZw6KpRrX-m,RULE-1=Nb4nrryFrXHU,EX-1=TLYMxK00CFs9,EX-2=BcSpYOeCgsSo,EX-3=7_DZRZf5xBIt
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

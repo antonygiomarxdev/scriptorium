@@ -1,7 +1,7 @@
 # SPEC-08-10: The line cap leaves out the Approval line
 
 Status: Approved (2026-11-22)
-Approval: content CMytYoKPpBNv; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content CMytYoKPpBNv; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-8=wDrXDbHq1nfA,FR-CHAIN-08-9=4YpAPuqE6E76,FR-CHAIN-08-10=LLCc_AgVVmr0,FR-CHAIN-08-12=f33F7rHhqGyG,FR-CHAIN-08-13=UTCnDkRLXXst,FR-CHAIN-08-14=2DP6mB2__zUE,FR-CHAIN-08-5=T2OuLhKEg2lh,FR-CHAIN-08-6=qy0QhB9uIANW,FR-CHAIN-08-19=YUTfv3uzHyDy,RULE-3=z5kseK0LwB6J,EX-24=YG505bdhZ8dN,EX-25=gSdadb4GBDen
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

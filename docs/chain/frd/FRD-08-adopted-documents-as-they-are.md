@@ -1,13 +1,13 @@
 # FRD-08: Adopted documents checked as they are
 
-Status: Approved (2026-11-23)
-Approval: content RtuWFdihKJCj; rests on ../PRD.md ml-3mwDvadhP
+Status: Approved (2026-12-19)
+Approval: content BMfnbBBfaq3i; rests on ../PRD.md ml-3mwDvadhP
 
 ## Summary
 
 A project that adopts the chain keeps its existing ADR file names and its accepted ADRs as they are, and a formatter run at commit does not invalidate an approval. An ADR file may be named NNNN-name.md or ADR-NNNN-name.md, an ADR numbered at or below the cutoff set at adoption is not held to the ADR line cap or template, and the approval fingerprint ignores spacing, blank lines and table padding.
 
-Last change: 2026-11-22, every check reads a document's kind from its path by one rule, so an accepted ADR-NNNN-name.md is not asked for a Last change line (RULE-4, EX-28 to EX-37; owner)
+Last change: 2026-12-19, the summary check of a pull request leaves out the Status and Approval lines as the fingerprint does, so clearing a document needs no waiver (FR-CHAIN-08-19, EX-38, EX-39, REQ-61); before that 2026-11-22, every check reads a document's kind from its path by one rule, so an accepted ADR-NNNN-name.md is not asked for a Last change line (RULE-4, EX-28 to EX-37; owner)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
@@ -39,6 +39,7 @@ R-CHAIN-5, R-CHAIN-6, R-CHAIN-9.
 | FR-CHAIN-08-16 | WHEN | WHEN the summary check runs on an ADR under either name, it shall not ask for a Last change line, and it shall report nothing for an ADR at or below the cutoff. |
 | FR-CHAIN-08-17 | WHEN | WHEN an ADR file is named NNN-name.md, status and the hooks shall check it as an ADR, as the docs lint and the TP check do. |
 | FR-CHAIN-08-18 | always | The shared rule shall always give no kind to a file under the research, retro or decisions folder, whatever its name. |
+| FR-CHAIN-08-19 | WHEN | WHEN the summary check of a pull request compares a document with its base, it shall leave out the same first "Status:" line and first "Approval:" line above the first "## " heading that the fingerprint leaves out. |
 
 ## Rules and examples
 
@@ -46,7 +47,7 @@ R-CHAIN-5, R-CHAIN-6, R-CHAIN-9.
 |---|---|---|
 | RULE-1 | An ADR is found under either name. | FR-CHAIN-08-1, FR-CHAIN-08-2 |
 | RULE-2 | An ADR written before adoption is kept as it is, below a cutoff the project sets. | FR-CHAIN-08-3, FR-CHAIN-08-4, FR-CHAIN-08-7, FR-CHAIN-08-11 |
-| RULE-3 | Formatting and links are not a change. | FR-CHAIN-08-5, FR-CHAIN-08-6, FR-CHAIN-08-8, FR-CHAIN-08-9, FR-CHAIN-08-10, FR-CHAIN-08-12, FR-CHAIN-08-13, FR-CHAIN-08-14 |
+| RULE-3 | Formatting and links are not a change. | FR-CHAIN-08-5, FR-CHAIN-08-6, FR-CHAIN-08-8, FR-CHAIN-08-9, FR-CHAIN-08-10, FR-CHAIN-08-12, FR-CHAIN-08-13, FR-CHAIN-08-14, FR-CHAIN-08-19 |
 | RULE-4 | Every check reads the kind of a document from its path the same way. | FR-CHAIN-08-15, FR-CHAIN-08-16, FR-CHAIN-08-17, FR-CHAIN-08-18 |
 
 | Example | Rule | Kind | Given | When | Then |
@@ -88,6 +89,8 @@ R-CHAIN-5, R-CHAIN-6, R-CHAIN-9.
 | EX-35 | RULE-4 | negative | The files docs/adr/ADR-21-x.md, docs/adr/ADR-0021.md, docs/requests/REQ-notes.md, docs/notes/0021-x.md and docs/chain/frd/FRD-1-x.md | status, the edit hook, the docs lint, trace and the gate read them | none treats any of them as a chain document: status does not list it, the hook runs no check on it, the lint gives it no kind, trace reads no FRD from it and the gate asks for no tests from it |
 | EX-36 | RULE-4 | positive | One path for each kind and each name form, and the paths of EX-35 | the kind of each path is read by the shared rule, by status, by the edit hook and by the docs lint | all four give the same kind, or none, for every path |
 | EX-37 | RULE-4 | negative | The files docs/research/PRD.md, docs/research/frd/FRD-01-a.md, docs/retro/specs/SPEC-01-1-a.md and docs/decisions/adr/ADR-001-a.md | status, the edit hook and the docs lint read them | none treats any of them as a chain document, as status already skips the research, retro and decisions folders |
+| EX-38 | RULE-3 | boundary | A pull request changes only the "Approval:" line of an approved spec, as clearing it does, and its Summary is the same | the summary check runs | it passes that spec and asks for no waiver line |
+| EX-39 | RULE-3 | negative | A pull request changes one word of the body of the same spec and not its Summary | the summary check runs | it fails that spec and names the waiver line |
 
 ## Decision table
 n/a: each rule is one condition; the examples cover them.
@@ -161,3 +164,5 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-35** (EX-35): Given The files docs/adr/ADR-21-x.md, docs/adr/ADR-0021.md, docs/requests/REQ-notes.md, docs/notes/0021-x.md and docs/chain/frd/FRD-1-x.md, when status, the edit hook, the docs lint, trace and the gate read them, then none treats any of them as a chain document: status does not list it, the hook runs no check on it, the lint gives it no kind, trace reads no FRD from it and the gate asks for no tests from it.
 - **AC-36** (EX-36): Given One path for each kind and each name form, and the paths of EX-35, when the kind of each path is read by the shared rule, by status, by the edit hook and by the docs lint, then all four give the same kind, or none, for every path.
 - **AC-37** (EX-37): Given The files docs/research/PRD.md, docs/research/frd/FRD-01-a.md, docs/retro/specs/SPEC-01-1-a.md and docs/decisions/adr/ADR-001-a.md, when status, the edit hook and the docs lint read them, then none treats any of them as a chain document, as status already skips the research, retro and decisions folders.
+- **AC-38** (EX-38): Given A pull request changes only the "Approval:" line of an approved spec, as clearing it does, and its Summary is the same, when the summary check runs, then it passes that spec and asks for no waiver line.
+- **AC-39** (EX-39): Given A pull request changes one word of the body of the same spec and not its Summary, when the summary check runs, then it fails that spec and names the waiver line.

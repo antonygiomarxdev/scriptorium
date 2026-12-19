@@ -1,7 +1,7 @@
 # SPEC-08-5: A Links line is not part of the approval
 
 Status: Approved (2026-11-21)
-Approval: content n7HJ0OpCgIMS; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content n7HJ0OpCgIMS; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-8=wDrXDbHq1nfA,FR-CHAIN-08-9=4YpAPuqE6E76,FR-CHAIN-08-10=LLCc_AgVVmr0,FR-CHAIN-08-12=f33F7rHhqGyG,FR-CHAIN-08-13=UTCnDkRLXXst,FR-CHAIN-08-14=2DP6mB2__zUE,FR-CHAIN-08-5=T2OuLhKEg2lh,FR-CHAIN-08-6=qy0QhB9uIANW,FR-CHAIN-08-19=YUTfv3uzHyDy,RULE-3=z5kseK0LwB6J,EX-12=0Tx3P6DxQD5a,EX-13=a_GSs4q0QxcX,EX-14=VfgPSxY2rHCF,EX-15=Lah1woCfJVc6
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

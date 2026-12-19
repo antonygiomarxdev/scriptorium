@@ -1,7 +1,7 @@
 # SPEC-08-2: ADRs below the adoption cutoff are kept as they are
 
 Status: Approved (2026-11-21)
-Approval: content wRJOZCjwQxR5; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content wRJOZCjwQxR5; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-3=sHzM-gvbzsF0,FR-CHAIN-08-4=ruk570jHYTKT,FR-CHAIN-08-7=iOo0mXFItoVb,FR-CHAIN-08-11=P1Zs7J39rGsz,RULE-2=5u7yKCg0SCJu,EX-4=MFHvKDsU9bQS,EX-5=sfdybIRG2pjU,EX-6=r64mLefq4RD1,EX-7=sgA1gYH5FCjZ,EX-11=wRWjevozhBnt
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 
