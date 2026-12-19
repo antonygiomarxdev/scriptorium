@@ -1,7 +1,7 @@
 # SPEC-08-15: The gate uses the one kind rule, and the rule is in the mutation map
 
 Status: Approved (2026-11-23)
-Approval: content wMGKg6ebkFCS; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content wMGKg6ebkFCS; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-15=Yfe3oJ-U1p_a,FR-CHAIN-08-16=vjcr4c_iSjtg,FR-CHAIN-08-17=kKAsfk5gGK2W,FR-CHAIN-08-18=OglW9ZjfgZa3,RULE-4=VdoLWcWQFjED,EX-35=latvqyBr9lSX
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

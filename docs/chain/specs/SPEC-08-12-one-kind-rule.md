@@ -1,7 +1,7 @@
 # SPEC-08-12: One rule reads the kind of a document from its path
 
 Status: Approved (2026-11-23)
-Approval: content 1AZnGUtQwDmZ; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content 1AZnGUtQwDmZ; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-15=Yfe3oJ-U1p_a,FR-CHAIN-08-16=vjcr4c_iSjtg,FR-CHAIN-08-17=kKAsfk5gGK2W,FR-CHAIN-08-18=OglW9ZjfgZa3,RULE-4=VdoLWcWQFjED,EX-28=EpWeePaQqCtk,EX-29=2uBSCrKnCPbo,EX-30=HL5_zDG0tCsc,EX-31=NynMlebKSCMJ,EX-32=sfvbpb5xf8oE,EX-37=Gbx47LxyiRcy
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 

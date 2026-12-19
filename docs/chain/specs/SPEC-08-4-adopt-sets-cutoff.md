@@ -1,7 +1,7 @@
 # SPEC-08-4: Adoption sets the legacy ADR cutoff
 
 Status: Approved (2026-11-21)
-Approval: content ppOUBNjRkm0g; rests on ../frd/FRD-08-adopted-documents-as-they-are.md RtuWFdihKJCj
+Approval: content ppOUBNjRkm0g; rows ../frd/FRD-08-adopted-documents-as-they-are.md FR-CHAIN-08-3=sHzM-gvbzsF0,FR-CHAIN-08-4=ruk570jHYTKT,FR-CHAIN-08-7=iOo0mXFItoVb,FR-CHAIN-08-11=P1Zs7J39rGsz,RULE-2=5u7yKCg0SCJu,EX-4=MFHvKDsU9bQS,EX-7=sgA1gYH5FCjZ
 Rests on: ../frd/FRD-08-adopted-documents-as-they-are.md
 Blocked by: none
 
