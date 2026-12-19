@@ -25,7 +25,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-6 | Lead | The lead wrote text or code with no review against its source. | 6 | judgment: the lead's own text has no source a tool can read | 2026-12-10 |
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
 | C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 7 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
-| C-9 | Check | Two checks apply the same rule differently. | 7 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
+| C-9 | Check | Two checks apply the same rule differently. | 8 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
 | C-10 | Check | A document error no check catches. | 10 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
@@ -157,3 +157,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-118 | 2026-12-18 | SPEC-01-16 | C-10 | Adding the id SC-1 to a Decision bullet of REQ-56 failed the CI summary job (body changed, Summary did not); nothing runs summary-diff before the push, so it showed only on the pull request, and the fix needed a PR line and a new commit. |
 | R-119 | 2026-12-18 | REQ-57 | C-8 | The lead wrote the feedback duty (record an R-n row when a step fails) and then did not do it: a CI failure and a writer run that wrote nothing went unrecorded until the owner asked. The rule lives only in the skill text; nothing reminds the lead at the moment a step fails. |
 | R-120 | 2026-12-18 | SPEC-15-7 | C-10 | The writer's two files failed `biome format` (one line wrapped, one extra pair of parentheses); the Done when command `bun test test/drift.test.ts` does not run it, so the lead found it only by running format:check by hand. |
+| R-121 | 2026-12-19 | SPEC-01-13 | C-9 | `clear` on 12 specs rewrote only their Approval line; the fingerprint ignores that line but `summary-diff` counted it as a changed body, so the `summary` CI job failed. Worked around with a PR line; the rule should be one. |

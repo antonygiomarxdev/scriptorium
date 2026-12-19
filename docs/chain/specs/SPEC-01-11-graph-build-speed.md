@@ -1,7 +1,7 @@
 # SPEC-01-11: Fingerprints and the graph build fast
 
 Status: Approved (2026-12-04)
-Approval: content 6FnXqlNE3qbi; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content 6FnXqlNE3qbi; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-1=o_3W446UVQQS,FR-CHAIN-01-22=HqBAbTMkdoYw,FR-CHAIN-01-23=FGIUONpOvIIt,RULE-1=IyEpvEsY5WjE,RULE-12=GHr71KmOD7Kg,EX-59=ukViuAkGXuNB,EX-60=-lfV7j66WoZU
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Fix of: REQ-46
 Blocked by: none

@@ -1,7 +1,7 @@
 # SPEC-01-10: Which specs are independent
 
 Status: Approved (2026-12-04)
-Approval: content vQb2Kw7MHp3W; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content vQb2Kw7MHp3W; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-29=G914UQykcbB5,RULE-16=E9mrBqqibrE4,EX-56=RQP3hClbtbPF,EX-57=mPf4vLuBaYpZ,EX-58=1_TUv9D2TSc1
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Blocked by: none
 

@@ -1,7 +1,7 @@
 # SPEC-01-7: Impact of a row, and the orphans
 
 Status: Approved (2026-12-04)
-Approval: content EfGpZqANakCx; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content EfGpZqANakCx; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-1=o_3W446UVQQS,FR-CHAIN-01-22=HqBAbTMkdoYw,FR-CHAIN-01-23=FGIUONpOvIIt,FR-CHAIN-01-24=OgN-3EAowqIr,FR-CHAIN-01-25=z_e6pnkQz1eo,FR-CHAIN-01-26=hCUGWi7Rjnxw,FR-CHAIN-01-27=O8k--HuPH5FX,RULE-1=IyEpvEsY5WjE,RULE-12=GHr71KmOD7Kg,RULE-13=_U66CvALVjD9,RULE-14=IXWrAZt2CiFb,EX-1=x1YFAtpY1-mM,EX-2=DIAZthQ10MAn,EX-42=-EZXMJ11swlA,EX-46=rspdiht0NP-p,EX-47=ZOXyKFdZSFUs,EX-48=Idw3NKTJ9jxR,EX-49=6iqX45jBcj-6,EX-50=UsXqVY00CS6I,EX-51=gyboDMDmxEfY
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Blocked by: none
 

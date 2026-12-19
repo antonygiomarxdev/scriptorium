@@ -1,7 +1,7 @@
 # SPEC-01-12: Orphans count what specs and decisions cite
 
 Status: Approved (2026-12-04)
-Approval: content kBMBBKf61Xup; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content kBMBBKf61Xup; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-1=o_3W446UVQQS,FR-CHAIN-01-25=z_e6pnkQz1eo,FR-CHAIN-01-26=hCUGWi7Rjnxw,FR-CHAIN-01-27=O8k--HuPH5FX,RULE-1=IyEpvEsY5WjE,RULE-14=IXWrAZt2CiFb,EX-1=x1YFAtpY1-mM,EX-61=GNc6R5_g6zUr,EX-62=Po_ukvMDvNtu,EX-63=VLBSa55e2gae,EX-64=kJvUThfLldeN
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Blocked by: none
 
