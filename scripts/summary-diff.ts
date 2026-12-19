@@ -11,6 +11,12 @@ const SKIP = /(^|\/)(GLOSSARY|INVARIANTS|CROSS-CUTTING|CHECKS|DECISIONS|RETRO)\.
 // The "## Summary" section and everything else, line endings normalized.
 export function split(text: string): { summary: string; body: string } {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const h2 = lines.findIndex((l) => l.startsWith("## "));
+  const limit = h2 < 0 ? lines.length : h2;
+  for (const prefix of ["Status:", "Approval:"]) {
+    const i = lines.findIndex((l, i) => i < limit && l.startsWith(prefix));
+    if (i >= 0) lines.splice(i, 1);
+  }
   const at = lines.findIndex((l) => /^## Summary\s*$/.test(l));
   if (at < 0) return { summary: "", body: lines.join("\n").trim() };
   let end = lines.findIndex((l, i) => i > at && /^## /.test(l));
