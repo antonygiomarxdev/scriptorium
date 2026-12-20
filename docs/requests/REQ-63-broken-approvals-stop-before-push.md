@@ -1,12 +1,12 @@
 # REQ-63: A change that breaks approved documents is stopped before it leaves the machine
 
-Status: Open
+Status: Accepted
 
 ## Summary
 
 A branch in another adopting project deleted files that four approved specs cite in their done-when command. Every approval broke, nothing stopped the push, the branch was merged, and the next session there was blocked in documents it never touched (issue 75). The ask is a layered guard so the change that breaks approvals is the change that fails. The analysis is below; the decisions are the owner's and are still open.
 
-Last change: 2026-12-20, opened after the owner said yes to a design question from another session; analysis written, decisions open
+Last change: 2026-12-20, accepted by the owner (D-70) with one principle: the session that makes a change answers for what it breaks, before it leaves the machine
 
 ## Who asked and when
 A session of another adopting project, 2026-12-20, by a cross-session message, asking how Scriptorium should stop this. The owner, 2026-12-20, said yes to opening this request and asked that the part be analyzed with care because it is delicate.
@@ -29,9 +29,9 @@ The break happened in a change that touched no approved document by name: it del
 - Failing closed on the hook's own error would stop every push of every project when the hook breaks. Failing open with a warning leaves the pull request run as the hard guard.
 
 ## Decision
-Open for the owner. The lead recommends:
-- SD-1: ship a documented CI step first, then the push hook.
-- SD-2: the hook blocks only failures not present at the base, and warns about the rest.
+Accepted, owner 2026-12-20, D-70. The owner's principle: finding the break after the merge leaves nobody answerable; the session that deletes or renames, who holds the context, answers for the effect, even when it did not know it. So the check sits where that session works, and the pull request run is the net.
+- SD-1: both layers ship: the push hook, where the author answers, and a documented CI step as the net. Neither waits for the other.
+- SD-2: the hook blocks only failures not present at the base, and warns about the rest. Its message names the change that caused each one, such as the deleted file a spec cites, so the author knows what to restore or bring to the owner.
 - SD-3: the hook sits in the plugin, and fails open with a warning on its own error.
 - SD-4: an optional git pre-push stays a documented extra.
 - Not in this request: the re-stamp of mechanical renames asked in issue 75 and issue 61 (a separate request).
