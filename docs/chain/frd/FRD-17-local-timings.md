@@ -1,12 +1,13 @@
 # FRD-17: The checks log how long they take, on this computer only
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content KygEJejEXE2J; rests on ../PRD.md snoj6U6VBf57
 
 ## Summary
 
 A project can turn on a local log of how long `drift`, `approve`, `clear` and `spec` take, and `check.ts timings` summarizes it, so the team sees what a parent change costs in time and documents. A record holds six fields and no file or project names, goes to a file outside the repository and never leaves the computer. A failure to write it never changes a check's result.
 
-Last change: 2026-12-20, second independent review closed: exact record values, the mark of a shallow clone, paths that resolve, output lines, consecutive re-approvals and examples that build the same on every system (D-71)
+Last change: 2026-12-20, approved by the owner after two independent reviews (D-71)
 
 One feature of the [slice PRD](../PRD.md). Every row has an id; tests, specs and review findings cite the ids.
 
