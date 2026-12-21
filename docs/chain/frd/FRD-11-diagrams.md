@@ -1,7 +1,7 @@
 # FRD-11: Diagrams where they explain
 
 Status: Approved (2026-11-26)
-Approval: content qfR-j-oUKtrv; rests on ../PRD.md ml-3mwDvadhP
+Approval: content qfR-j-oUKtrv; rests on ../PRD.md snoj6U6VBf57
 
 ## Summary
 

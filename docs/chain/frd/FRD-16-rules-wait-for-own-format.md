@@ -1,7 +1,7 @@
 # FRD-16: A new format's rules wait until Scriptorium reaches the one before
 
 Status: Approved (2026-12-17)
-Approval: content wfayJNc3HzYk; rests on ../PRD.md ml-3mwDvadhP
+Approval: content wfayJNc3HzYk; rests on ../PRD.md snoj6U6VBf57
 
 ## Summary
 
