@@ -33,3 +33,8 @@ Each red run is one small spec of a fix: the failing job is the row, its command
 ## Releases
 
 Every change a user would notice adds a changeset (`bunx changeset`); a change no user notices adds `bunx changeset --empty`. Where `.changeset/config.json` exists, pre-commit fails a commit that changes code without one (L-15).
+
+## If it fails
+
+If this step failed, or a rule above was unclear or wrong, follow `/scriptorium:feedback`.
+Record it in the project's rework queue before you go on.

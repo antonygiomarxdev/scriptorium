@@ -211,7 +211,7 @@ test("EX-8: a copy of the workflow without the step fails and names it", () => {
 });
 
 // chain skills that already carry the block; each later spec adds names
-const WITH_BLOCK = ["request"];
+const WITH_BLOCK = ["request", "ops", "review"];
 
 function ifItFails(text: string): string[] {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
