@@ -1,6 +1,7 @@
 # Technical Proposal: Local timings
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content uXP3EPPb93_4; rests on ../frd/FRD-17-local-timings.md KygEJejEXE2J; rests on ../../tp/TP.md XKvea265SMiM
 
 ## Summary
 
@@ -9,7 +10,7 @@ The file is `timings.log` in `.scriptorium` of the home folder unless SCRIPTORIU
 The project mark is the first 8 characters of the oldest root commit id (FR-CHAIN-17-4).
 The summary reads the whole file and prints medians per command and chain size, then re-approval runs per mark (FR-CHAIN-17-9, FR-CHAIN-17-10).
 
-Last change: 2026-12-21, first draft
+Last change: 2026-12-21, approved by the owner
 
 Rests on [FRD-17](../frd/FRD-17-local-timings.md); the cross-cutting choices are in [the cross-cutting TP](../../tp/TP.md).
 
