@@ -51,3 +51,8 @@ At most three rounds. If findings remain after round 3, stop and give the owner 
 ## Output
 
 A verdict (PASS or FAIL), the findings table, the rounds used, and the log: one row per finding with Step and Cause, kept with the pull request. Each finding is also a row of the rework queue (`docs/metrics/rework.md`) with one cause; a cause found twice with no prevention blocks until `/scriptorium:rework` plans one. A reviewer is measured too: if re-running you on the unchanged change gives different FAILs, report that as noise.
+
+## If it fails
+
+If this step failed, or a rule above was unclear or wrong, follow `/scriptorium:feedback`.
+Record it in the project's rework queue before you go on.
