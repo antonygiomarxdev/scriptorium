@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as mutation from "../scripts/mutation.ts";
@@ -97,10 +97,15 @@ test("every test file the map names exists", () => {
   expect(map).toBeDefined();
   const entries = Object.entries(map as Record<string, string | string[]>);
   expect(entries.length).toBeGreaterThan(5);
+  const validKey = (k: string) => /^(scripts|src\/[^/]+)\/[^/]+\.ts$/.test(k);
   for (const [script, tests] of entries) {
-    expect(script.startsWith("scripts/")).toBe(true);
+    expect(validKey(script)).toBe(true);
     for (const f of ([] as string[]).concat(tests)) expect([f, existsSync(join(ROOT, f))]).toEqual([f, true]);
   }
+  expect(validKey("scripts/check.ts")).toBe(true);
+  expect(validKey("src/ops/check.ts")).toBe(true);
+  expect(validKey("src/check.ts")).toBe(false);
+  expect(validKey("lib/check.ts")).toBe(false);
 });
 
 // MUT-3
@@ -217,6 +222,55 @@ test("unmapped() with no argument reads the scripts folder: a new script there i
     expect(unmapped()).toEqual(["scripts/zz-unmapped-probe.ts"]);
   } finally {
     rmSync(probe, { force: true });
+  }
+  expect(unmapped()).toEqual([]);
+});
+
+// covers: ops/REQ-64/SD-4
+test("unmapped() with no argument reads the src folder: a new domain file there is reported", () => {
+  const srcRoot = join(ROOT, "src");
+  const madeSrc = !existsSync(srcRoot);
+  const domain = join(srcRoot, "zz-probe");
+  mkdirSync(domain, { recursive: true });
+  try {
+    writeFileSync(join(domain, "part.ts"), "export {};\n");
+    expect(unmapped()).toEqual(["src/zz-probe/part.ts"]);
+  } finally {
+    rmSync(domain, { recursive: true, force: true });
+    if (madeSrc) rmSync(srcRoot, { recursive: true, force: true });
+  }
+  expect(unmapped()).toEqual([]);
+});
+
+// covers: ops/REQ-64/SD-4
+test("unmapped() with no argument reads index.ts in a src domain folder too", () => {
+  const srcRoot = join(ROOT, "src");
+  const madeSrc = !existsSync(srcRoot);
+  const domain = join(srcRoot, "zz-probe");
+  mkdirSync(domain, { recursive: true });
+  try {
+    writeFileSync(join(domain, "index.ts"), "export {};\n");
+    expect(unmapped()).toEqual(["src/zz-probe/index.ts"]);
+  } finally {
+    rmSync(domain, { recursive: true, force: true });
+    if (madeSrc) rmSync(srcRoot, { recursive: true, force: true });
+  }
+  expect(unmapped()).toEqual([]);
+});
+
+// covers: ops/REQ-64/SD-4
+test("unmapped() with no argument returns src files sorted", () => {
+  const srcRoot = join(ROOT, "src");
+  const madeSrc = !existsSync(srcRoot);
+  const domain = join(srcRoot, "zz-probe");
+  mkdirSync(domain, { recursive: true });
+  try {
+    writeFileSync(join(domain, "part.ts"), "export {};\n");
+    writeFileSync(join(domain, "index.ts"), "export {};\n");
+    expect(unmapped()).toEqual(["src/zz-probe/index.ts", "src/zz-probe/part.ts"]);
+  } finally {
+    rmSync(domain, { recursive: true, force: true });
+    if (madeSrc) rmSync(srcRoot, { recursive: true, force: true });
   }
   expect(unmapped()).toEqual([]);
 });

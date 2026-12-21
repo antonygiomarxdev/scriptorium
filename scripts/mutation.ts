@@ -34,12 +34,24 @@ export const MAP: Record<string, string[]> = {
 };
 
 const ROOT = join(import.meta.dir, "..");
-const onDisk = (): string[] =>
-  readdirSync(join(ROOT, "scripts"))
-    .filter((f) => f.endsWith(".ts"))
-    .map((f) => "scripts/" + f);
+const onDisk = (): string[] => {
+  const scripts = readdirSync(join(ROOT, "scripts"), { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".ts"))
+    .map((e) => "scripts/" + e.name);
+  const srcDir = join(ROOT, "src");
+  const src = existsSync(srcDir)
+    ? readdirSync(srcDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .flatMap((domain) =>
+          readdirSync(join(srcDir, domain.name), { withFileTypes: true })
+            .filter((e) => e.isFile() && e.name.endsWith(".ts"))
+            .map((e) => "src/" + domain.name + "/" + e.name),
+        )
+    : [];
+  return [...scripts, ...src].sort();
+};
 
-// The scripts (default: every scripts/*.ts) with no entry in the map.
+// The scripts and src/<domain>/*.ts files (default: every scripts/*.ts and src/<domain>/*.ts) with no entry in the map.
 export const unmapped = (files: string[] = onDisk()): string[] => files.filter((f) => !MAP[f]);
 
 type Report = { files?: Record<string, { mutants?: { status: string; mutatorName: string; location: { start: { line: number } } }[] }> };
