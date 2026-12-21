@@ -1,0 +1,42 @@
+# SPEC-01-18: The typecheck and the package see src/
+
+Status: Draft
+Rests on: ../../requests/REQ-64-organise-the-code-by-domain.md
+Blocked by: none
+
+## Summary
+
+One run: name `src` in the `include` list of `tsconfig.json` and in the `files` list of `package.json`, and add a test that reads both. Before this, code placed in `src/` would not be type-checked or published. It answers REQ-64 SD-3 and TD-8 of the cross-cutting TP.
+
+Last change: 2026-12-21, first draft
+
+One spec is one agent run: at most 80 lines, 3 files and one done command. Too big: split it into another spec, never add context. A spec decides nothing new.
+
+## Rows
+- SD-3: the typecheck and the package see `src/`: `tsconfig.json` `include` and the `files` list of `package.json` name it.
+
+## Files
+| Path | Create or change | Holds |
+|---|---|---|
+| `tsconfig.json` | Change | `include` lists `scripts`, `test` and `src` (SD-3) |
+| `package.json` | Change | `files` lists `scripts` and `src` (SD-3) |
+| `test/src-root.test.ts` | Create | Two tests that read the two lists (SD-3) |
+| `.changeset/src-root.md` | Create | A patch changeset: the published package now includes the `src` folder |
+
+## Reuses
+Nothing to reuse: two list edits and one new test.
+
+## Tests first
+SD-3: a new `test/src-root.test.ts`, tagged `covers: ops/REQ-64/SD-3`, written first and watched failing. Test 1 reads `tsconfig.json` (parse with `JSON.parse`) and expects `include` to contain `"src"`, `"scripts"` and `"test"`. Test 2 reads `package.json` and expects `files` to contain `"src"` and `"scripts"`. A mutant that removes `"src"` from either list fails the matching test.
+
+## Build
+In `tsconfig.json` change `"include": ["scripts", "test"]` to `"include": ["scripts", "src", "test"]`. In `package.json` change `"files": ["scripts"]` to `"files": ["scripts", "src"]`. Keep the file formatting as it is. The changeset names `@antonygiomarxdev/scriptorium` with `patch`.
+
+## Done when
+`bun test test/src-root.test.ts && bun run typecheck`
+
+## Out of scope
+The mutation map (SPEC-01-19), the border test (SPEC-01-20), and creating any file under `src/`.
+
+## Open questions
+None.
