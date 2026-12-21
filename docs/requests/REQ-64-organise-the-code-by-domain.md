@@ -26,7 +26,7 @@ Every new part of Scriptorium has gone into `scripts/` as one more file, so noth
 Accepted, owner 2026-12-21, D-72.
 - SD-1: new code goes in `src/<domain>/`, one file per part. Entry points that the plugin manifest, the hooks, the skills and CI call by path stay in `scripts/`.
 - SD-2: FRD-17 is built in `src/timings/`.
-- SD-3: the typecheck and the package see `src/`: `tsconfig.json` `include` and the `files` list of `package.json` name it.
+- SD-3: the typecheck, the package and the examples run of CI see `src/`: `tsconfig.json` `include`, the `files` list of `package.json` and the folder pattern that starts the examples run in `.github/workflows/ci.yml` name it.
 - SD-4: the nightly mutation list reads `src/<domain>/*.ts` as it reads `scripts/*.ts`, so a part with no map entry is reported as unmapped.
 - SD-5: a test fails on a skipped door (an import of `src/<domain>/` that is not its `index.ts`, from outside the domain), on a cycle between domains, and on an import from `src/` into `scripts/` other than the shared helpers `format.ts` and `paths.ts`, until a later move puts them in a domain.
 - SD-6: the files of `scripts/` move one domain at a time, each move its own small spec, because a move touches the Files table of every approved spec that names the file. The domains and the move order are decided when this part starts.

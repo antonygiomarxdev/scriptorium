@@ -6,14 +6,14 @@ Blocked by: none
 
 ## Summary
 
-One run: name `src` in the `include` list of `tsconfig.json` and in the `files` list of `package.json`, and add a test that reads both. Before this, code placed in `src/` would not be type-checked or published. It answers REQ-64 SD-3 and TD-8 of the cross-cutting TP.
+One run: name `src` in the `include` list of `tsconfig.json`, and in the `files` list of `package.json`, and add a test that reads both. Before this, code placed in `src/` would not be type-checked or published. The examples run of CI is SPEC-01-21. It answers REQ-64 SD-3 and TD-8 of the cross-cutting TP.
 
 Last change: 2026-12-21, first draft
 
 One spec is one agent run: at most 80 lines, 3 files and one done command. Too big: split it into another spec, never add context. A spec decides nothing new.
 
 ## Rows
-- SD-3: the typecheck and the package see `src/`: `tsconfig.json` `include` and the `files` list of `package.json` name it.
+- SD-3: the typecheck, the package and the examples run of CI see `src/`: `tsconfig.json` `include`, the `files` list of `package.json` and the folder pattern that starts the examples run in `.github/workflows/ci.yml` name it.
 
 ## Files
 | Path | Create or change | Holds |
@@ -36,7 +36,7 @@ In `tsconfig.json` change `"include": ["scripts", "test"]` to `"include": ["scri
 `bun test test/src-root.test.ts && bun run typecheck`
 
 ## Out of scope
-The mutation map (SPEC-01-19), the border test (SPEC-01-20), and creating any file under `src/`.
+The examples run (SPEC-01-21), the mutation list (SPEC-01-19), the border test (SPEC-01-20), and creating any file under `src/`.
 
 ## Open questions
 None.

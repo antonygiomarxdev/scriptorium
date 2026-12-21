@@ -27,7 +27,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 - Precedent: the MUT-2 test in `test/mutation.test.ts` that writes a probe file, expects it listed and removes it in `finally`; copy its pattern.
 
 ## Tests first
-SD-4: in `test/mutation.test.ts`, written first and watched failing, tagged `covers: ops/REQ-64/SD-4`. The probe test creates a file `part.ts` in a new folder `zz-probe` of the `src` folder at the repository root (`mkdirSync`, both removed in `finally`), and expects `unmapped()` to equal the one path `src`, a slash, `zz-probe`, a slash and `part.ts`; afterwards `unmapped()` is `[]` again. A second case: a file `index.ts` in the same folder is listed too. A mutant that reads only `scripts/` fails both.
+SD-4: in `test/mutation.test.ts`, written first and watched failing, tagged `covers: ops/REQ-64/SD-4`. The probe test creates a file `part.ts` in a new folder `zz-probe` of the `src` folder at the repository root (`mkdirSync`, both removed in `finally`), and expects `unmapped()` to equal the one path `src`, a slash, `zz-probe`, a slash and `part.ts`; afterwards `unmapped()` is `[]` again. A second case: a file `index.ts` in the same folder is listed too. A mutant that reads only `scripts/` fails both. The tests already there, which run with no `src` folder, stay green.
 
 ## Build
 ```ts
