@@ -1,7 +1,6 @@
 # Technical Proposal: Local timings
 
-Status: Approved (2026-12-21)
-Approval: content uXP3EPPb93_4; rests on ../frd/FRD-17-local-timings.md KygEJejEXE2J; rests on ../../tp/TP.md XKvea265SMiM
+Status: Draft
 
 ## Summary
 
@@ -10,7 +9,7 @@ The file is `timings.log` in `.scriptorium` of the home folder unless SCRIPTORIU
 The project mark is the first 8 characters of the oldest root commit id (FR-CHAIN-17-4).
 The summary reads the whole file and prints medians per command and chain size, then re-approval runs per mark (FR-CHAIN-17-9, FR-CHAIN-17-10).
 
-Last change: 2026-12-21, approved by the owner
+Last change: 2026-12-21, code moved to src/timings/ with one file per part (TD-8 of the cross-cutting TP), awaiting approval
 
 Rests on [FRD-17](../frd/FRD-17-local-timings.md); the cross-cutting choices are in [the cross-cutting TP](../../tp/TP.md).
 
@@ -72,7 +71,7 @@ Chosen: Option A, because 3.3 MB is read in one call, the summary needs all reco
 flowchart TD
   A["check.ts main block: timer starts"] --> B["drift, approve, clear or spec runs"]
   B --> C["process exit handler registered once"]
-  C --> D["scripts/timings.ts"]
+  C --> D["src/timings/"]
   D --> E["config key timings"]
   D --> F["git: root commits, shallow check"]
   D --> G["timings file: append one line"]
@@ -82,7 +81,7 @@ flowchart TD
 
 The main block of scripts/check.ts starts the timer at its top, registers the exit handler once when the command is one of the four, and gets a new `timings` line in the USAGE list and a new branch that calls the summary and exits 0. The `project` constant at the top of the main block is the root given to `status`, `drift`, `trace` and `migrate`, else the project folder above the document in the first argument, else "."; the handler reads the config and counts from `project`. `approve` and `clear` compute their own root in their branch with `projectRoot(a)` and the fallback argument `b`, which equals `project` whenever the document path has a `docs/` folder above it, as in every example; the spec writer confirms the root for the fallback form. scripts/cli.ts spawns check.ts with the command name for any command that is not in `OWN`, so `timings` already reaches check.ts; the spec writer reads cli.ts to decide whether its usage line needs `timings`.
 
-The new file scripts/timings.ts holds four parts and never calls `process.exit`: the config key reader (`timings` true, using `CONFIG` from format.ts), the mark (git root commits and the shallow check), the path test (`realpath` plus `path.relative`), and the record and summary (build and append one line; read, validate, bucket, median, re-approval runs). check.ts only registers the handler and dispatches `timings`.
+The new folder `src/timings/` (TD-8 of the cross-cutting TP) holds one file per part and no part calls `process.exit`: `config.ts` (the config key reader, `timings` true, using `CONFIG` from format.ts, the file path and the path test with `realpath` plus `path.relative`), `mark.ts` (git root commits and the shallow check), `record.ts` (build and append one line, and the warnings), `summary.ts` (read, validate, bucket, median) and `runs.ts` (re-approval runs). check.ts only registers the handler and dispatches `timings`. Tests sit flat in `test/`, one file per part: `test/timings-config.test.ts`, `test/timings-mark.test.ts` and so on, because `scripts/affected.ts` places only `test/<name>.test.ts`.
 
 The exit handler: when the command is one of the four, it reads `timings` from the config of `project`; when that is true it computes the duration from the timer, the document count from `chainStatus(project).docs.length`, the suspect count as the number of entries of `driftReport(project)` whose cause is "parent", and the mark, checks the path, and appends one record. All of it sits in try/catch: a throw writes nothing and prints nothing.
 
@@ -120,7 +119,7 @@ File growth is accepted: about 3.3 MB after a year of 100 runs a day; rotation i
 
 ## Testing
 
-Tests first, written from the FRD-17 examples EX-1 to EX-31 without the code in view, in `test/timings.test.ts` (one file per module, beside `test/drift.test.ts` and `test/format-wait.test.ts`). Each test carries a `// covers: chain/FRD-17/EX-n` tag, one tag per example.
+Tests first, written from the FRD-17 examples EX-1 to EX-31 without the code in view, in one test file per part, `test/timings-<part>.test.ts`, beside `test/drift.test.ts` and `test/format-wait.test.ts`. Each test carries a `// covers: chain/FRD-17/EX-n` tag, one tag per example.
 
 Groups: the write side, EX-1 to EX-20 and EX-30; the summary side, EX-21 to EX-29; and no network, EX-31. Each test makes `<tmp>/repo` and `<tmp>/home`, sets HOME and USERPROFILE in the environment of the spawned command so the real home is never touched, and `<tmp>` is the fresh folder of the FRD examples. EX-11 uses a second clone, EX-12 a repository with no commit, EX-13 a shallow clone. The repository's tests run check.ts as a subprocess with Bun.spawn or spawnSync, and some with a `--preload` file (see test/check.test.ts, test/graph.test.ts, test/drift.test.ts). For EX-30 and EX-31 the test uses a preload of that kind: the test replaces the network functions it can reach and counts the calls, making each call throw for EX-30.
 
@@ -132,6 +131,7 @@ Gates: `bun test`, `bun run typecheck`, and `bun scripts/check.ts trace`, which 
 - Computing the document and suspect counts again adds time to a project with `timings` on: `chainStatus` and `driftReport` read the chain at the end of the run. FRD-17 QC-2 bounds the added time at 100 ms, measured once at approval, not in CI.
 - A document edited after approval (cause "body") is not counted as suspect: the FRD text of FR-CHAIN-17-3 says "suspect" and the drift report calls the parent cause "suspect", so the count is the parent cause only.
 - `git` missing on PATH: no mark, so no record. FR-CHAIN-17-5 names a repository with no commit; a missing git fails the same way and the FRD does not name that case.
+- `src/` is a new root: `tsconfig.json` `include`, the `files` list of `package.json` and the mutation map of `scripts/mutation.ts` (`onDisk` reads only `scripts/`) must name it before the first part is built, in one ops spec; without it the typecheck skips the new code and the nightly run reports no file for it.
 - Windows path case and `\` separators: the examples use `<tmp>` paths, and the path test of TD-5 works on `realpath` values passed to `path.relative`, so a separator difference cancels out. The spec writer adds a Windows case test next to the repository's `samePath` helper in scripts/paths.ts, which lowercases on win32.
 
 ## Open questions

@@ -26,7 +26,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
 | C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 9 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
 | C-9 | Check | Two checks apply the same rule differently. | 8 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
-| C-10 | Check | A document error no check catches. | 11 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
+| C-10 | Check | A document error no check catches. | 12 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
 | C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 6 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
@@ -161,3 +161,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-122 | 2026-12-19 | FRD-08 | C-8 | The lead ran `check.ts approve` on FRD-08 before the owner said yes to that document, reading a general go-ahead as approval; the rule that only the owner approves lives in prose and nothing stops the command. Caught the same turn and asked for confirmation before any commit. |
 | R-123 | 2026-12-21 | FRD-01 to FRD-17 | C-8 | Scriptorium's own chain has no cross-cutting TP and no TP per FRD (D-13, R-CHAIN-5), yet 16 FRDs were approved and their specs rest on the FRD directly; the spec check allows an FRD as parent, so nothing stops the skipped step. Found when the TP for FRD-17 had no cross-cutting TP to rest on. |
 | R-124 | 2026-12-21 | SPEC-17-2 | C-10 | A spec that changes a file an earlier spec of the same series creates fails `check.ts spec` with "not a tracked file", so a series of specs cannot be written ahead and approved together; the specs of FRD-17 are written one after the previous is built. No cause fits exactly: a new cause or a check that reads Blocked by is the owner's call. |
+| R-125 | 2026-12-21 | TP-17 | C-10 | The cross-cutting TP had no decision on how the code is laid out, so TP-17 put its code in the flat `scripts/` folder; the owner saw it before any spec was approved. A TP decision that no check asks for was missing (TD-8 added). |
