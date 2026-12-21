@@ -9,5 +9,5 @@
     "types": ["bun"],
     "skipLibCheck": true
   },
-  "include": ["scripts", "test"]
+  "include": ["scripts", "src", "test"]
 }
