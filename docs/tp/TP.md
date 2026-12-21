@@ -1,6 +1,7 @@
 # Technical Proposal: Scriptorium cross-cutting
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content ZXtSCNOCrS9g; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
