@@ -32,7 +32,7 @@ jobs:
             code=$(bun scripts/affected.ts --code < changed.txt) || code=true
             if [ -z "$code" ]; then code=true; fi
             examples=false
-            grep -qE '^(scripts|examples)/' changed.txt && examples=true
+            grep -qE '^(scripts|src|examples)/' changed.txt && examples=true
           else
             # no base to compare with (first push, forced push): run everything
             BASE=""; plan=all; code=true; examples=true

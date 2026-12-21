@@ -46,6 +46,12 @@ test("the Windows leg and the example chain run only when the changed paths ask 
   expect(ci.match(/^\s*if:/gm)?.length ?? 0).toBeGreaterThanOrEqual(2); // gated steps or jobs
 });
 
+// AFF-4
+// covers: ops/REQ-64/SD-3
+test("a change under src starts the examples run too", () => {
+  expect(wf("ci.yml")).toContain("^(scripts|src|examples)/");
+});
+
 // AFF-5
 test("the nightly run on main also runs the whole suite", () => {
   const m = wf("mutation.yml");
