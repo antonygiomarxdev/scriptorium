@@ -1,6 +1,7 @@
 # SPEC-01-18: The typecheck and the package see src/
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content ML7JXM7Hahjw; rests on ../../requests/REQ-64-organise-the-code-by-domain.md ijmxt2BgRJpm
 Rests on: ../../requests/REQ-64-organise-the-code-by-domain.md
 Blocked by: none
 

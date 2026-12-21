@@ -1,6 +1,7 @@
 # SPEC-01-19: The mutation list reads src/
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content f3DUO6N6rK3y; rests on ../../requests/REQ-64-organise-the-code-by-domain.md ijmxt2BgRJpm
 Rests on: ../../requests/REQ-64-organise-the-code-by-domain.md
 Blocked by: none
 

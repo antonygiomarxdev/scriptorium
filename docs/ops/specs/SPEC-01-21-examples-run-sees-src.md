@@ -1,6 +1,7 @@
 # SPEC-01-21: The examples run of CI starts on a change in src/
 
-Status: Draft
+Status: Approved (2026-12-21)
+Approval: content mnzvbXAdkU0k; rests on ../../requests/REQ-64-organise-the-code-by-domain.md ijmxt2BgRJpm
 Rests on: ../../requests/REQ-64-organise-the-code-by-domain.md
 Blocked by: none
 
