@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
+Last change: 2026-12-21, R-124 added (C-10); before that 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -26,7 +26,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
 | C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 9 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
 | C-9 | Check | Two checks apply the same rule differently. | 8 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
-| C-10 | Check | A document error no check catches. | 10 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
+| C-10 | Check | A document error no check catches. | 11 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
 | C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 6 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
@@ -160,3 +160,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-121 | 2026-12-19 | SPEC-01-13 | C-9 | `clear` on 12 specs rewrote only their Approval line; the fingerprint ignores that line but `summary-diff` counted it as a changed body, so the `summary` CI job failed. Worked around with a PR line; the rule should be one. |
 | R-122 | 2026-12-19 | FRD-08 | C-8 | The lead ran `check.ts approve` on FRD-08 before the owner said yes to that document, reading a general go-ahead as approval; the rule that only the owner approves lives in prose and nothing stops the command. Caught the same turn and asked for confirmation before any commit. |
 | R-123 | 2026-12-21 | FRD-01 to FRD-17 | C-8 | Scriptorium's own chain has no cross-cutting TP and no TP per FRD (D-13, R-CHAIN-5), yet 16 FRDs were approved and their specs rest on the FRD directly; the spec check allows an FRD as parent, so nothing stops the skipped step. Found when the TP for FRD-17 had no cross-cutting TP to rest on. |
+| R-124 | 2026-12-21 | SPEC-17-2 | C-10 | A spec that changes a file an earlier spec of the same series creates fails `check.ts spec` with "not a tracked file", so a series of specs cannot be written ahead and approved together; the specs of FRD-17 are written one after the previous is built. No cause fits exactly: a new cause or a check that reads Blocked by is the owner's call. |
