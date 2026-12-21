@@ -8,6 +8,7 @@ import { join } from "node:path";
 // Each script's mutants run only these test files. A new script without an entry is reported as unmapped.
 export const MAP: Record<string, string[]> = {
   "scripts/affected.ts": ["test/affected.test.ts"],
+  "scripts/borders.ts": ["test/borders.test.ts"],
   "scripts/check.ts": ["test/check.test.ts", "test/cli.test.ts", "test/format.test.ts", "test/frozen-formats.test.ts", "test/hooks.test.ts"],
   "scripts/cli.ts": ["test/cli.test.ts", "test/install.test.ts"],
   "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts"],
