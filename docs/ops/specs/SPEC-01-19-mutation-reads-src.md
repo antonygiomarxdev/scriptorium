@@ -19,7 +19,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 | Path | Create or change | Holds |
 |---|---|---|
 | `scripts/mutation.ts` | Change | `onDisk` returns the `scripts/*.ts` files and the `src/<domain>/*.ts` files, as paths with `/` (SD-4) |
-| `test/mutation.test.ts` | Change | A test for `src/` beside the existing MUT-2 test (SD-4) |
+| `test/mutation.test.ts` | Change | A test for `src/` beside the existing MUT-2 test, and the map-key test accepts `src/<domain>/<file>.ts` (SD-4) |
 | `.changeset/mutation-reads-src.md` | Create | A patch changeset: the nightly mutation run lists the code under `src` |
 
 ## Reuses
@@ -27,7 +27,7 @@ One spec is one agent run: at most 80 lines, 3 files and one done command. Too b
 - Precedent: the MUT-2 test in `test/mutation.test.ts` that writes a probe file, expects it listed and removes it in `finally`; copy its pattern.
 
 ## Tests first
-SD-4: in `test/mutation.test.ts`, written first and watched failing, tagged `covers: ops/REQ-64/SD-4`. The probe test creates a file `part.ts` in a new folder `zz-probe` of the `src` folder at the repository root (`mkdirSync`, both removed in `finally`), and expects `unmapped()` to equal the one path `src`, a slash, `zz-probe`, a slash and `part.ts`; afterwards `unmapped()` is `[]` again. A second case: a file `index.ts` in the same folder is listed too. A mutant that reads only `scripts/` fails both. The tests already there, which run with no `src` folder, stay green.
+SD-4: in `test/mutation.test.ts`, written first and watched failing, tagged `covers: ops/REQ-64/SD-4`. The probe test creates a file `part.ts` in a new folder `zz-probe` of the `src` folder at the repository root (`mkdirSync`, removed in `finally`), and expects `unmapped()` to equal the one path `src`, a slash, `zz-probe`, a slash and `part.ts`; afterwards `unmapped()` is `[]` again. A second case: a file `index.ts` in the same folder is listed too. A mutant that reads only `scripts/` fails both. Remove only the `zz-probe` folder with `rmSync(path, { recursive: true, force: true })`, and the `src` folder itself only when the test made it (record that with `existsSync` before `mkdirSync`). A third case: the result is sorted, so the path of `index.ts` comes before the path of `part.ts`. The test that checks every `MAP` key starts with `scripts/` now accepts a key that matches `/^(scripts|src\/[^/]+)\/[^/]+\.ts$/`; a key directly under the `src` folder, or in any other folder, still fails it. The tests already there, which run with no `src` folder, stay green.
 
 ## Build
 ```ts
