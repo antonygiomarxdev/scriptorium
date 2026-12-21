@@ -1,13 +1,13 @@
 # Technical Proposal: Scriptorium cross-cutting
 
 Status: Approved (2026-12-21)
-Approval: content XKvea265SMiM; rests on ../PRODUCT.md WYQLLUQoIF4u
+Approval: content ZXtSCNOCrS9g; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
 Scriptorium keeps every planning document as plain markdown in the repository, and a script checks each one before and after approval. A fingerprint written inside an approved document detects later edits and changed parents; the same rules run from agent hooks, a commit hook and CI. The choices below follow the recorded product decisions, and each choice cites its source.
 
-Last change: 2026-12-21, approved by the owner
+Last change: 2026-12-21, TD-8 on the code layout (modular monolith in src/<domain>/ with checked borders) added, awaiting approval
 
 ## Context
 
@@ -72,6 +72,14 @@ Chosen: Option A, because D-22 sets Changesets for versions, D-60 chooses full G
 - **Option B** Fail every project on every new rule immediately. Failure: a tool update breaks an existing project before it migrates, against D-31's rule that no update breaks a project with no pin.
 
 Chosen: Option A, because D-31 sets a per-project pin with format 1 as the default so no update breaks a project, and L-16 maps failures above the pin to `WARN (format N)` lines and defines one-way `migrate` with a dry run. ADR: none: the format contract is recorded in D-31 and L-16.
+
+### TD-8: How the code is laid out
+
+- **Option A** A modular monolith: entry points stay in `scripts/` (the files the plugin manifest, the hooks, the skills and CI call by path), and the code goes in `src/<domain>/`, one folder per domain, one file per part. Three rules hold the borders: a domain exposes one door, `src/<domain>/index.ts`, and other domains and `scripts/` import only from it; dependencies point one way, from `scripts/` to the domains to shared helpers, with no cycle; effects (git, files, `process.exit`) sit in thin functions at the edge and the decision logic stays pure, taking paths and the environment as arguments. A test reads the imports and fails on a skipped door or a cycle. Cost: `src/` is a new root, so `tsconfig.json` `include`, the `files` list of `package.json` and the mutation map of `scripts/mutation.ts` must name it and the border test must exist, which is one ops spec; the 25 files of `scripts/` stay flat until a later request moves them one domain at a time.
+- **Option B** Hexagonal or clean architecture, with ports and adapters for git, files and the clock. Cost: three layers for a command line tool of 3384 lines whose only outside effects are git, files and the clock, none of which anyone will swap; its one useful idea, effects at the edge and pure logic inside, is already in Option A.
+- **Option C** Keep adding files to the flat `scripts/` folder. Failure: it holds 25 files today, `check.ts` alone has 1019 lines, and another adopting project's `scripts/` folder, with 81 files and 20 folders at its top level, shows where a flat folder goes when nothing bounds it.
+
+Chosen: Option A, because a product is organised by domain and not by the kind of file, the borders are checked by a test and not left in prose, as the rule that a rule only in prose has nothing enforcing it (C-8 of the rework queue) asks, and the entry-point paths that skills and hooks call do not change. ADR: none: the layout is reversible by moving files and no quality attribute changes.
 
 ## Architecture
 
