@@ -129,3 +129,14 @@ test("the nightly suite job runs bun test with the long timeout, on its own line
   const suite = w.slice(w.indexOf("\n  suite:"), w.indexOf("\n  mutation:"));
   expect(suite).toMatch(/^\s+- run: bun test --timeout 120000\s*$/m);
 });
+
+// SD-7
+// covers: ops/REQ-64/SD-7
+test("a changed script or src file adds the border test, which reads files and no import links it", () => {
+  const r1 = plan(["scripts/drift.ts"]) as string[];
+  expect(r1).toContain("test/drift.test.ts");
+  expect(r1).toContain("test/borders.test.ts");
+  expect(plan(["src/a/part.ts"])).toBe("all");
+  expect(plan(["test/drift.test.ts"])).not.toContain("test/borders.test.ts");
+  expect(plan(["docs/x.md"])).toBe("none");
+});

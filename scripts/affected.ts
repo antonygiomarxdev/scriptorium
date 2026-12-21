@@ -19,6 +19,7 @@ export function plan(changed: string[]): "all" | "none" | string[] {
     else if (f !== "scripts/mutation.ts" && MAP[f]) for (const t of MAP[f]!) tests.add(t);
     else return "all";
   }
+  if (tests.size && changed.some((f) => !isDoc(f) && /^(scripts|src)\/.*\.ts$/.test(f))) tests.add("test/borders.test.ts");
   return tests.size ? [...tests].sort() : "none";
 }
 
