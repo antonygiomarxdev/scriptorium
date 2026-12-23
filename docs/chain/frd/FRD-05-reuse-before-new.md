@@ -1,7 +1,7 @@
 # FRD-05: Reuse before writing new
 
 Status: Approved (2026-11-21)
-Approval: content WBOgLz46SVBN; rests on ../PRD.md snoj6U6VBf57
+Approval: content WBOgLz46SVBN; rests on ../PRD.md qCn1Gb30FtLG
 
 ## Summary
 

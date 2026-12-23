@@ -1,13 +1,13 @@
 # Chain PRD
 
-Status: Approved (2026-12-21)
-Approval: content snoj6U6VBf57; rests on ../PRODUCT.md WYQLLUQoIF4u
+Status: Approved (2026-12-23)
+Approval: content qCn1Gb30FtLG; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
-The chain slice is the core of Scriptorium: the documents of a product in order, the layout they live in, the checks that gate each one, the lint that keeps them short and honest, and the hooks that run all of it without the agent choosing to. It also shows the status of every document and what drifted. Not yet met today: R-CHAIN-6 in part (default caps are enforced; a project cannot lower them yet), R-CHAIN-12 (glossary in code and test names), R-CHAIN-15 (gate before code edits), R-CHAIN-18 (inbox age), R-CHAIN-3 in part (the merger check), R-CHAIN-28 in part (the computed state of a spec). R-CHAIN-30 to R-CHAIN-34 are being built. No question is open.
+The chain slice is the core of Scriptorium: the documents of a product in order, the layout they live in, the checks that gate each one, the lint that keeps them short and honest, and the hooks that run all of it without the agent choosing to. It also shows the status of every document and what drifted. Not yet met today: R-CHAIN-6 in part (default caps are enforced; a project cannot lower them yet), R-CHAIN-12 (glossary in code and test names), R-CHAIN-15 (gate before code edits), R-CHAIN-18 (inbox age), R-CHAIN-3 in part (the merger check), R-CHAIN-28 in part (the computed state of a spec). R-CHAIN-30 to R-CHAIN-34 are being built. R-CHAIN-42 to R-CHAIN-44 are new and not built: a fresh session writes a document, a fresh reader reviews it before the owner is asked, and a gap met later goes back to the document. No question is open.
 
-Last change: 2026-12-20, R-CHAIN-41 local timing log (REQ-62, owner); before that 2026-11-29, R-CHAIN-40 near misses for every behavior row (REQ-37, owner)
+Last change: 2026-12-23, R-CHAIN-42 to R-CHAIN-44, documents tried before approval (REQ-65, D-73 to D-75); before that 2026-12-20, R-CHAIN-41 local timing log (REQ-62, owner)
 
 Part of [the product overview](../PRODUCT.md). States what, not how: name no technology.
 
@@ -59,6 +59,9 @@ UC-1 (start a chain), UC-4 (write and check a step), UC-5 (make a small change) 
 - **R-CHAIN-39.** Every path a spec names is a tracked file unless the spec creates it, and a call in one spec has the argument count its sibling spec declares (REQ-14).
 - **R-CHAIN-40.** Every behavior row of an FRD, and every row a spec quotes from a request, lists its near misses: for each trigger the row holds (a qualifier word, a list, a section or file, a format, an input it reads, a number), the case that breaks only that trigger, its class, and the negative or boundary example or cross-cutting row that kills it, written by an agent other than the document's author; a trigger with no near miss fails the check (REQ-37).
 - **R-CHAIN-41.** A project can turn on a local log of how long its checks and approvals take and how many documents a parent change leaves suspect; the log stays outside the repository, holds no names, is never sent, and one command summarizes it (REQ-62, D-69).
+- **R-CHAIN-42.** Before the owner is asked, one command has a fresh reader compare a document with its parents and the code and records the result, and each gap that would make the built result wrong is closed until a review finds none; the owner is told after three reviews that still find one. In every project, whatever its format, an approval is refused when no review without a gap matches the content, when a document it rests on is not approved, or when the done command of a spec not yet built already passes and the spec names no exemption; a document approved again needs a review of its change only (REQ-65 SD-2 to SD-5, D-74, D-75).
+- **R-CHAIN-43.** A PRD, FRD, TP or spec is written by a fresh session, on the model the project names for documents at medium effort, from its approved parents and not from a conversation, and what it claims about the code or a tool is looked up first. What only the conversation holds goes first into a request or a decision (REQ-65 SD-1, D-73).
+- **R-CHAIN-44.** When the build or the code review meets a gap in an approved document, the work on it stops until the document is corrected, reviewed and approved again for that change. After the build, one command records that the spec's done command passed, as the review recorded that it failed before. The history, not an agent's report, shows each document whose content changed between its approval and the merge of its build, a move to a new format aside, and REQ-65 closes after ten new documents in a row, in two projects and at least three of them FRDs or PRDs, with no such change (REQ-65 SD-6 to SD-8, D-74).
 
 ## Principles honored
 Principle 2 shapes R-CHAIN-4 and R-CHAIN-5: nothing is approved over an open question or an unapproved parent. Principle 3 shapes R-CHAIN-3: the owner alone approves. Principle 4 shapes R-CHAIN-10, R-CHAIN-15 and R-CHAIN-16: a rule counts only when a script enforces it. Principle 5 shapes R-CHAIN-14: a small change skips the full chain. Principle 6 shapes R-CHAIN-6 and R-CHAIN-7: short documents that start with what matters. Principle 7 shapes R-CHAIN-9, R-CHAIN-23 and R-CHAIN-24: drift is detected, coverage is scanned and history is read from git, none of it assumed.
