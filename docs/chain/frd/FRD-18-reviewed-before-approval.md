@@ -1,6 +1,7 @@
 # FRD-18: A document is reviewed by a fresh reader before the owner is asked
 
-Status: Draft
+Status: Approved (2026-12-23)
+Approval: content p3xvEgHzqWfc; rests on ../PRD.md qCn1Gb30FtLG
 
 ## Summary
 
