@@ -1,0 +1,50 @@
+import { test, expect } from "bun:test";
+import { STEPS, INSTALL_STEPS, skill, missing, block } from "./review-steps.ts";
+
+const ASK: Record<string, string> = {
+  tp: "Run the checks, show the owner the output",
+  init: "Run the checks, show the owner the output",
+  scriptorium: "Nothing advances with an open question.",
+};
+const OWN: Record<string, string> = {
+  init: "Ask the questions of a review one at a time; the questions that fill PRODUCT (step 4) still go in batches.",
+  scriptorium: 'Ask the questions of a review one at a time; the Owner questions of "Asking the owner" still go in one message.',
+};
+
+// covers: chain/FRD-18/EX-14
+test("EX-14: the tp, init and scriptorium skills hold the review steps and the ask text, in order", () => {
+  for (const name of ["tp", "init", "scriptorium"]) {
+    expect(missing(name, skill(name), [...STEPS, ASK[name]])).toEqual([]);
+  }
+});
+
+// covers: chain/FRD-18/EX-14
+test("EX-14: the tp, init and scriptorium skills hold the same review block as spec", () => {
+  for (const name of ["tp", "init", "scriptorium"]) {
+    const b = block(skill(name));
+    expect(b).not.toBe("");
+    expect(b).toBe(block(skill("spec")));
+  }
+});
+
+// covers: chain/FRD-18/EX-14
+test("EX-14: the init skill holds the install steps and its line comes right after install, as in adopt", () => {
+  expect(missing("init", skill("init"), [...INSTALL_STEPS, "3. Copy each template"])).toEqual([]);
+  const line = (text: string) =>
+    text
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l.startsWith("Right after `install`, and before"));
+  expect(line(skill("init"))).toBeDefined();
+  expect(line(skill("init"))).toBe(line(skill("adopt")));
+});
+
+// covers: chain/FRD-18/EX-14
+test("EX-14: the init and scriptorium skills hold their own build text, word for word, after the review block", () => {
+  for (const name of ["init", "scriptorium"]) {
+    const s = skill(name);
+    expect(block(s)).not.toBe("");
+    expect(s).toContain(OWN[name]);
+    expect(missing(name, s, [block(s), OWN[name]])).toEqual([]);
+  }
+});

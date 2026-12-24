@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-21, R-124 added (C-10); before that 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
+Last change: 2026-12-23, R-132 added (C-6); before that 2026-12-23, R-131 added (C-8); before that 2026-12-23, R-130 added (C-1); before that 2026-12-23, R-129 added with the new cause C-16, and the count of C-1 brought up to date with R-127 and R-128; before that 2026-12-21, R-124 added (C-10); before that 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -17,21 +17,22 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 
 | ID | Step | Cause | Open | Prevention | Since |
 |---|---|---|---|---|---|
-| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 49 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
+| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 52 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
 | C-2 | Spec | A clause of a Files row's Holds column, or of the summary, has no row behind it. | 11 | judgment: whether a Holds clause has a row behind it is a reading of its meaning | 2026-12-10 |
 | C-3 | Spec | The Files table misses a file the change needs. | 9 | judgment: which file a change needs is known only once it is built | 2026-12-10 |
 | C-4 | Spec | The spec asks for behavior no row and no user needs. | 3 | judgment: whether a user needs a behavior is the owner's call | 2026-12-10 |
 | C-5 | FRD | A row describes something a test cannot assert. | 3 | judgment: whether a test can assert a row depends on what the row means | 2026-12-10 |
-| C-6 | Lead | The lead wrote text or code with no review against its source. | 6 | judgment: the lead's own text has no source a tool can read | 2026-12-10 |
+| C-6 | Lead | The lead wrote text or code with no review against its source. | 7 | judgment: the lead's own text has no source a tool can read | 2026-12-10 |
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
-| C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 9 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
+| C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 10 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
 | C-9 | Check | Two checks apply the same rule differently. | 8 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
-| C-10 | Check | A document error no check catches. | 12 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
+| C-10 | Check | A document error no check catches. | 13 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
 | C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 6 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
 | C-14 | Ask | The owner was asked a question that research or the lead could answer (REQ-10). | 2 | judgment: whether research could answer a question is a judgment | 2026-12-10 |
 | C-15 | Build | A name or command resolves to something outside the project: another person's package, a global tool, a path above the project. | 1 | none | n/a |
+| C-16 | Build | The code departs from the spec and its own test repeats the departure, so every check passes. | 1 | none | n/a |
 
 ## Open findings
 
@@ -162,3 +163,10 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-123 | 2026-12-21 | FRD-01 to FRD-17 | C-8 | Scriptorium's own chain has no cross-cutting TP and no TP per FRD (D-13, R-CHAIN-5), yet 16 FRDs were approved and their specs rest on the FRD directly; the spec check allows an FRD as parent, so nothing stops the skipped step. Found when the TP for FRD-17 had no cross-cutting TP to rest on. |
 | R-124 | 2026-12-21 | SPEC-17-2 | C-10 | A spec that changes a file an earlier spec of the same series creates fails `check.ts spec` with "not a tracked file", so a series of specs cannot be written ahead and approved together; the specs of FRD-17 are written one after the previous is built. No cause fits exactly: a new cause or a check that reads Blocked by is the owner's call. |
 | R-125 | 2026-12-21 | TP-17 | C-10 | The cross-cutting TP had no decision on how the code is laid out, so TP-17 put its code in the flat `scripts/` folder; the owner saw it before any spec was approved. A TP decision that no check asks for was missing (TD-8 added). |
+| R-126 | 2026-12-22 | SPEC-17-1 | C-10 | The done command passed before any work: `bun test` with several files ignores a missing one. Two reviews missed it and running the command found it. |
+| R-127 | 2026-12-23 | REQ-55 | C-1 | `builtSpecs` looks for the tags of the quoted rows on the spec's parent, so a spec that rests on a TP and quotes an FRD is never counted as built: on the example project with every id tagged it returned none, and 3 when the same specs rest on the FRD. The rows of REQ-55 had no example with a TP as parent. The third review of FRD-18 found it. |
+| R-128 | 2026-12-23 | FRD-18 | C-1 | Approved after a review with no gap, and two later reviews found five that matter, such as a spec approved while the FRD it quotes is a draft. The lead had softened the reader's question ("do not look for something to say"): on a draft with 10 planted errors it found 5 or 6, and 9 with the first wording. TP-18 fixes the wording and says to measure it before changing it. |
+| R-129 | 2026-12-23 | SPEC-18-5 | C-16 | The spec gives the sentence "it can be built as it is" in lower case; the scriba wrote it with a capital in the code and in the test, so all tests passed. Its worker reported it as a gap of the spec, which it was not. The lead saw it by reading the diff against the spec. |
+| R-130 | 2026-12-23 | FRD-04 | C-1 | The gate before code never ran: in 6 of 6 headless sessions with the plugin loaded, a plain request for a feature was built by writing the files from the shell, with no call to an edit tool and no refusal. QC-6 accepts edits through a shell as a gap that pre-commit and CI cover, but no example has an agent that uses the shell from the start, which was the normal case here. |
+| R-131 | 2026-12-23 | Build of FRD-18 | C-8 | Seven rounds of the scriba, about 11 minutes each, did nothing: the lead's prompts named a wrapper that leaves standard input open, and the scriba waited for it. The team's own skill already had the cause measured and the command that avoids it; nothing makes a prompt use that command. The same prompt with standard input closed wrote its edit in 18 seconds. |
+| R-132 | 2026-12-23 | SPEC-18-8 | C-6 | The lead closed a minor point after the last reading and wrote two rules that disagree: the Rows heading "as `checkSpec` finds it", which ignores the case of letters, and a pattern that does not. The owner approved it knowing that nobody had read that touch; the reader of the code found it. |

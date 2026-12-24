@@ -1,7 +1,7 @@
 # FRD-12: Near misses for every behavior row
 
 Status: Approved (2026-11-29)
-Approval: content Oc8V52irxvNq; rests on ../PRD.md snoj6U6VBf57
+Approval: content Oc8V52irxvNq; rests on ../PRD.md jpxC7kHvFpu_
 Written by: lead (the session that coordinates this work)
 Near misses by: near-miss writer (independent agent), 2026-11-27
 

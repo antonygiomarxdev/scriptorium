@@ -1,7 +1,7 @@
 # FRD-03: Pinned formats, migrate and the command-line tool
 
 Status: Approved (2026-12-10)
-Approval: content fW1_7uu1sbfv; rests on ../PRD.md snoj6U6VBf57
+Approval: content fW1_7uu1sbfv; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

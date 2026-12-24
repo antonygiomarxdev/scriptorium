@@ -66,6 +66,20 @@ Give the agent the path of one approved spec, nothing else. It reports the outpu
 
 ## Open questions, approval
 
+**Review before the owner is asked.** Before you ask the owner to approve a document, a fresh reader that knows nothing of this conversation tries it. This is for PRODUCT, a PRD, an FRD, a UX document, a TP or a spec that passes its checks; a request or an ADR is not reviewed.
+
+1. Run `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" review-doc <document>`. Allow it 10 minutes, since a shell may stop a command after 2. It exits 0 when it finds no gap. If it says "nothing changed since the last approval", the document needs no review.
+2. If it lists gaps, close in the document each one marked MUST. Look for the answer in the documents it rests on, in the code or in another source. Only when none of them settles it, ask the owner, one question at a time, each with your recommendation, and write the answer in the document.
+3. Run `review-doc` again, until it exits 0 or prints "reviews in a row list a gap". If it prints that line, stop and tell the owner what it says.
+
+If it says "reviewModel is not set in the project configuration", ask the owner which model reviews the documents, and recommend `claude-sonnet-5-6`. Write the full model id in `.scriptorium/config.json` as `"reviewModel": "<model>"` and keep the other keys. If the edit hook refuses that file, never go around it: write a request (`/scriptorium:request`) with a line of its own that says `Short path: .scriptorium/config.json`, and edit the file once the owner has accepted the request. Then run `review-doc` again.
+
+When you commit the document, commit its review record with it: the file that `review-doc` wrote under `docs/reviews/`.
+
+`review-doc` also runs the done command of a spec that is not built yet, and exits 1 with "the done command already passes" when it does. Some specs may pass before the work. Before its review, give each of these the line `Stays green: <reason>`, above its first `## ` heading: a refactor; an operations spec; a spec whose work existed before its first recorded approval; a spec whose work is done and that quotes a row no test tags, such as a waived one. Any other spec needs a done command that fails until the work is done.
+
+A gap that needs a new decision is closed first in the document that takes it, the TP or an ADR, as "A spec decides nothing new" says; then correct the spec.
+
 A Q-n blocks approval: ask the owner, one question at a time, with your recommendation. Only the owner approves; then run `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" approve <spec>`. A replaced spec gets `Status: Superseded by <relative path> (YYYY-MM-DD)`.
 
 ## Checks

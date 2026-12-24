@@ -1,7 +1,7 @@
 # FRD-13: A spec is suspect only when a row it rests on changed
 
 Status: Approved (2026-12-04)
-Approval: content MV7efrmwPKwE; rests on ../PRD.md snoj6U6VBf57
+Approval: content MV7efrmwPKwE; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 
