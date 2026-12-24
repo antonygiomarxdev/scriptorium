@@ -27,7 +27,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/mutation.ts": ["test/mutation.test.ts"],
   "scripts/paths.ts": ["test/no-system-branches.test.ts", "test/check.test.ts", "test/gate.test.ts"],
   "scripts/pre-commit.ts": ["test/hooks.test.ts", "test/install.test.ts", "test/review-record.test.ts"],
-  "scripts/review-doc.ts": ["test/review-command.test.ts", "test/review-doc-command.test.ts"],
+  "scripts/review-doc.ts": ["test/review-command.test.ts", "test/review-doc-command.test.ts", "test/approval-refusal.test.ts"],
   "scripts/rework.ts": ["test/rework.test.ts", "test/cli.test.ts"],
   "scripts/summary-diff.ts": ["test/summary-diff.test.ts"],
   "scripts/sync-version.ts": ["test/version.test.ts"],
