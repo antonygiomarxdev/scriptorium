@@ -303,7 +303,7 @@ test("EX-7: a path in another case and a working folder under docs still name th
       // the names in the folder, since existsSync takes a name in another case for the same
       expect(filesIn(join(root, "docs/reviews"))).toEqual(["a/frd/FRD-01-x.json"]);
 
-      write(root, "docs/a/specs/SPEC-01-1-x.md", "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../FRD/frd-01-X.md\n\n## Rows\nQuoted from: ../frd/FRD-01-x.md\n");
+      write(root, "docs/a/specs/SPEC-01-1-x.md", "# SPEC-01-1: x\n\nStatus: Draft\nRests on: ../FRD/frd-01-X.md\nStays green: x\n\n## Rows\nQuoted from: ../frd/FRD-01-x.md\n");
       const other = standIn();
       await rc.reviewCommand(join(root, "docs/a/specs/SPEC-01-1-x.md"), root, other.reader);
       expect(restsOn(askLine(other))).toBe("docs/a/frd/FRD-01-x.md");

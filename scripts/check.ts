@@ -18,8 +18,9 @@
 //   bun scripts/check.ts independent [root]        the specs not built, grouped by the files they name: groups can be built at the same time
 //   bun scripts/check.ts blockers <folder>         per spec not built, the blockers of its Blocked by line that are not built either (prints, never fails)
 //   bun scripts/check.ts history <doc>             one line per commit, from git
+//   bun scripts/check.ts review-doc <doc> [root]   give a draft to a fresh reader, after the done command of a spec has run and failed
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from "node:fs";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { approve, clear, driftReport, driftFails, today } from "./drift.ts";
@@ -788,10 +789,12 @@ const USAGE = [
   "check.ts blockers <folder>",
   "check.ts migrate [root] [--apply]",
   "check.ts history <doc>",
+  "check.ts review-doc <doc> [root]",
 ];
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  if (args[0] === "review-doc" && args[1] && existsSync(args[1])) args[1] = realpathSync.native(args[1]); // the spelling on disk, so the project and its format are read from the right folder
   const [kind, a, b] = args;
   const opt = (name: string, dflt: string) => {
     const i = args.indexOf(name);
@@ -943,6 +946,18 @@ if (import.meta.main) {
       process.exit(1);
     }
     process.exit(0);
+  }
+  if (kind === "review-doc") {
+    if (!a) usage();
+    if (!existsSync(a)) {
+      console.error("no such file: " + a);
+      process.exit(2);
+    }
+    const { reviewCommand } = await import("./review-doc.ts");
+    const { claudeReader } = await import("../src/review/index.ts");
+    const r = await reviewCommand(a, projectRoot(a) ?? (b && !b.startsWith("--") ? b : "."), claudeReader);
+    for (const l of r.lines) console.log(l);
+    process.exit(r.code);
   }
   if (kind === "summary") {
     if (!a) usage();

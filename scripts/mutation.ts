@@ -9,7 +9,7 @@ import { join } from "node:path";
 export const MAP: Record<string, string[]> = {
   "scripts/affected.ts": ["test/affected.test.ts"],
   "scripts/borders.ts": ["test/borders.test.ts"],
-  "scripts/check.ts": ["test/check.test.ts", "test/cli.test.ts", "test/format.test.ts", "test/frozen-formats.test.ts", "test/hooks.test.ts", "test/check-shared.test.ts"],
+  "scripts/check.ts": ["test/check.test.ts", "test/cli.test.ts", "test/format.test.ts", "test/frozen-formats.test.ts", "test/hooks.test.ts", "test/check-shared.test.ts", "test/review-doc-command.test.ts"],
   "scripts/cli.ts": ["test/cli.test.ts", "test/install.test.ts"],
   "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts", "test/last-approved.test.ts"],
   "scripts/format-wait.ts": ["test/format-wait.test.ts"],
@@ -27,7 +27,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/mutation.ts": ["test/mutation.test.ts"],
   "scripts/paths.ts": ["test/no-system-branches.test.ts", "test/check.test.ts", "test/gate.test.ts"],
   "scripts/pre-commit.ts": ["test/hooks.test.ts", "test/install.test.ts", "test/review-record.test.ts"],
-  "scripts/review-doc.ts": ["test/review-command.test.ts"],
+  "scripts/review-doc.ts": ["test/review-command.test.ts", "test/review-doc-command.test.ts"],
   "scripts/rework.ts": ["test/rework.test.ts", "test/cli.test.ts"],
   "scripts/summary-diff.ts": ["test/summary-diff.test.ts"],
   "scripts/sync-version.ts": ["test/version.test.ts"],
