@@ -1,7 +1,7 @@
 # SPEC-18-8: The facts of a review are collected from the project
 
 Status: Approved (2026-12-24)
-Approval: content FUN5dyvzBjW5; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
+Approval: content SeH_UiIR7DKS; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
 Rests on: ../tp/TP-18-reviewed-before-approval.md
 Blocked by: SPEC-18-2, SPEC-18-6, SPEC-18-7
 
@@ -9,7 +9,7 @@ Blocked by: SPEC-18-2, SPEC-18-6, SPEC-18-7
 
 A new `scripts/review-doc.ts` with `reviewCommand`: it refuses a document that needs no review, collects the last approved version, the documents it rests on, the files and the model, and calls `reviewDoc`. No command calls it yet, and it does not run a spec's done command: SPEC-18-9 adds both. Second of the three specs of step B-6 of TP-18.
 
-Last change: 2026-12-23, first draft
+Last change: 2026-12-24, the heading of the Rows section is found in any case of letters; before that 2026-12-23, first draft
 
 One spec is one agent run: at most 80 lines, 3 files and one done command. Too big: split it into another spec, never add context. A spec decides nothing new.
 
@@ -62,7 +62,7 @@ export async function reviewCommand(doc: string, root: string, reader: Reader): 
 ```
 1. Resolve `root` and `doc` from the working folder, then take the spelling on disk (`realpathSync.native`) of each that exists, before any lookup: on Windows a path in another case opens the file but matches no document. Every name given to `reviewDoc` is relative to that root, with forward slashes, and goes through the same function.
 2. Refuse, in this order: a path that is not a file under `docs/` of the root, is of kind `REQUEST`, or has no line that `STATUS` of `scripts/drift.ts` matches (`check.ts` has another `STATUS`, which also takes a superseded document); a document whose `lastApproved` has the same `fingerprint` as the file; no `reviewModel`.
-3. `restsOn`: `parent`, then `also`, of the document in `chainStatus`, never `parents()`; for a `SPEC` with no parent there, `sameNumber` with `"frd"`, then with `"tp"`; then, for a `SPEC`, the path on the `Quoted from:` line of its Rows section, whose heading matches `/^## .*Rows/m`, as `checkSpec` finds it. Only those that exist, each once, in that order.
+3. `restsOn`: `parent`, then `also`, of the document in `chainStatus`, never `parents()`; for a `SPEC` with no parent there, `sameNumber` with `"frd"`, then with `"tp"`; then, for a `SPEC`, the path on the `Quoted from:` line of its Rows section, whose heading matches `/^## .*Rows/im`, in any case of letters, as `checkSpec` finds it. Only those that exist, each once, in that order.
 4. `files` is `projectFiles(root)`, called last. When it throws, return code 1 with git's message, the `stderr` of the error, trimmed, or else its `message`, as the one line.
 5. The other facts: `approved` is what `lastApproved` gave, `date` is `today()`, `fingerprint` is the one of `scripts/drift.ts`, and `home` is `homedir()` and `realpathSync.native(homedir())`, the first alone when that folder does not exist.
 
