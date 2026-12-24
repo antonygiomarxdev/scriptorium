@@ -4,18 +4,18 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { fingerprint, same } from "./drift.ts";
+import { fingerprint, headerLine, same } from "./drift.ts";
 
-export type Commit = { date: string; sha: string; subject: string; path: string };
+export type Commit = { date: string; sha: string; subject: string; path: string; copied: boolean };
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 2 ** 30 });
 
 // Commits that touched the file, newest first; path is the file's name in that commit (renames followed).
-export function commits(doc: string): Commit[] {
+export function commits(doc: string, ...flags: string[]): Commit[] {
   const cwd = dirname(resolve(doc));
   let out: string;
   try {
-    out = git(cwd, "log", "--follow", "--name-only", "--format=%x01%as|%h|%s", "--", basename(doc));
+    out = git(cwd, "-c", "core.quotepath=off", "log", "--follow", "--name-status", "--format=%x01%as|%h|%s", ...flags, "--", basename(doc));
   } catch (e) {
     if (/does not have any commits/.test(String((e as { stderr?: string }).stderr))) return [];
     throw e;
@@ -26,8 +26,44 @@ export function commits(doc: string): Commit[] {
     .map((b) => {
       const [head, ...rest] = b.split("\n");
       const [date, sha, ...s] = head.split("|");
-      return { date, sha, subject: s.join("|"), path: rest.find((l) => l.trim())?.trim() ?? "" };
+      const file = rest.find((l) => l.trim())?.replace(/\r$/, "");
+      if (!file) return { date, sha, subject: s.join("|"), path: "", copied: false };
+      const parts = file.split("\t");
+      return { date, sha, subject: s.join("|"), path: parts[parts.length - 1], copied: parts[0].startsWith("C") };
     });
+}
+
+export function lastApproved(doc: string): string | undefined {
+  const cwd = dirname(resolve(doc));
+  const counts = (text: string): boolean => {
+    const lines = text.split(/\r?\n/);
+    const i = headerLine(lines, "Approval");
+    if (i < 0) return false;
+    const token = /^Approval: content ([^;\s]+)/.exec(lines[i])?.[1];
+    return !!token && same(token, text);
+  };
+  let text: string | undefined;
+  try {
+    text = readFileSync(doc, "utf8");
+  } catch {}
+  if (text !== undefined && counts(text)) return text;
+  let cs: Commit[];
+  try {
+    cs = commits(doc, "-c");
+  } catch {
+    return undefined;
+  }
+  for (const c of cs) {
+    let t: string | undefined;
+    if (c.path) {
+      try {
+        t = git(cwd, "show", c.sha + ":" + c.path);
+      } catch {}
+    }
+    if (t !== undefined && counts(t)) return t;
+    if (c.copied) return undefined;
+  }
+  return undefined;
 }
 
 // Oldest commit whose body fingerprint equals the recorded content hash; among those, the first that holds the Approval line itself
