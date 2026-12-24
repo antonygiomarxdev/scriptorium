@@ -55,9 +55,14 @@ test("the tp skill asks only for the FRDs of the release being built, and reads 
   const steps = [
     "comes once the FRDs of the release being built are approved",
     "every FRD of the release being built approved, in every slice",
+    "Ask the owner which FRDs that release holds when no document says it",
+    "if an FRD of that release is a draft, or a later one is not written yet, stop and say which",
     "Every other FRD is written, at least as a draft: read it before you choose",
     "If the cross-cutting TP read this FRD as a draft, read the cross-cutting TP against it first",
+    "A choice that no longer holds is changed there, and the cross-cutting TP goes back to the owner",
     "which FRDs were approved when it was written and which it read as drafts",
+    "That sentence is true of its day: leave it as it is when one of them is approved later",
+    "The TP of such an FRD says whether every choice of the cross-cutting TP still held, or which one changed",
   ];
   expect(missing("tp", s, steps)).toEqual([]);
   expect(s).not.toContain("every FRD of every slice approved");

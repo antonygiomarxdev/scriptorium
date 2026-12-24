@@ -23,7 +23,7 @@ The rule assumes that the whole product is one release. Reviewing an FRD months 
 
 ## Decision
 Accepted, by the short path: words in the TP skill, in the table of the `scriptorium` skill and in the TP template. No check changes.
-- **When it can be written.** The cross-cutting TP needs approved every FRD of the release being built. Which ones those are, a document says it or the owner answers it. Every other FRD is written, at least as a draft, and is read before the choices are made.
+- **When it can be written.** The cross-cutting TP needs approved every FRD of the release being built. Every other FRD is written, at least as a draft, and is read before the choices are made.
 - **What it says.** Its Context says which FRDs it was settled with and which were read as drafts. That sentence tells what was true on that day, so it is not edited when a later FRD is approved.
 - **When a later FRD is approved.** Before its own TP is written, the cross-cutting TP is read against it. A choice that no longer holds is changed, and the cross-cutting TP goes back to the owner. The TP of that FRD says in its Context which of the two happened.
 - A product with one release sees no difference.
