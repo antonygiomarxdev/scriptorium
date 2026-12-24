@@ -8,7 +8,7 @@ import { buildGraph, rowDeps } from "./graph.ts";
 import { byId, rowTextAt } from "./history.ts";
 import { toPosix } from "./paths.ts";
 
-const STATUS = /^\**Status:?\**\s*(Draft|Approved)/i;
+export const STATUS = /^\**Status:?\**\s*(Draft|Approved)/i;
 const APPROVAL = /^Approval: /;
 const IGNORED = (l: string) => /^Last change:/.test(l); // the Last change line sits under the Summary, so it is left out wherever it is
 
@@ -53,6 +53,8 @@ function collapse(text: string): string {
     )
     .join("\n");
 }
+
+export const today = (): string => new Date().toISOString().slice(0, 10);
 
 // The current form: the V1 rules, then formatting collapse, with the header Blocked by line left out (SPEC-15-1).
 export function normalize(text: string): string {
@@ -293,7 +295,7 @@ if (import.meta.main) {
       const done = rowRecordRewrites(path ?? process.cwd());
       for (const p of done.rewritten) console.log("rewritten: " + toPosix(p));
       for (const p of done.suspect) console.log("left as it is: " + toPosix(p) + " (suspect: clear or approve it)");
-    } else if (cmd === "approve") approve(path, root, new Date().toISOString().slice(0, 10));
+    } else if (cmd === "approve") approve(path, root, today());
     else if (cmd === "clear") clear(path, root);
     else if (cmd === "changes") console.log(changes(path, root).join("\n"));
     else {
