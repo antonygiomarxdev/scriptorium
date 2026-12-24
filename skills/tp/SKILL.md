@@ -1,6 +1,6 @@
 ---
 name: tp
-description: Write or check a Technical Proposal. The cross-cutting TP (docs/tp/TP.md) comes after all FRDs; then one TP per FRD (docs/<slice>/tp/TP-NN-name.md) comparing options. An ADR only for an architecturally significant decision. Use when moving from requirements to how they are built.
+description: Write or check a Technical Proposal. The cross-cutting TP (docs/tp/TP.md) comes once the FRDs of the release being built are approved; then one TP per FRD (docs/<slice>/tp/TP-NN-name.md) comparing options. An ADR only for an architecturally significant decision. Use when moving from requirements to how they are built.
 argument-hint: [cross | <slice> <FRD number NN>]
 ---
 
@@ -12,14 +12,14 @@ Arguments: `$ARGUMENTS`. Empty or `cross` means the cross-cutting TP. Otherwise 
 
 ## What it rests on
 
-- Cross-cutting TP: every FRD of every slice approved. Run `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" status .`; if any FRD is a draft, stop and say which. Worked example: `${CLAUDE_PLUGIN_ROOT}/examples/larder/docs/tp/TP.md`.
-- TP per FRD: that FRD (and its UX, if the interface changes) and the cross-cutting TP approved. Copy `${CLAUDE_PLUGIN_ROOT}/templates/TP.md` to `docs/<slice>/tp/TP-NN-name.md`, same name as the FRD. Worked example: `${CLAUDE_PLUGIN_ROOT}/examples/larder/docs/pickups/tp/`.
+- Cross-cutting TP: every FRD of the release being built approved, in every slice (D-79). Ask the owner which FRDs that release holds when no document says it; a product with one release holds them all. Run `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" status .`; if an FRD of that release is a draft, or a later one is not written yet, stop and say which. Every other FRD is written, at least as a draft: read it before you choose, because a choice that is hard to undo must also hold for what comes later. Worked example: `${CLAUDE_PLUGIN_ROOT}/examples/larder/docs/tp/TP.md`.
+- TP per FRD: that FRD (and its UX, if the interface changes) and the cross-cutting TP approved. Copy `${CLAUDE_PLUGIN_ROOT}/templates/TP.md` to `docs/<slice>/tp/TP-NN-name.md`, same name as the FRD. If the cross-cutting TP read this FRD as a draft, read the cross-cutting TP against it first. A choice that no longer holds is changed there, and the cross-cutting TP goes back to the owner before you go on. Worked example: `${CLAUDE_PLUGIN_ROOT}/examples/larder/docs/pickups/tp/`.
 
 Status checks a TP only against its FRD. It does not yet check that the cross-cutting TP is approved, or that the ADRs a TP names are accepted. The owner confirms both; look at them yourself before you go on.
 
 ## How to write each section
 
-- **Context**: what exists, which FR ids the FRD asks for, constraints, and facts with sources. Cite ids; never copy FRD text.
+- **Context**: what exists, which FR ids the FRD asks for, constraints, and facts with sources. Cite ids; never copy FRD text. The cross-cutting TP also says which FRDs were approved when it was written and which it read as drafts. That sentence is true of its day: leave it as it is when one of them is approved later. The TP of such an FRD says whether every choice of the cross-cutting TP still held, or which one changed.
 - **Decisions**: one `### TD-n: <question>` each, at least two options, each with cost and risk as a number or a failure case. Bad: "Option B is complex." Good: "Option B needs a second process, so a crash loses up to 30 s of bookings." Then `Chosen: <option>, because <reason>. ADR: ADR-NNN` or `ADR: none: <reason>`.
 - **ADR only when architecturally significant** (D-13): hard to reverse, shared by several slices, or it changes a quality attribute. Choosing a date library is `none: not architecturally significant`. Choosing where bookings are stored is an ADR: copy `${CLAUDE_PLUGIN_ROOT}/templates/ADR.md` to `docs/adr/ADR-NNN-name.md` (three digits), and the TP names it.
 - **Architecture**: a Mermaid diagram and the parts; see [diagrams](../scriptorium/diagrams.md).

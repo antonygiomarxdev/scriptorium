@@ -51,7 +51,7 @@ docs/
 | PRD | `docs/<slice>/PRD.md` | R-SLICE-n, cites UC-n and principles by number | `/scriptorium:prd` | `check.ts prd` |
 | FRD | `docs/<slice>/frd/` | EARS rows FR-SLICE-NN-n, rules with positive and negative examples, decision and state tables, invariants, quality criteria QC-1..QC-9 | `/scriptorium:frd` | `check.ts frd` |
 | UX | `docs/<slice>/ux/` | Flows, screens, states, design-system components `/scriptorium:ux` | `check.ts ux` |
-| Cross-cutting TP | `docs/tp/TP.md` | Written after the FRDs: stack, storage, conventions, threat model | `/scriptorium:tp` | `check.ts tp` |
+| Cross-cutting TP | `docs/tp/TP.md` | Written once the FRDs of the release being built are approved, the later ones read as drafts: stack, storage, conventions, threat model | `/scriptorium:tp` | `check.ts tp` |
 | TP per FRD | `docs/<slice>/tp/` | Options compared, one chosen, ADR or "none: reason" | `/scriptorium:tp` | `check.ts tp` |
 | ADR | `docs/adr/` | One architecturally significant decision | with the TP | `check.ts tp` checks the ADRs in its dir |
 | Spec | `docs/<folder>/specs/` | One agent run: rows quoted from its parent, at most 3 files, tests first, one done command; decides nothing new | `/scriptorium:spec` | `check.ts spec <SPEC>` |
