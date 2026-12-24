@@ -32,6 +32,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/sync-version.ts": ["test/version.test.ts"],
   "scripts/testfiles.ts": ["test/testfiles.test.ts"],
   "scripts/trace.ts": ["test/trace.test.ts"],
+  "src/review/reader.ts": ["test/review-copy.test.ts", "test/review-reader.test.ts"],
   "src/review/record.ts": ["test/review-record.test.ts"],
 };
 
