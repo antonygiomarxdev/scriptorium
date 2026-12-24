@@ -1,7 +1,7 @@
 # SPEC-01-2: An untagged example fails once every spec is built
 
 Status: Approved (2026-12-03)
-Approval: content Bu6RhXznmBfh; rests on ../frd/FRD-01-drift-trace-history.md vqL6gfxHTJPX
+Approval: content Bu6RhXznmBfh; rows ../frd/FRD-01-drift-trace-history.md FR-CHAIN-01-1=o_3W446UVQQS,FR-CHAIN-01-9=tvf1N4D3D2Wu,FR-CHAIN-01-10=9xtBAbQxX9C6,FR-CHAIN-01-11=qQa1Sg2R_pRP,FR-CHAIN-01-14=tKioj7L-0-Vq,FR-CHAIN-01-19=xmNKM63nYzyy,FR-CHAIN-01-21=Rh1PKNT8QgiW,RULE-1=IyEpvEsY5WjE,RULE-6=yQj0_insS62x,EX-1=x1YFAtpY1-mM,EX-2=DIAZthQ10MAn,EX-3=mNcmPIMbYrM9,EX-35=Gai8seXgTm75,EX-36=1hyhCVDb88pT,EX-37=iI5QoVzd0A2k,EX-38=yeoz91Wc7TyL,EX-41=8iq-yOR8CWov,DT-1=GDwNzutFppxl
 Rests on: ../frd/FRD-01-drift-trace-history.md
 Blocked by: none
 

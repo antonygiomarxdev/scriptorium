@@ -46,6 +46,12 @@ test("the Windows leg and the example chain run only when the changed paths ask 
   expect(ci.match(/^\s*if:/gm)?.length ?? 0).toBeGreaterThanOrEqual(2); // gated steps or jobs
 });
 
+// AFF-4
+// covers: ops/REQ-64/SD-3
+test("a change under src starts the examples run too", () => {
+  expect(wf("ci.yml")).toContain("^(scripts|src|examples)/");
+});
+
 // AFF-5
 test("the nightly run on main also runs the whole suite", () => {
   const m = wf("mutation.yml");
@@ -122,4 +128,15 @@ test("the nightly suite job runs bun test with the long timeout, on its own line
   const w = wf("mutation.yml");
   const suite = w.slice(w.indexOf("\n  suite:"), w.indexOf("\n  mutation:"));
   expect(suite).toMatch(/^\s+- run: bun test --timeout 120000\s*$/m);
+});
+
+// SD-7
+// covers: ops/REQ-64/SD-7
+test("a changed script or src file adds the border test, which reads files and no import links it", () => {
+  const r1 = plan(["scripts/drift.ts"]) as string[];
+  expect(r1).toContain("test/drift.test.ts");
+  expect(r1).toContain("test/borders.test.ts");
+  expect(plan(["src/a/part.ts"])).toBe("all");
+  expect(plan(["test/drift.test.ts"])).not.toContain("test/borders.test.ts");
+  expect(plan(["docs/x.md"])).toBe("none");
 });

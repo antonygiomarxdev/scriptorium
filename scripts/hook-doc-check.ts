@@ -138,10 +138,24 @@ export function changedDocs(root: string): string[] {
     .sort();
 }
 
+// FR-CHAIN-01-30: keep a status failure only for a changed document or one resting on a changed document.
+export function ownWork(root: string, fails: string[], changed: string[]): string[] {
+  const set = new Set(changed.map((f) => resolve(root, f)));
+  const drift = /^FAIL (.+?): (?:body changed since approval|suspect: (\S+?)(?:#\S+)? (changed|is missing) since approval)/;
+  return fails.filter((line) => {
+    const m = line.match(drift);
+    if (!m) return true;
+    const doc = resolve(root, m[1]!);
+    if (set.has(doc)) return true;
+    return m[2] !== undefined && (m[3] === "is missing" || set.has(resolve(dirname(doc), m[2])));
+  });
+}
+
 // What the Stop hook runs: the per-document checks on the changed documents, plus the chain status.
 export function runChanged(root: string): string[] {
   if (!isChainProject(root)) return [];
-  return [...changedDocs(root).flatMap((rel) => runDocChecks(root, rel)), ...runStatus(root)];
+  const changed = changedDocs(root);
+  return [...changed.flatMap((rel) => runDocChecks(root, rel)), ...ownWork(root, runStatus(root), changed)];
 }
 
 if (import.meta.main) {

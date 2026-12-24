@@ -1,0 +1,9 @@
+{
+  "content": "5cwyBzAQt1rG",
+  "gaps": 0,
+  "answer": "it can be built as it is\n\nI found no gap that would make the built result wrong or make two builders build it differently in a way the owner would notice, and no minor gap with a concrete case. So there is no numbered list of gaps.\n\n**The done command:** `.review-doc/done.txt` shows it failed because `test/approval-refusal.test.ts` does not exist yet, which is the missing work. The `&&` stopped it there, so the output says nothing about the other three test files.\n\n**What I checked**, by reading and tracing by hand (I ran nothing):\n- The nine quoted rows against `docs/chain/frd/FRD-18-reviewed-before-approval.md`.\n- The order of refusals and the document table against FR-CHAIN-18-9 to 18-13 and TD-6 of `docs/chain/tp/TP-18-reviewed-before-approval.md`.\n- The twelve test cases against `scripts/check.ts`, `scripts/drift.ts`, `scripts/history.ts`, `scripts/graph.ts` and `scripts/review-doc.ts`. This covered missing parents, request, ADR and superseded states, unlisted quoted files, format 1 specs, built specs and path spelling.\n- The functions the spec relies on are already exported, so `check.ts` and `drift.ts` can stay untouched.",
+  "model": "claude-sonnet-5-6",
+  "date": "2026-12-24",
+  "done": "bun test v1.4.4 (38afee6c8)\nThe following filters did not match any test files in --cwd=\"<home>\\dev\\scriptorium\\.claude\\worktrees\\b18-10\":\n test/approval-refusal.test.ts\n511 files were searched [25.00ms]\n\nnote: Tests need \".test\", \"_test_\", \".spec\" or \"_spec_\" in the filename (ex: \"MyApp.test.ts\")\nnote: To treat the \"test/approval-refusal.test.ts\" filter as a path, run \"bun test ./test/approval-refusal.test.ts\"\n\n",
+  "inARow": 0
+}

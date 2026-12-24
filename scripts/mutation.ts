@@ -8,14 +8,15 @@ import { join } from "node:path";
 // Each script's mutants run only these test files. A new script without an entry is reported as unmapped.
 export const MAP: Record<string, string[]> = {
   "scripts/affected.ts": ["test/affected.test.ts"],
-  "scripts/check.ts": ["test/check.test.ts", "test/cli.test.ts", "test/format.test.ts", "test/frozen-formats.test.ts", "test/hooks.test.ts"],
+  "scripts/borders.ts": ["test/borders.test.ts"],
+  "scripts/check.ts": ["test/check.test.ts", "test/cli.test.ts", "test/format.test.ts", "test/frozen-formats.test.ts", "test/hooks.test.ts", "test/check-shared.test.ts", "test/review-doc-command.test.ts"],
   "scripts/cli.ts": ["test/cli.test.ts", "test/install.test.ts"],
-  "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts"],
+  "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts", "test/last-approved.test.ts"],
   "scripts/format-wait.ts": ["test/format-wait.test.ts"],
-  "scripts/format.ts": ["test/format.test.ts"],
-  "scripts/graph.ts": ["test/graph.test.ts"],
+  "scripts/format.ts": ["test/format.test.ts", "test/review-door.test.ts"],
+  "scripts/graph.ts": ["test/graph.test.ts", "test/graph-quoted.test.ts"],
   "scripts/gate.ts": ["test/gate.test.ts", "test/hooks.test.ts"],
-  "scripts/history.ts": ["test/history.test.ts"],
+  "scripts/history.ts": ["test/history.test.ts", "test/last-approved.test.ts"],
   "scripts/hook-doc-check.ts": ["test/hooks.test.ts", "test/check.test.ts"],
   "scripts/hook-gate.ts": ["test/hooks.test.ts"],
   "scripts/hook-stop.ts": ["test/hooks.test.ts"],
@@ -25,21 +26,37 @@ export const MAP: Record<string, string[]> = {
   "scripts/migrate.ts": ["test/migrate.test.ts"],
   "scripts/mutation.ts": ["test/mutation.test.ts"],
   "scripts/paths.ts": ["test/no-system-branches.test.ts", "test/check.test.ts", "test/gate.test.ts"],
-  "scripts/pre-commit.ts": ["test/hooks.test.ts", "test/install.test.ts"],
+  "scripts/pre-commit.ts": ["test/hooks.test.ts", "test/install.test.ts", "test/review-record.test.ts"],
+  "scripts/review-doc.ts": ["test/review-command.test.ts", "test/review-doc-command.test.ts"],
   "scripts/rework.ts": ["test/rework.test.ts", "test/cli.test.ts"],
   "scripts/summary-diff.ts": ["test/summary-diff.test.ts"],
   "scripts/sync-version.ts": ["test/version.test.ts"],
-  "scripts/testfiles.ts": ["test/testfiles.test.ts"],
+  "scripts/testfiles.ts": ["test/testfiles.test.ts", "test/last-approved.test.ts"],
   "scripts/trace.ts": ["test/trace.test.ts"],
+  "src/review/index.ts": ["test/review-door.test.ts"],
+  "src/review/reader.ts": ["test/review-copy.test.ts", "test/review-reader.test.ts"],
+  "src/review/record.ts": ["test/review-record.test.ts"],
 };
 
 const ROOT = join(import.meta.dir, "..");
-const onDisk = (): string[] =>
-  readdirSync(join(ROOT, "scripts"))
-    .filter((f) => f.endsWith(".ts"))
-    .map((f) => "scripts/" + f);
+const onDisk = (): string[] => {
+  const scripts = readdirSync(join(ROOT, "scripts"), { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".ts"))
+    .map((e) => "scripts/" + e.name);
+  const srcDir = join(ROOT, "src");
+  const src = existsSync(srcDir)
+    ? readdirSync(srcDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .flatMap((domain) =>
+          readdirSync(join(srcDir, domain.name), { withFileTypes: true })
+            .filter((e) => e.isFile() && e.name.endsWith(".ts"))
+            .map((e) => "src/" + domain.name + "/" + e.name),
+        )
+    : [];
+  return [...scripts, ...src].sort();
+};
 
-// The scripts (default: every scripts/*.ts) with no entry in the map.
+// The scripts and src/<domain>/*.ts files (default: every scripts/*.ts and src/<domain>/*.ts) with no entry in the map.
 export const unmapped = (files: string[] = onDisk()): string[] => files.filter((f) => !MAP[f]);
 
 type Report = { files?: Record<string, { mutants?: { status: string; mutatorName: string; location: { start: { line: number } } }[] }> };

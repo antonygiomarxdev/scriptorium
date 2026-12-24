@@ -25,7 +25,7 @@ The owner wants specs that are complete and short: many small specs with clear c
 
 ## Decision
 Accepted, owner 2026-12-18, D-65:
-- The SPEC cap in `lint-docs` stays at 80 lines (owner: ten lines change little). Its message for a spec says "split the spec", not "shorten the text". Lines and quoted rows per spec are measured and the numbers kept here; a limit on rows is decided later from them.
+- SC-1: the SPEC cap in `lint-docs` stays at 80 lines (owner: ten lines change little). Its message for a spec says "split the spec", not "shorten the text". Lines and quoted rows per spec are measured and the numbers kept here; a limit on rows is decided later from them.
 - Before drafting an issue the lead searches the open ones for the same gap and adds to that one instead of opening a second. Issues are never created automatically.
 - A label `agent-feedback` on the repo. An agent writes the text of an issue (what it was doing, which spec, check or skill, what was unclear). Only a gap in Scriptorium itself (its format, a template, a skill or `check.ts`) becomes an issue; a spec that is unclear only because of what a project wrote stays a row in that project's own rework queue. The lead shows the draft to the owner and publishes it only after the owner says yes. No product or project names go in the issue: the repo is public.
 - A new skill tells an agent how to write that text. A hook for it is not proposed until writing by hand proves costly.

@@ -14,7 +14,10 @@ import { chainState, gateFile } from "./gate.ts";
 import { reworkFails } from "./rework.ts";
 import { isTest, toPosix } from "./paths.ts";
 
-const sh = (args: string[], cwd?: string) => Bun.spawnSync(args, { cwd }).stdout.toString().trim();
+const git = (args: string[], cwd?: string) =>
+  Bun.spawnSync(["git", "-c", "core.quotepath=off", ...args], { cwd })
+    .stdout.toString()
+    .trim();
 const parseNameStatus = (nameStatus: string[]) =>
   nameStatus
     .map((l) => l.split("\t"))
@@ -50,8 +53,8 @@ if (import.meta.main) {
       .map((f) => ({ root, rel: toPosix(relative(root, f)) }))
       .filter((d) => d.rel.endsWith(".md"));
   } else {
-    const top = sh(["git", "rev-parse", "--show-toplevel"]);
-    docs = sh(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], top)
+    const top = git(["rev-parse", "--show-toplevel"]);
+    docs = git(["diff", "--cached", "--name-only", "--diff-filter=ACMR"], top)
       .split("\n")
       .filter(Boolean)
       .map((f) => splitDocPath(join(top, f)))
@@ -60,22 +63,22 @@ if (import.meta.main) {
   const fails: string[] = [];
   const warnings: string[] = [];
   if (!all) {
-    const top = sh(["git", "rev-parse", "--show-toplevel"]);
+    const top = git(["rev-parse", "--show-toplevel"]);
     // Migration is one-way: a staged pin lower than HEAD's fails the commit (no HEAD pin means format 1).
     const pinOf = (blob: string) => {
       try {
-        const v = JSON.parse(sh(["git", "show", blob], top)).format;
+        const v = JSON.parse(git(["show", blob], top)).format;
         return typeof v === "number" ? v : 1;
       } catch {
         return 1;
       }
     };
-    if (sh(["git", "diff", "--cached", "--name-only"], top).split("\n").includes(CONFIG)) {
+    if (git(["diff", "--cached", "--name-only"], top).split("\n").includes(CONFIG)) {
       const was = pinOf("HEAD:" + CONFIG);
       const now = pinOf(":" + CONFIG);
       if (now < was) fails.push(CONFIG + ": format " + was + " to " + now + ": migration is one-way, the pin only goes up");
     }
-    const stagedRows = sh(["git", "diff", "--cached", "--name-status", "--diff-filter=ACMRD"], top).split("\n").filter(Boolean);
+    const stagedRows = git(["diff", "--cached", "--name-status", "--diff-filter=ACMRD"], top).split("\n").filter(Boolean);
     const bump = releaseBump(stagedRows);
     if (isChainProject(top)) {
       // a rework queue that fails blocks any commit

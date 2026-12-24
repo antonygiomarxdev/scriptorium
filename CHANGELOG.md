@@ -1,5 +1,31 @@
 # scriptorium
 
+## 0.18.0
+
+### Minor Changes
+
+- c798881: `check.ts review-doc <doc>` gives a document to a fresh reader, on the model that `reviewModel` names in `.scriptorium/config.json`, and writes its answer to `docs/reviews/`.
+
+### Patch Changes
+
+- 34def3e: A change to a script or a file under `src` now also runs the border test.
+- 69f41d4: A test now checks the borders between the domains of `src` and fails on a skipped door, a cycle, an upward import or a loose file.
+- 0c6aa6f: A spec that rests on a TP and quotes an FRD counts as built once its rows are tagged, and `status` no longer reports its rows as changed.
+- eec34cf: A change under `src/` now also starts the examples run in CI.
+- bcde510: The drift check now accepts the fingerprint form used just before the Blocked by line was left out, so specs approved earlier and never edited pass instead of reporting "body changed since approval" (issue 61).
+- b2b8839: `history` works for a document in a folder with an accent, and a document or a list of files over 1 MiB is read from git.
+- 6f409f5: The ops and review skills now end with an "If it fails" block that points to the feedback skill, so a failed step or an unclear rule is reported and recorded (REQ-57).
+- 4d7807c: The nightly mutation run lists the TypeScript files under `src/<domain>` alongside `scripts/`, so unmapped parts are reported.
+- 96f9eaf: The pre-commit check reads documents in a folder with an accent as documents, so it checks them and asks for no changeset or spec.
+- 0dff13a: The migrate skill has a fresh reader review a document before it goes back to the owner.
+- 8588350: The prd, frd and ux skills have a fresh reader review a document before the owner is asked to approve it.
+- 5ee54a6: The spec, adopt and status skills have a fresh reader review a document before the owner is asked to approve it.
+- de3cf51: The tp, init and scriptorium skills have a fresh reader review a document before the owner is asked to approve it, and init asks for the model that reviews.
+- 9f9be1e: The over-cap message for a spec now says to split the spec (REQ-56).
+- 999a0d4: The typecheck and the package file list now include the `src` folder.
+- 3cfa4cf: The Stop hook no longer stops a session for a stale approval in a document the session did not change; it still reports the documents it changed and the ones that rest on them (issue 61).
+- 8203f8d: The summary check of a pull request now leaves out the Status and Approval lines, as the fingerprint does, so clearing or approving a document no longer needs a "Summary unchanged" waiver line (REQ-61).
+
 ## 0.17.0
 
 ### Minor Changes
