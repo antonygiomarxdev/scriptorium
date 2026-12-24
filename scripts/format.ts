@@ -36,6 +36,19 @@ export function legacyAdrsThrough(root: string): number | undefined {
   return v;
 }
 
+// The model review-doc starts as the reader (config key reviewModel); undefined when it is absent or not a text with something in it.
+export function reviewModel(root: string): string | undefined {
+  const p = join(root, CONFIG);
+  if (!existsSync(p)) return undefined;
+  let v: unknown;
+  try {
+    v = JSON.parse(readFileSync(p, "utf8")).reviewModel;
+  } catch {
+    return undefined; // an unreadable file is reported by readFormat
+  }
+  return typeof v === "string" && v.length > 0 ? v : undefined;
+}
+
 // The problem with the pin, if any: a bad file or a format this Scriptorium does not know.
 export function pinProblem(root: string): string | undefined {
   try {
