@@ -14,7 +14,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts"],
   "scripts/format-wait.ts": ["test/format-wait.test.ts"],
   "scripts/format.ts": ["test/format.test.ts"],
-  "scripts/graph.ts": ["test/graph.test.ts"],
+  "scripts/graph.ts": ["test/graph.test.ts", "test/graph-quoted.test.ts"],
   "scripts/gate.ts": ["test/gate.test.ts", "test/hooks.test.ts"],
   "scripts/history.ts": ["test/history.test.ts"],
   "scripts/hook-doc-check.ts": ["test/hooks.test.ts", "test/check.test.ts"],
