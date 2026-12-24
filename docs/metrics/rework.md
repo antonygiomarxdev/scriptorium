@@ -6,7 +6,7 @@ Status: Draft
 
 Open findings only, each with one cause from the list below (D-32). A finding leaves when its cause gets a proven prevention; git keeps the history. A cause found twice with no prevention blocks the project, and a finding of a prevented cause blocks too, because the prevention did not hold. FRD-01 of the metrics slice specifies the checks; until they are built, the lead applies them by hand.
 
-Last change: 2026-12-21, R-124 added (C-10); before that 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
+Last change: 2026-12-23, R-129 added with the new cause C-16, and the count of C-1 brought up to date with R-127 and R-128; before that 2026-12-21, R-124 added (C-10); before that 2026-12-21, R-123 added (C-8); before that 2026-12-19, R-122 added (C-8); before that 2026-12-18, R-117 to R-120 added (C-6, C-10, C-8); before that 2026-12-16, Open counts refreshed from the findings table, and the Causes intro allows a gate, hook or ratchet prevention and judgment reasons (REQ-54, D-62)
 
 - Blocking today: none. C-1, C-2, C-3, C-4, C-5, C-6, C-8, C-9, C-10, C-12, C-13 and C-14 are open by judgment; their findings stay in the log.
 - Build and review are the step for no finding: review found no change built against its spec.
@@ -17,7 +17,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 
 | ID | Step | Cause | Open | Prevention | Since |
 |---|---|---|---|---|---|
-| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 49 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
+| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 51 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
 | C-2 | Spec | A clause of a Files row's Holds column, or of the summary, has no row behind it. | 11 | judgment: whether a Holds clause has a row behind it is a reading of its meaning | 2026-12-10 |
 | C-3 | Spec | The Files table misses a file the change needs. | 9 | judgment: which file a change needs is known only once it is built | 2026-12-10 |
 | C-4 | Spec | The spec asks for behavior no row and no user needs. | 3 | judgment: whether a user needs a behavior is the owner's call | 2026-12-10 |
@@ -32,6 +32,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-13 | Build | New code repeats code that already exists in the project (REQ-7). | 6 | judgment: repeated code is found by reading; a tool would flag look-alikes | 2026-12-10 |
 | C-14 | Ask | The owner was asked a question that research or the lead could answer (REQ-10). | 2 | judgment: whether research could answer a question is a judgment | 2026-12-10 |
 | C-15 | Build | A name or command resolves to something outside the project: another person's package, a global tool, a path above the project. | 1 | none | n/a |
+| C-16 | Build | The code departs from the spec and its own test repeats the departure, so every check passes. | 1 | none | n/a |
 
 ## Open findings
 
@@ -165,3 +166,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-126 | 2026-12-22 | SPEC-17-1 | C-10 | The done command passed before any work: `bun test` with several files ignores a missing one. Two reviews missed it and running the command found it. |
 | R-127 | 2026-12-23 | REQ-55 | C-1 | `builtSpecs` looks for the tags of the quoted rows on the spec's parent, so a spec that rests on a TP and quotes an FRD is never counted as built: on the example project with every id tagged it returned none, and 3 when the same specs rest on the FRD. The rows of REQ-55 had no example with a TP as parent. The third review of FRD-18 found it. |
 | R-128 | 2026-12-23 | FRD-18 | C-1 | Approved after a review with no gap, and two later reviews found five that matter, such as a spec approved while the FRD it quotes is a draft. The lead had softened the reader's question ("do not look for something to say"): on a draft with 10 planted errors it found 5 or 6, and 9 with the first wording. TP-18 fixes the wording and says to measure it before changing it. |
+| R-129 | 2026-12-23 | SPEC-18-5 | C-16 | The spec gives the sentence "it can be built as it is" in lower case; the scriba wrote it with a capital in the code and in the test, so all tests passed. Its worker reported it as a gap of the spec, which it was not. The lead saw it by reading the diff against the spec. |
