@@ -137,6 +137,32 @@ test("EX-20: a reviewed spec resting on CHECKS passes while it exists, and an ap
     write(root, FRD, T("Draft"));
     reviewed(root, FRD);
     expect(await ask(root, FRD)).toBeUndefined();
+
+    const quotedSpec = (quoted: string) => "# S\n\nStatus: Draft\nRests on: ../tp/TP-01-x.md\n\n## Rows\n\nQuoted from: " + quoted + "\n\n## Done when\n\n`exit 1`\n";
+
+    write(root, "docs/DECISIONS.md", "# D\n");
+    write(root, SPEC, quotedSpec("../../DECISIONS.md"));
+    reviewed(root, SPEC);
+    expect(await ask(root, SPEC)).toBeUndefined();
+
+    write(root, "docs/GLOSSARY.md", "# D\n");
+    write(root, SPEC, quotedSpec("../../GLOSSARY.md"));
+    reviewed(root, SPEC);
+    expect(await ask(root, SPEC)).toBeUndefined();
+
+    write(root, "docs/decisions/2026-12.md", "# D\n");
+    write(root, SPEC, quotedSpec("../../decisions/2026-12.md"));
+    reviewed(root, SPEC);
+    expect(await ask(root, SPEC)).toBeUndefined();
+
+    write(root, "docs/decisions/n.md", "# D\n");
+    write(root, SPEC, quotedSpec("../../decisions/n.md"));
+    reviewed(root, SPEC);
+    expect(await ask(root, SPEC)).toBe("docs/decisions/n.md has no valid Status line: write Status: Draft, then approve it first");
+    write(root, "docs/a/decisions/2026-12.md", "# D\n"); // a month only counts right in docs/decisions/
+    write(root, SPEC, quotedSpec("../decisions/2026-12.md"));
+    reviewed(root, SPEC);
+    expect(await ask(root, SPEC)).toBe("docs/a/decisions/2026-12.md has no valid Status line: write Status: Draft, then approve it first");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

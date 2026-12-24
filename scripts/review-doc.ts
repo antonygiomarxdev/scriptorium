@@ -164,7 +164,8 @@ export async function approvalRefusal(doc: string, root: string, text: string): 
   for (const p of restingOn(rootPath, name, text)) {
     const path = onDisk(resolve(rootPath, p));
     if (!existsSync(path) || !statSync(path).isFile()) return "the document it rests on does not exist: " + p;
-    if (/^(CHECKS|INVARIANTS|CROSS-CUTTING)\.md$/.test(basename(path))) continue;
+    // A registry has no approval: the owner decided each of its rows, and nobody approves the file.
+    if (/^(CHECKS|CROSS-CUTTING|DECISIONS|GLOSSARY|INVARIANTS)\.md$/.test(basename(path)) || /^docs\/decisions\/\d{4}-\d{2}\.md$/.test(p)) continue;
     const entry = docs.find((x) => docName(rootPath, x.path) === p);
     const kind = entry?.kind ?? (p.startsWith("docs/") ? kindOf(p.slice("docs/".length)) : undefined);
     const body = entry ? undefined : readFileSync(path, "utf8");
