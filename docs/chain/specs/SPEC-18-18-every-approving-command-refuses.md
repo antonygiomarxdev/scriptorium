@@ -1,6 +1,7 @@
 # SPEC-18-18: Every command that approves refuses what was not reviewed
 
-Status: Draft
+Status: Approved (2026-12-24)
+Approval: content znV0sE2MWbdM; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
 Rests on: ../tp/TP-18-reviewed-before-approval.md
 Blocked by: SPEC-18-10, SPEC-18-16, SPEC-18-17
 

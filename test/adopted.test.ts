@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { reviewed } from "./reviewed.ts";
 
 const S = join(import.meta.dir, "..", "scripts");
 const FIXTURE = join(import.meta.dir, "fixtures", "adopted");
@@ -106,6 +107,7 @@ test("EX-1: approve run from another folder records the parent, and status then 
   expect(text).toMatch(/^Approval: .*rests on \.\.\/PRODUCT\.md/m);
   writeFileSync(prd, text.replace(/^Status: Approved.*\n(Approval:.*\n)?/m, "Status: Draft\n")); // back to a draft, so approve has work to do
   expect(readFileSync(prd, "utf8")).not.toContain("Approval:");
+  reviewed(root, "docs/adopted/PRD.md");
   const a = run("check.ts", "approve", prd); // the working folder is the repository root, not the copy
   expect(a.code).toBe(0);
   const after = readFileSync(prd, "utf8").split("\n");

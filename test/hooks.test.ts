@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { changesetRule } from "../scripts/pre-commit.ts";
 import { splitDocPath, checksFor, runDocChecks, isChainProject, changedDocs, runTrace, ownWork } from "../scripts/hook-doc-check.ts";
 import { approve } from "../scripts/drift.ts";
+import { reviewed } from "./reviewed.ts";
 
 const S = join(import.meta.dir, "..", "scripts");
 const REQ = "# REQ-1: x\n\nStatus: Open\n\n## Summary\n\ns\n\nLast change: 2026-11-20, opened\n\n## Who asked and when\nMarta, 2026-11-12.\n## What they said\n> words\n## The problem behind it\np\n## Evidence\nUnknown\n## Decision\nOpen.\n";
@@ -205,6 +206,7 @@ test("pre-commit blocks code without a changeset only where .changeset/config.js
 test("pre-commit --all fails a document edited after approval", () => {
   const root = project({ "docs/PRODUCT.md": PRODUCT });
   const cli = (...a: string[]) => Bun.spawnSync([process.execPath, join(S, "check.ts"), ...a], { cwd: root });
+  reviewed(root, "docs/PRODUCT.md");
   expect(cli("approve", "docs/PRODUCT.md", ".").exitCode).toBe(0);
   expect(hook("pre-commit.ts", { cwd: root, args: ["--all", root] }).code).toBe(0);
   writeFileSync(join(root, "docs/PRODUCT.md"), readFileSync(join(root, "docs/PRODUCT.md"), "utf8") + "\nAn extra requirement.\n");
