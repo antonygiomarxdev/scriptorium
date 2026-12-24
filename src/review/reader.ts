@@ -63,3 +63,65 @@ export function writeQuestion(copy: string, q: Question): void {
   if (q.approved !== undefined) writeFileSync(join(dir, "approved.md"), q.approved);
   if (q.done !== undefined) writeFileSync(join(dir, "done.txt"), q.done);
 }
+
+export type Reader = (copy: string, model: string) => Promise<{ text: string } | { error: string }>;
+
+export const claudeReader: Reader = async (copy, model) => {
+  let proc;
+  try {
+    proc = Bun.spawn(["claude", "-p", "Follow the instructions in .review-doc/ask.md", "--model", model, "--effort", "medium", "--restricted", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--output-format", "json"], { cwd: copy, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+  const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    parsed = undefined;
+  }
+  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  const result = isObject(parsed) ? parsed : Array.isArray(parsed) ? parsed.find((item) => isObject(item) && item.type === "result") : undefined;
+  const text = isObject(result) && typeof result.result === "string" && result.result.length > 0 ? result.result : undefined;
+  if (isObject(result) && code === 0 && result.subtype === "success" && text !== undefined) return { text };
+  return { error: text !== undefined ? text : stderr.trim() };
+};
+
+const FINE = "it can be built as it is";
+
+export function readAnswer(text: string): { gaps: number; answer: string } | undefined {
+  const lines = text.split(/\r?\n/);
+  let last = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i].trim() !== "") {
+      last = i;
+      break;
+    }
+  }
+  if (last === -1) return undefined;
+  const end = lines[last];
+  let gaps: number;
+  if (end === "RESULT: OK") gaps = 0;
+  else {
+    const m = /^RESULT: GAPS ([1-9]\d*)$/.exec(end);
+    if (!m) return undefined;
+    gaps = Number(m[1]);
+  }
+  const above = lines.slice(0, last);
+  let start = -1;
+  for (let i = 0; i < above.length; i++) {
+    if (/^1\.\s/.test(above[i])) start = i;
+  }
+  let count = 0;
+  if (start !== -1) {
+    for (let i = start; i < above.length; i++) {
+      if (/^\d+\.\s+[*_]*MUST(?![A-Za-z0-9])/.test(above[i])) count++;
+    }
+  }
+  if (gaps === 0 ? count !== 0 : count !== gaps) return undefined;
+  let answer = above.join("\n").trim();
+  if (gaps === 0 && !answer.toLowerCase().startsWith(FINE.toLowerCase())) {
+    answer = answer === "" ? FINE : FINE + "\n\n" + answer;
+  }
+  return { gaps, answer };
+}
