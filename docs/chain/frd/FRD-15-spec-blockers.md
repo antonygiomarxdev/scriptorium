@@ -1,7 +1,7 @@
 # FRD-15: Every spec says what must be built first
 
 Status: Approved (2026-12-18)
-Approval: content p5kRcmzFkF6b; rests on ../PRD.md qCn1Gb30FtLG
+Approval: content p5kRcmzFkF6b; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

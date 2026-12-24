@@ -1,7 +1,7 @@
 # FRD-08: Adopted documents checked as they are
 
 Status: Approved (2026-12-19)
-Approval: content BMfnbBBfaq3i; rests on ../PRD.md qCn1Gb30FtLG
+Approval: content BMfnbBBfaq3i; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

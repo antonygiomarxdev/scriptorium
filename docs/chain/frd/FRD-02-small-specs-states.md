@@ -1,7 +1,7 @@
 # FRD-02: Small specs, superseded documents and required changesets
 
 Status: Approved (2026-12-04)
-Approval: content eyo8mK3md94c; rests on ../PRD.md qCn1Gb30FtLG
+Approval: content eyo8mK3md94c; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

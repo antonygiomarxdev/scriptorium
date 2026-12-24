@@ -1,7 +1,7 @@
 # FRD-17: The checks log how long they take, on this computer only
 
 Status: Approved (2026-12-21)
-Approval: content KygEJejEXE2J; rests on ../PRD.md qCn1Gb30FtLG
+Approval: content KygEJejEXE2J; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

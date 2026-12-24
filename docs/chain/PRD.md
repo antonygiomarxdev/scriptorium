@@ -1,13 +1,13 @@
 # Chain PRD
 
-Status: Approved (2026-12-23)
-Approval: content qCn1Gb30FtLG; rests on ../PRODUCT.md WYQLLUQoIF4u
+Status: Approved (2026-12-24)
+Approval: content jpxC7kHvFpu_; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
 The chain slice is the core of Scriptorium: the documents of a product in order, the layout they live in, the checks that gate each one, the lint that keeps them short and honest, and the hooks that run all of it without the agent choosing to. It also shows the status of every document and what drifted. Not yet met today: R-CHAIN-6 in part (default caps are enforced; a project cannot lower them yet), R-CHAIN-12 (glossary in code and test names), R-CHAIN-15 (gate before code edits), R-CHAIN-18 (inbox age), R-CHAIN-3 in part (the merger check), R-CHAIN-28 in part (the computed state of a spec). R-CHAIN-30 to R-CHAIN-34 are being built. R-CHAIN-42 to R-CHAIN-44 are new and not built: a fresh session writes a document, a fresh reader reviews it before the owner is asked, and a gap met later goes back to the document. No question is open.
 
-Last change: 2026-12-23, R-CHAIN-42 to R-CHAIN-44, documents tried before approval (REQ-65, D-73 to D-75); before that 2026-12-20, R-CHAIN-41 local timing log (REQ-62, owner)
+Last change: 2026-12-23, Non-goals: the checks do not judge whether a document is good, the reader of R-CHAIN-42 does; before that the same day, R-CHAIN-42 to R-CHAIN-44, documents tried before approval (REQ-65, D-73 to D-75); before that 2026-12-20, R-CHAIN-41 local timing log (REQ-62, owner)
 
 Part of [the product overview](../PRODUCT.md). States what, not how: name no technology.
 
@@ -67,7 +67,7 @@ UC-1 (start a chain), UC-4 (write and check a step), UC-5 (make a small change) 
 Principle 2 shapes R-CHAIN-4 and R-CHAIN-5: nothing is approved over an open question or an unapproved parent. Principle 3 shapes R-CHAIN-3: the owner alone approves. Principle 4 shapes R-CHAIN-10, R-CHAIN-15 and R-CHAIN-16: a rule counts only when a script enforces it. Principle 5 shapes R-CHAIN-14: a small change skips the full chain. Principle 6 shapes R-CHAIN-6 and R-CHAIN-7: short documents that start with what matters. Principle 7 shapes R-CHAIN-9, R-CHAIN-23 and R-CHAIN-24: drift is detected, coverage is scanned and history is read from git, none of it assumed.
 
 ## Non-goals
-This slice does not adopt existing documents or map code (the adopt slice), does not manage open questions beyond the gate that blocks approval (the questions slice), does not record requests (the intake slice), does not define the UX document's own check beyond its template (the ux slice), does not log run metrics (D-7), or rework (L-6, L-10, D-33), which the metrics slice takes, and leaves the test model (L-8) to the spec step, and does not package or release the plugin (the package slice). It does not judge whether a document is good, only whether it is well formed and consistent.
+This slice does not adopt existing documents or map code (the adopt slice), does not manage open questions beyond the gate that blocks approval (the questions slice), does not record requests (the intake slice), does not define the UX document's own check beyond its template (the ux slice), does not log run metrics (D-7), or rework (L-6, L-10, D-33), which the metrics slice takes, and leaves the test model (L-8) to the spec step, and does not package or release the plugin (the package slice). Its checks do not judge whether a document is good, only whether it is well formed and consistent; finding the gaps in it is left to the fresh reader of R-CHAIN-42.
 
 ## Dependencies
 The product overview must be approved first. The questions, intake and ux slices supply the Q-n, REQ-n and UX documents that this slice only checks for shape and links. The package slice ships what this slice defines.

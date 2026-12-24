@@ -1,7 +1,7 @@
 # FRD-01: Drift, traceability and history
 
 Status: Approved (2026-12-19)
-Approval: content zhSeK8zDzhdl; rests on ../PRD.md qCn1Gb30FtLG
+Approval: content zhSeK8zDzhdl; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 

@@ -1,13 +1,13 @@
 # Technical Proposal: Scriptorium cross-cutting
 
-Status: Approved (2026-12-21)
-Approval: content ZXtSCNOCrS9g; rests on ../PRODUCT.md WYQLLUQoIF4u
+Status: Approved (2026-12-24)
+Approval: content P_6uwzV11KDy; rests on ../PRODUCT.md WYQLLUQoIF4u
 
 ## Summary
 
 Scriptorium keeps every planning document as plain markdown in the repository, and a script checks each one before and after approval. A fingerprint written inside an approved document detects later edits and changed parents; the same rules run from agent hooks, a commit hook and CI. The choices below follow the recorded product decisions, and each choice cites its source.
 
-Last change: 2026-12-21, TD-8 on the code layout (modular monolith in src/<domain>/ with checked borders) added, awaiting approval
+Last change: 2026-12-23, TD-7: the refusals of `approve` in FRD-18 hold whatever the format (D-75); before that 2026-12-21, TD-8 on the code layout (modular monolith in src/<domain>/ with checked borders)
 
 ## Context
 
@@ -71,7 +71,7 @@ Chosen: Option A, because D-22 sets Changesets for versions, D-60 chooses full G
 - **Option A** Pin each project's rule format in `.scriptorium/config.json`; a failure from a format above the pin prints as a warning naming the format, and migration moves the pin one format at a time. Cost: an older project keeps old rules as warnings until it migrates. This repository pins format 5, the newest (`scripts/format.ts` `NEWEST`).
 - **Option B** Fail every project on every new rule immediately. Failure: a tool update breaks an existing project before it migrates, against D-31's rule that no update breaks a project with no pin.
 
-Chosen: Option A, because D-31 sets a per-project pin with format 1 as the default so no update breaks a project, and L-16 maps failures above the pin to `WARN (format N)` lines and defines one-way `migrate` with a dry run. ADR: none: the format contract is recorded in D-31 and L-16.
+Chosen: Option A, because D-31 sets a per-project pin with format 1 as the default so no update breaks a project, and L-16 maps failures above the pin to `WARN (format N)` lines and defines one-way `migrate` with a dry run. One exception (D-75): the refusals of `approve` in [FRD-18](../chain/frd/FRD-18-reviewed-before-approval.md) hold in every project from the release that brings them, whatever its pin, and never turn into warnings. ADR: none: the format contract is recorded in D-31 and L-16.
 
 ### TD-8: How the code is laid out
 

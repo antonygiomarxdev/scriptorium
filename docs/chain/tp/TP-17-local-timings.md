@@ -1,7 +1,7 @@
 # Technical Proposal: Local timings
 
 Status: Approved (2026-12-21)
-Approval: content w3ZZ_eDZi4v4; rests on ../frd/FRD-17-local-timings.md KygEJejEXE2J; rests on ../../tp/TP.md ZXtSCNOCrS9g
+Approval: content w3ZZ_eDZi4v4; rests on ../frd/FRD-17-local-timings.md KygEJejEXE2J; rests on ../../tp/TP.md P_6uwzV11KDy
 
 ## Summary
 
