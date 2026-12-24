@@ -1,14 +1,14 @@
 # SPEC-18-13: The spec, adopt and status skills review a document before the owner is asked
 
 Status: Approved (2026-12-24)
-Approval: content v5fEg-4Rb67F; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
+Approval: content bI7cVqx3OJQi; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
 Rests on: ../tp/TP-18-reviewed-before-approval.md
 Blocked by: SPEC-18-9
 
 ## Summary
 The skills `spec`, `adopt` and `status` tell the agent to run `review-doc`, to close the gaps and to run it again before the owner is asked to approve, and which specs need a `Stays green:` line. `adopt` also sets `reviewModel` right after `install`. A test helper names the step that a skill lacks; the next three specs use it. Step B-8 of TP-18.
 
-Last change: 2026-12-23, first draft
+Last change: 2026-12-24, `adopt` sets the cutoff of the old ADRs in the same edit as the model; before that 2026-12-23, first draft
 
 ## Rows
 Quoted from: ../frd/FRD-18-reviewed-before-approval.md
@@ -36,7 +36,7 @@ EX-14, as the cases below in `test/skills-review-spec.test.ts`, written before t
 ## Test cases
 ASK is the text that must come after the review: "A Q-n blocks approval" in spec, "Ask the owner which ones were already approved" in adopt, "Show the table." in status.
 1. For each of the three, `missing(name, skill(name), [...STEPS, ASK])` and `missing(name, skill(name), GREEN_KINDS)` are `[]`. For adopt, `missing` with `[...INSTALL_STEPS, "The target layout"]` is `[]`.
-2. `block` gives the same text for the three skills, of 9 lines. Each skill holds its own text of Build, word for word.
+2. `block` gives the same text for the three skills, of 9 lines. Each skill holds its own text of Build, word for word, and adopt also holds ADRS, after INSTALL and before "The target layout".
 3. For each literal of STEPS and of GREEN_KINDS, take it out of the spec skill with `replaceAll(literal, "")`: `missing("spec", copy, <that list>)` is exactly `["spec: " + literal]`. The same for INSTALL_STEPS in the adopt skill.
 4. A copy of the status skill with "Show the table." taken out and put at the top: `missing`, as in case 1, is `["status: Show the table."]`. `missing("x", "", GREEN_KINDS)` is the 5 literals, each after `x: `.
 
@@ -66,7 +66,7 @@ When you commit the document, commit its review record with it: the file that `r
 [INSTALL]
 Right after `install`, and before `docs/PRODUCT.md` exists, name the model that reviews the documents; once that file exists, the edit hook refuses changes to `.scriptorium/config.json`. Ask the owner which model, and recommend `claude-sonnet-5-6`. Write its full model id, because a short name opens an older model. If `.scriptorium/config.json` exists and `docs/PRODUCT.md` does not, add the key `"reviewModel": "<model>"` and keep the other keys. If there is no such file, because `install` writes none where `docs/` already exists, create it in one edit as `{ "format": <newest>, "reviewModel": "<model>" }`, where `<newest>` is the number of `NEWEST` in `${CLAUDE_PLUGIN_ROOT}/scripts/format.ts`. If `.scriptorium/config.json` and `docs/PRODUCT.md` both exist already, follow "Review before the owner is asked" below: it changes the file through an accepted request.
 ```
-Change no other word of the three skills: their other texts have tests. Do not write that `approve` refuses, which holds only from step B-11. Add no `Stays green:` line to `templates/SPEC.md`: one left there by accident would exempt a spec. Leave `bun run typecheck` and `bun run format:check` passing. In `adopt` put INSTALL before the line that starts with "The target layout". Each skill gets BLOCK, GREEN and its own text, in that order, with one blank line before and after each. Its own text is the rest of its line here, after the colon:
+Change no other word of the three skills: their other texts have tests. Do not write that `approve` refuses, which holds only from step B-11. Add no `Stays green:` line to `templates/SPEC.md`: one left there by accident would exempt a spec. Leave `bun run typecheck` and `bun run format:check` passing. In `adopt` put INSTALL, and after it the paragraph ADRS, before the line that starts with "The target layout"; ADRS is: If the project already has ADRs, set their cutoff in that same edit, with the key and the number that section 2 gives: after `docs/PRODUCT.md` exists, the edit hook refuses a second edit. Each skill gets BLOCK, GREEN and its own text, in that order, with one blank line before and after each. Its own text is the rest of its line here, after the colon:
 - `spec`, right under `## Open questions, approval`: A gap that needs a new decision is closed first in the document that takes it, the TP or an ADR, as "A spec decides nothing new" says; then correct the spec.
 - `adopt`, right under `## 6. Status lines`: Review every migrated document this way, parents first, before you ask which ones were approved; one approved in the old process is reviewed too. Where a document and the code disagree, the code does not settle which is right: that gap is a question for the owner, as section 3 says.
 - `status`, before the paragraph that starts with "Show the table.": This is for a draft you are about to send to the owner, for a document that a `drifted:` line calls "edited after approval", and for an approved one with no Approval record, before it goes to the owner. Closing the gaps that the review lists is not the fix that the text below leaves to the owner.

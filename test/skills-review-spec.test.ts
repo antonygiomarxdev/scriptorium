@@ -34,6 +34,8 @@ test("EX-14: the three skills hold the same review block, of 9 lines", () => {
 // covers: chain/FRD-18/EX-14
 test("EX-14: each skill holds its own text of Build, word for word", () => {
   for (const name of ["spec", "adopt", "status"]) expect(skill(name)).toContain(OWN[name]);
+  const adrs = "\n\nIf the project already has ADRs, set their cutoff in that same edit, with the key and the number that section 2 gives: after `docs/PRODUCT.md` exists, the edit hook refuses a second edit.\n\n";
+  expect(missing("adopt", skill("adopt"), [...INSTALL_STEPS, adrs, "The target layout"])).toEqual([]);
 });
 
 // covers: chain/FRD-18/EX-14
