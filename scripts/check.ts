@@ -22,7 +22,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { approve, clear, driftReport, driftFails } from "./drift.ts";
+import { approve, clear, driftReport, driftFails, today } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
 import { testFiles } from "./testfiles.ts";
 import { buildGraph, builtSpecs, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
@@ -51,6 +51,20 @@ function section(text: string, head: string): string | undefined {
   if (!m) return undefined;
   const rest = text.slice(m.index + m[0].length);
   return rest.split(/^## /m)[0];
+}
+
+// The one command under Done when, without its backticks; undefined when there is not exactly one.
+export function doneCommand(text: string): string | undefined {
+  const cmds = (section(text, "Done when") ?? "").match(/`([^`\n]+)`/g) ?? [];
+  return cmds.length === 1 ? cmds[0]!.slice(1, -1) : undefined;
+}
+
+// The FRD or the TP with the number of a spec, in the folder beside specs/; undefined when there is none.
+export function sameNumber(specPath: string, folder: "frd" | "tp"): string | undefined {
+  const nn = basename(specPath).match(/^SPEC-(\d{2})-/)?.[1];
+  const dir = join(dirname(specPath), "..", folder);
+  const f = nn && existsSync(dir) ? readdirSync(dir).find((x) => x.startsWith((folder === "frd" ? "FRD-" : "TP-") + nn + "-")) : undefined;
+  return f ? join(dir, f) : undefined;
 }
 
 // Table rows of a section as arrays of trimmed cells.
@@ -578,10 +592,8 @@ export function checkSpecV1(text: string, frd: string): string[] {
 export function specFails(text: string, specPath: string, pin: number): string[] {
   const v2 = checkSpec(text, specPath).map((f) => (f.startsWith("[format ") ? f : "[format 2] " + f));
   if (pin >= 2) return v2;
-  const nn = basename(specPath).match(/^SPEC-(\d{2})-/)?.[1];
-  const dir = join(dirname(specPath), "..", "frd");
-  const f = nn && existsSync(dir) ? readdirSync(dir).find((x) => x.startsWith("FRD-" + nn + "-")) : undefined;
-  return [...checkSpecV1(text, f ? readFileSync(join(dir, f), "utf8") : ""), ...v2];
+  const f = sameNumber(specPath, "frd");
+  return [...checkSpecV1(text, f ? readFileSync(f, "utf8") : ""), ...v2];
 }
 
 // Rows of file whose first cell (or bullet id) is one of ids; ids with no row come back in missingIds.
@@ -845,7 +857,7 @@ if (import.meta.main) {
     const projectOf = (doc: string, dflt: string) => projectRoot(doc) ?? dflt;
     try {
       if (kind === "approve") {
-        const date = opt("--date", new Date().toISOString().slice(0, 10));
+        const date = opt("--date", today());
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) usage();
         const root = projectOf(a, b && !b.startsWith("--") ? b : ".");
         const all = chainStatus(root).docs;
@@ -993,9 +1005,8 @@ if (import.meta.main) {
     if (!a) usage();
     const text = read(a);
     if (!docStatus(text, "SPEC").approved) finish([a + ": not approved, so not run"], "");
-    const cmds = (section(text, "Done when") ?? "").match(/`([^`\n]+)`/g) ?? [];
-    if (cmds.length !== 1) finish([a + ": Done when must hold exactly one backticked command"], "");
-    const cmd = cmds[0]!.slice(1, -1);
+    const cmd = doneCommand(text);
+    if (cmd === undefined) finish([a + ": Done when must hold exactly one backticked command"], "");
     // Bun's own shell: the same globs and quoting on every system.
     const r = await Bun.$`${{ raw: cmd }}`.nothrow();
     process.exit(r.exitCode);
