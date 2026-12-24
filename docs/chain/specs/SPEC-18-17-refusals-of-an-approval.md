@@ -1,6 +1,7 @@
 # SPEC-18-17: The refusals of an approval, as one function
 
-Status: Draft
+Status: Approved (2026-12-24)
+Approval: content 5cwyBzAQt1rG; rests on ../tp/TP-18-reviewed-before-approval.md 9u3dxUzxUhXi
 Rests on: ../tp/TP-18-reviewed-before-approval.md
 Blocked by: SPEC-18-9, SPEC-18-10, SPEC-18-16
 
