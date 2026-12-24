@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from "node:fs";
 import { fromDoc, isTest, toPosix, typed } from "./paths.ts";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { approve, clear, driftReport, driftFails, today } from "./drift.ts";
+import { STATUS as HEADER_STATUS, approve, clear, driftReport, driftFails, today } from "./drift.ts";
 import { traceFails, traceReport } from "./trace.ts";
 import { testFiles } from "./testfiles.ts";
 import { buildGraph, builtSpecs, changedQuotes, cycles, impact, independent, orphans, rested } from "./graph.ts";
@@ -794,7 +794,8 @@ const USAGE = [
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  if (args[0] === "review-doc" && args[1] && existsSync(args[1])) args[1] = realpathSync.native(args[1]); // the spelling on disk, so the project and its format are read from the right folder
+  const asTyped = args[1]; // approve prints the path as it was typed
+  if ((args[0] === "review-doc" || args[0] === "approve") && args[1] && existsSync(args[1])) args[1] = realpathSync.native(args[1]); // the spelling on disk, so the project and its format are read from the right folder
   const [kind, a, b] = args;
   const opt = (name: string, dflt: string) => {
     const i = args.indexOf(name);
@@ -858,22 +859,28 @@ if (import.meta.main) {
     if (!a) usage();
     // the project is the folder holding the docs/ folder above the document, wherever the command runs from; the argument is the fallback
     const projectOf = (doc: string, dflt: string) => projectRoot(doc) ?? dflt;
+    let name = a!; // the document in the FAIL line
     try {
       if (kind === "approve") {
         const date = opt("--date", today());
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) usage();
-        const root = projectOf(a, b && !b.startsWith("--") ? b : ".");
-        const all = chainStatus(root).docs;
-        if (all.find((y) => resolve(y.path) === resolve(a))?.kind === "REQUEST") throw new Error("the owner accepts a request on its Status line; approve is for chain documents");
-        const par = all.find((x) => x.path === all.find((y) => resolve(y.path) === resolve(a))?.parent);
-        if (par?.kind === "REQUEST" && !par.approved) throw new Error(basename(par.path).replace(/^(REQ-\d+).*/, "$1") + " is " + par.status + ", not accepted: a document resting on a request needs it accepted");
-        approve(a, root, date);
-      } else clear(a, projectOf(a, b ?? "."));
+        const root = projectRoot(a!);
+        // from the project root; as typed when there is no docs/ folder above it
+        name = root === undefined ? asTyped! : relative(root, resolve(a!));
+        if (chainStatus(root ?? ".").docs.find((y) => resolve(y.path) === resolve(a!))?.kind === "REQUEST") throw new Error("the owner accepts a request on its Status line; approve is for chain documents");
+        if (root === undefined) throw new Error("approve is for documents under docs/: move it there first");
+        const text = readFileSync(a!, "utf8");
+        if (!text.split(/\r?\n/).some((l) => HEADER_STATUS.test(l))) throw new Error("no Status line");
+        const { approvalRefusal } = await import("./review-doc.ts"); // it imports this file, so it is loaded here
+        const refusal = await approvalRefusal(a!, root, text);
+        if (refusal) throw new Error(refusal);
+        approve(a!, root, date, text);
+      } else clear(a!, projectOf(a!, b ?? "."));
     } catch (e) {
-      console.log("FAIL", toPosix(a) + ": " + (e as Error).message);
+      console.log("FAIL", toPosix(name) + ": " + (e as Error).message);
       process.exit(1);
     }
-    console.log("PASS " + kind + " " + a);
+    console.log("PASS " + kind + " " + asTyped);
     process.exit(0);
   }
   if (kind === "drift") {

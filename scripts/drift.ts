@@ -2,7 +2,7 @@
 // Drift: a document's fingerprint, the Approval record written on approval, and the check against it (FRD-01, L-14).
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { chainStatus } from "./check.ts";
 import { buildGraph, rowDeps } from "./graph.ts";
 import { byId, rowTextAt } from "./history.ts";
@@ -120,11 +120,13 @@ function lines(text: string) {
   return { eol: text.includes("\r\n") ? "\r\n" : "\n", ls: text.split(/\r?\n/) };
 }
 
-export function approve(docPath: string, root: string, date: string): void {
-  const { eol, ls } = lines(read(docPath));
+// checked: the text that was checked, given only by check.ts
+export function approve(docPath: string, root: string, date: string, checked?: string): void {
+  const text = read(docPath);
+  if (checked !== undefined && text !== checked) throw new Error("no review of this version: run review-doc");
+  const { eol, ls } = lines(text);
   const i = ls.findIndex((l) => STATUS.test(l));
   if (i < 0) throw new Error("no Status line");
-  const text = read(docPath);
   const hasRec = APPROVAL.test(ls[i + 1] ?? "");
   const d = chainStatus(root).docs.find((x) => resolve(x.path) === resolve(docPath));
   if (d?.parent && !existsSync(d.parent)) throw new Error("the document it rests on does not exist: " + d.parent);
@@ -286,6 +288,11 @@ if (import.meta.main) {
     console.error("usage: bun scripts/drift.ts approve|clear|check|changes <path> [root] | rewrite-records [root] | backfill-blocked-by [root]");
     process.exit(2);
   }
+  if (cmd === "approve") {
+    // check.ts approve holds the refusals: run it with the same arguments.
+    const r = Bun.spawnSync([process.execPath, ...process.execArgv, join(dirname(import.meta.path), "check.ts"), ...process.argv.slice(2)], { stdio: ["inherit", "inherit", "inherit"] });
+    process.exit(r.exitCode ?? 1);
+  }
   try {
     if (cmd === "backfill-blocked-by") {
       const skipped: string[] = [];
@@ -295,8 +302,7 @@ if (import.meta.main) {
       const done = rowRecordRewrites(path ?? process.cwd());
       for (const p of done.rewritten) console.log("rewritten: " + toPosix(p));
       for (const p of done.suspect) console.log("left as it is: " + toPosix(p) + " (suspect: clear or approve it)");
-    } else if (cmd === "approve") approve(path, root, today());
-    else if (cmd === "clear") clear(path, root);
+    } else if (cmd === "clear") clear(path, root);
     else if (cmd === "changes") console.log(changes(path, root).join("\n"));
     else {
       const { fails, warnings } = driftFails(root);
