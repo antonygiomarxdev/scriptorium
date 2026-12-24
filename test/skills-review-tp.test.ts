@@ -48,3 +48,17 @@ test("EX-14: the init and scriptorium skills hold their own build text, word for
     expect(missing(name, s, [block(s), OWN[name]])).toEqual([]);
   }
 });
+
+// REQ-68, D-79
+test("the tp skill asks only for the FRDs of the release being built, and reads the later ones as drafts", () => {
+  const s = skill("tp");
+  const steps = [
+    "comes once the FRDs of the release being built are approved",
+    "every FRD of the release being built approved, in every slice",
+    "Every other FRD is written, at least as a draft: read it before you choose",
+    "If the cross-cutting TP read this FRD as a draft, read the cross-cutting TP against it first",
+    "which FRDs were approved when it was written and which it read as drafts",
+  ];
+  expect(missing("tp", s, steps)).toEqual([]);
+  expect(s).not.toContain("every FRD of every slice approved");
+});
