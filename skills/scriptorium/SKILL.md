@@ -138,6 +138,18 @@ Every open question names who answers it: `(Owner: <reason>)` when only the owne
 
 Every chain document carries one status line. PRODUCT, PRD, FRD, UX, TP and spec use `Status: Draft`, `Status: Approved (YYYY-MM-DD)` or `Status: Superseded by <relative path> (YYYY-MM-DD)`; a request uses `Open`, `Accepted`, `Rejected` or `Merged into REQ-m`. ADRs use `## Status` followed by `Proposed`, `Accepted`, `Superseded` or `Rejected`.
 
+**Review before the owner is asked.** Before you ask the owner to approve a document, a fresh reader that knows nothing of this conversation tries it. This is for PRODUCT, a PRD, an FRD, a UX document, a TP or a spec that passes its checks; a request or an ADR is not reviewed.
+
+1. Run `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" review-doc <document>`. Allow it 10 minutes, since a shell may stop a command after 2. It exits 0 when it finds no gap. If it says "nothing changed since the last approval", the document needs no review.
+2. If it lists gaps, close in the document each one marked MUST. Look for the answer in the documents it rests on, in the code or in another source. Only when none of them settles it, ask the owner, one question at a time, each with your recommendation, and write the answer in the document.
+3. Run `review-doc` again, until it exits 0 or prints "reviews in a row list a gap". If it prints that line, stop and tell the owner what it says.
+
+If it says "reviewModel is not set in the project configuration", ask the owner which model reviews the documents, and recommend `claude-sonnet-5-6`. Write the full model id in `.scriptorium/config.json` as `"reviewModel": "<model>"` and keep the other keys. If the edit hook refuses that file, never go around it: write a request (`/scriptorium:request`) with a line of its own that says `Short path: .scriptorium/config.json`, and edit the file once the owner has accepted the request. Then run `review-doc` again.
+
+When you commit the document, commit its review record with it: the file that `review-doc` wrote under `docs/reviews/`.
+
+Ask the questions of a review one at a time; the Owner questions of "Asking the owner" still go in one message.
+
 Nothing advances with an open question. A document is approved only with no Q-n left in its Open questions; when an answer is unclear, ask the owner whether to open a grilling session now or wait for someone else. Approval is the owner's approval of the document's pull request, or an explicit "approved" in the conversation. The lead then runs `bun "${CLAUDE_PLUGIN_ROOT}/scripts/check.ts" approve <document>`, which writes the status line and the Approval record (what the document said and what it rested on), commits them in that pull request and merges it. Never write them by hand. An approved document whose body was edited, or whose parent changed, fails status as `drifted`: it goes back to the owner, who approves again or runs `check.ts clear <document>` when only a parent changed. `check.ts history <document>` prints its commits from git. What is on the main branch is approved; what is not is a draft. `check.ts status .` fails on an approval above a draft and on an approved document with an open question.
 
 Diagrams: [diagrams.md](diagrams.md) says where a Mermaid diagram is required (TP architecture, UX flows, FRD states), which type answers which question, and how to keep it small and renderable on GitHub. In PRODUCT and PRD a diagram is optional.
