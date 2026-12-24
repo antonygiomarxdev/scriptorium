@@ -13,7 +13,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/cli.ts": ["test/cli.test.ts", "test/install.test.ts"],
   "scripts/drift.ts": ["test/drift.test.ts", "test/gate.test.ts"],
   "scripts/format-wait.ts": ["test/format-wait.test.ts"],
-  "scripts/format.ts": ["test/format.test.ts"],
+  "scripts/format.ts": ["test/format.test.ts", "test/review-door.test.ts"],
   "scripts/graph.ts": ["test/graph.test.ts", "test/graph-quoted.test.ts"],
   "scripts/gate.ts": ["test/gate.test.ts", "test/hooks.test.ts"],
   "scripts/history.ts": ["test/history.test.ts"],
@@ -32,6 +32,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/sync-version.ts": ["test/version.test.ts"],
   "scripts/testfiles.ts": ["test/testfiles.test.ts"],
   "scripts/trace.ts": ["test/trace.test.ts"],
+  "src/review/index.ts": ["test/review-door.test.ts"],
   "src/review/reader.ts": ["test/review-copy.test.ts", "test/review-reader.test.ts"],
   "src/review/record.ts": ["test/review-record.test.ts"],
 };
