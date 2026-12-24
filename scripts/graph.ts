@@ -1,11 +1,12 @@
 // The chain as one value (D-52): nodes for documents, rows, tests and files, each with a hash of its text, and typed edges between them.
 // Nothing reads it yet. A quoted row that its parent does not have makes no edge; status still reports it.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { blockedBy, chainStatus } from "./check.ts";
 import { fingerprint } from "./drift.ts";
 import { filesRows } from "./gate.ts";
-import { toPosix } from "./paths.ts";
+import { kindOf } from "./kinds.ts";
+import { fromDoc, toPosix } from "./paths.ts";
 import { frdIds, scanTags, waivers } from "./trace.ts";
 
 // frd and spec carry what trace reads of a document (SPEC-01-6); absent on every other node.
@@ -14,7 +15,8 @@ export type Node = {
   kind: "doc" | "row" | "test" | "file";
   hash: string;
   frd?: { approved: boolean; superseded: boolean; ids: string[]; waive: Record<string, string> };
-  spec?: { approved: boolean; frd: string; ids: string[]; fix: boolean };
+  // Node: the id of the FRD the Rows quote, "" when they quote from a document that is not an FRD
+  spec?: { approved: boolean; frd: string; quoted: string; ids: string[]; fix: boolean };
 };
 export type Edge = { from: string; to: string; kind: "restsOn" | "quotes" | "covers" | "names" | "cites" | "needs" | "blockedBy" };
 
@@ -32,16 +34,35 @@ const section = (text: string, name: string) =>
     .find((s) => s.startsWith(name))
     ?.slice(name.length) ?? "";
 
-// What trace needs of a spec: whether it is approved, the FRD it rests on (an absolute path, "" when it rests on no FRD), the ids its Rows quote, and whether it has a Fix of: line.
-function specData(path: string, text: string): NonNullable<Node["spec"]> {
+// The document a spec's Rows quote: the "Quoted from:" line of the Rows section, with the pattern checkSpec holds (SPEC-18-1).
+const QUOTED = /^Quoted from:\s*`?([^\s`]+)/m;
+
+// What trace and the built query need of a spec: whether it is approved, the FRD it rests on (an absolute path, "" when it rests on no FRD),
+// the id of the FRD its Rows quote ("" when they quote from another kind of document), the ids its Rows quote, and whether it has a Fix of: line.
+function specData(path: string, text: string, root: string, idOf: (p: string) => string): NonNullable<Node["spec"]> {
   const lines = text.split(/\r?\n/);
   const on = /^Rests on:\s*`?([^\s`]+)/m.exec(lines.slice(0, 20).join("\n"))?.[1];
   const start = lines.findIndex((x) => /^## Rows\s*$/.test(x));
   const end = start < 0 ? -1 : lines.findIndex((x, i) => i > start && /^## /.test(x));
   const rows = start < 0 ? "" : lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
+  const from = QUOTED.exec(rows)?.[1],
+    at0 = from ?? on;
+  let quoted = "";
+  if (at0) {
+    const at = fromDoc(path, at0);
+    if (existsSync(at)) {
+      // the spelling on disk under the root as it was typed: Windows opens a path in another case
+      const spelled = join(dirname(path), relative(realpathSync.native(dirname(path)), realpathSync.native(at)));
+      quoted = kindOf(toPosix(relative(join(root, "docs"), spelled))) === "FRD" ? idOf(spelled) : "";
+    } else if (from) {
+      // a Quoted from line that names nothing still gives an id, so no covers edge can match it
+      quoted = idOf(at);
+    } else quoted = kindOf(toPosix(relative(join(root, "docs"), at))) === "FRD" ? idOf(at) : "";
+  }
   return {
     approved: /^Status:\s*Approved/m.test(text),
     frd: on && /^FRD-\d+-/.test(on.split("/").pop()!) ? resolve(dirname(path), on) : "",
+    quoted,
     ids: frdIds(rows),
     fix: /^Fix of:\s*\S/m.test(text),
   };
@@ -65,7 +86,7 @@ export function buildGraph(root: string, testDirs: string[]): { root: string; no
     node(id, "doc", t);
     const n = nodes.get(id)!;
     if (d.kind === "FRD") n.frd = { approved: /^Status:\s*Approved/m.test(t), superseded: /^Status:\s*Superseded by /m.test(t), ids: frdIds(t), waive: waivers(t) };
-    if (d.kind === "SPEC") n.spec = specData(d.path, t);
+    if (d.kind === "SPEC") n.spec = specData(d.path, t, root, idOf);
     ids.set(id, new Set());
     for (const [rid, line] of rowLines(t)) {
       ids.get(id)!.add(rid);
@@ -188,23 +209,30 @@ export function cycles(g: Pick<Graph, "edges">): string[][] {
   return [...found.values()];
 }
 
-// The tests that tag a row of the spec's parent and the files the spec names (SPEC-01-9).
-export function rested(g: Pick<Graph, "edges">, specId: string, rowId: string): { tests: string[]; files: string[] } {
-  const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === specId)?.to;
+// The tests that tag a row of the FRD the spec quotes and the files the spec names (SPEC-01-9, SPEC-18-1).
+export function rested(g: Pick<Graph, "nodes" | "edges">, specId: string, rowId: string): { tests: string[]; files: string[] } {
+  const quoted = g.nodes.find((n) => n.id === specId)?.spec?.quoted ?? "";
   return {
-    tests: g.edges.filter((e) => e.kind === "covers" && e.to === parent + "#" + rowId).map((e) => e.from),
+    tests: g.edges.filter((e) => e.kind === "covers" && e.to === quoted + "#" + rowId).map((e) => e.from),
     files: g.edges.filter((e) => e.kind === "names" && e.from === specId).map((e) => e.to),
   };
 }
 
-// The specs that are built (FRD-01 RULE-10, FRD-02 RULE-8): Approved, resting on an existing parent, and every id their Rows quote carries a covers tag; a spec quoting no example id counts as built (REQ-55).
-export function builtSpecs(g: Pick<Graph, "nodes" | "edges">): Set<string> {
+// True when every id the spec's Rows quote has a covers edge to its row in the FRD those rows quote from (SPEC-18-1); a spec quoting no id, or from no FRD, counts as covered.
+export function quotesCovered(g: Pick<Graph, "edges">, spec: Node): boolean {
+  const s = spec.spec!;
+  if (s.quoted === "" || s.ids.length === 0) return true;
   const covered = new Set(g.edges.filter((e) => e.kind === "covers").map((e) => e.to));
+  return s.ids.every((id) => covered.has(s.quoted + "#" + id));
+}
+
+// The specs that are built (FRD-01 RULE-10, FRD-02 RULE-8, SPEC-18-1): Approved, resting on an existing parent, and every id their Rows quote tagged in the FRD they quote from; a spec quoting no example id counts as built (REQ-55).
+export function builtSpecs(g: Pick<Graph, "nodes" | "edges">): Set<string> {
   const out = new Set<string>();
   for (const n of g.nodes) {
     if (!n.spec?.approved) continue;
     const parent = g.edges.find((e) => e.kind === "restsOn" && e.from === n.id)?.to;
-    if (parent && n.spec.ids.every((id) => covered.has(parent + "#" + id))) out.add(n.id);
+    if (parent && quotesCovered(g, n)) out.add(n.id);
   }
   return out;
 }
@@ -218,10 +246,13 @@ function notBuilt(g: Graph): { spec: Node; parent: string }[] {
   });
 }
 
-// The quoted rows of those specs that their parent no longer has as quoted: gone, or with other text.
+// The quoted rows of those specs that the FRD they quote no longer has as quoted: gone, or with other text (SPEC-18-1).
 export function changedQuotes(g: Graph): { spec: string; id: string }[] {
   const hash = new Map(g.nodes.map((n) => [n.id, n.hash]));
-  return notBuilt(g).flatMap(({ spec, parent }) => spec.spec!.ids.filter((id) => hash.get(spec.id + "#" + id) !== hash.get(parent + "#" + id)).map((id) => ({ spec: spec.id, id })));
+  return notBuilt(g).flatMap(({ spec }) => {
+    const quoted = spec.spec!.quoted;
+    return spec.spec!.ids.filter((id) => hash.get(spec.id + "#" + id) !== hash.get(quoted + "#" + id)).map((id) => ({ spec: spec.id, id }));
+  });
 }
 
 // The specs not built, grouped so that two share a group only through a path in their Files tables (SPEC-01-10); each group sorted by id.
