@@ -8,6 +8,7 @@ import { traceFails } from "../scripts/trace.ts";
 import { docStatus, checkPrd, checkFrds, checkUx, checkTp, checkAdr, checkSpec, checkSummary, chainStatus, excerpt } from "../scripts/check.ts";
 import { gate } from "../scripts/format.ts";
 import { approve as approveDoc } from "../scripts/drift.ts";
+import { reviewed } from "./reviewed.ts";
 
 const SUM = "## Summary\n\ns\n\nLast change: 2026-11-20, written\n";
 
@@ -485,7 +486,9 @@ test("approve, drift, status and clear work end to end from the command line", (
   };
   const prd = "docs/inbox/PRD.md",
     product = "docs/PRODUCT.md";
+  reviewed(root, product);
   expect(cli("approve", product, ".", "--date", "2026-11-17").code).toBe(0);
+  reviewed(root, prd);
   expect(cli("approve", prd, ".", "--date", "2026-11-17").code).toBe(0);
   expect(cli("approve", prd, ".", "--date", "17-11-2026").code).toBe(2);
   expect(cli("drift", ".").out).toContain("PASS drift");
@@ -922,6 +925,7 @@ function tpOnRequest(reqStatus: string) {
 // covers: chain/FRD-07/EX-7
 test("EX-7: approve on a TP resting on an accepted request records the request as the parent and passes", () => {
   const root = tpOnRequest("Accepted");
+  reviewed(root, "docs/inbox/tp/TP-01-a.md");
   const r = cliIn(root, "approve", "docs/inbox/tp/TP-01-a.md", ".");
   expect(r.code).toBe(0);
   const text = readFileSync(join(root, "docs", "inbox", "tp", "TP-01-a.md"), "utf8");
@@ -932,6 +936,7 @@ test("EX-7: approve on a TP resting on an accepted request records the request a
 // covers: chain/FRD-07/EX-8
 test("EX-8: approve on a TP resting on a request that is still Open fails", () => {
   const root = tpOnRequest("Open");
+  reviewed(root, "docs/inbox/tp/TP-01-a.md");
   const r = cliIn(root, "approve", "docs/inbox/tp/TP-01-a.md", ".");
   expect(r.code).toBe(1);
   expect(r.out).toContain("REQ-6");
