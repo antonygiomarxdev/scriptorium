@@ -1,1 +1,1 @@
-export { worktreesNamed } from "./look.ts";
+export { changedSince, type Changes, worktreesNamed } from "./look.ts";
