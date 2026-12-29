@@ -1,0 +1,9 @@
+{
+  "content": "Wxdp5h913j6I",
+  "gaps": 0,
+  "answer": "it can be built as it is\n\n**Done command:** it failed for the right reason. Bun found no `test/shell-note.test.ts`, which this spec creates. `src/shell/` doesn't exist yet either, because the earlier specs haven't been built. Because of the `&&`, the second half of the command never ran.\n\n**Review:** it can be built as it is. I traced the eight test cases by hand against the Build rules (I ran no code) and checked them against TP-04 (B-5, TD-6), SPEC-04-7, 04-8, 04-14 and the repo's mutation, border and system-branch checks. The B-5 row matches TP-04, and the functions give SPEC-04-14 what it calls for.\n\nI found one gap, and it is minor:\n\n1. **MINOR**, `docs/chain/specs/SPEC-04-13-notes-of-a-background-command.md`, Build 3, the error text of `writeNote`\n   - **Case:** on Windows, `scriptorium-shell` is a file, so `writeNote(\"s\", …)` throws.\n   - **What the draft leads to:** `<folder of the session>` has no stated form. One builder prints `C:\\…\\scriptorium-shell\\s` and another `C:/…/scriptorium-shell/s`. SPEC-04-14 copies that message into what the agent reads, and no test checks the folder's form.\n   - **What the related documents ask:** SPEC-04-10, Build 3, says \"Folders are printed with forward slashes\".\n   - **Smallest change:** write `<folder of the session, with forward slashes>`.",
+  "model": "claude-sonnet-5-6",
+  "date": "2026-12-25",
+  "done": "bun test v1.4.4 (38afee6c8)\nThe following filters did not match any test files in --cwd=\"<home>\\dev\\scriptorium\\.claude\\worktrees\\req-66\":\n test/shell-note.test.ts\n554 files were searched [35.00ms]\n\nnote: Tests need \".test\", \"_test_\", \".spec\" or \"_spec_\" in the filename (ex: \"MyApp.test.ts\")\nnote: To treat the \"test/shell-note.test.ts\" filter as a path, run \"bun test ./test/shell-note.test.ts\"\n\n",
+  "inARow": 0
+}

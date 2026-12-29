@@ -1,0 +1,9 @@
+{
+  "content": "Etr8w6yBRbb8",
+  "gaps": 0,
+  "answer": "it can be built as it is\n\nI found no gaps: **it can be built as it is.**\n\n**Done command:** it failed because the work is missing. `test/hook-shell-where.test.ts` doesn't exist, so Bun matched no file. The second half, after `&&`, never ran, so `done.txt` says nothing about the mutation, borders or system-branch tests.\n\n**What I checked:**\n- **Rows:** the nine rows match FRD-04.\n- **Coverage:** together with SPEC-04-10 and SPEC-04-11, this spec covers the examples TP-04 gives to step B-4. It also takes the shell-command part of EX-51.\n- **Test cases:** I traced cases 1 to 7 by hand against the Build sections here and in SPEC-04-6 to 04-11, including:\n  - the path with a backslash before a space;\n  - the broken worktree;\n  - a submodule sharing one project with the outer worktree;\n  - a version bump uncommitted, committed, split across two commands, and in `app/`;\n  - the network-share names.\n- **Before the build:** the stated outcome holds, with only the EX-34 and EX-79 cases passing.\n\n**Limit:** this was a reading review and I ran nothing. `scripts/hook-shell.ts` and `src/shell/` don't exist yet, so anything that depends on them was checked against the earlier draft specs, not against code.",
+  "model": "claude-sonnet-5-6",
+  "date": "2026-12-25",
+  "done": "bun test v1.4.4 (38afee6c8)\nThe following filters did not match any test files in --cwd=\"<home>\\dev\\scriptorium\\.claude\\worktrees\\req-66\":\n test/hook-shell-where.test.ts\n554 files were searched [35.00ms]\n\nnote: Tests need \".test\", \"_test_\", \".spec\" or \"_spec_\" in the filename (ex: \"MyApp.test.ts\")\nnote: To treat the \"test/hook-shell-where.test.ts\" filter as a path, run \"bun test ./test/hook-shell-where.test.ts\"\n\n",
+  "inARow": 0
+}

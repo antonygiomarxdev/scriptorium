@@ -1,0 +1,9 @@
+{
+  "content": "pKbkqqTcUkP2",
+  "gaps": 0,
+  "answer": "it can be built as it is\n\nI found no gaps: **it can be built as it is.**\n\n**Done command (`.review-doc/done.txt`).** It failed because `test/hook-start.test.ts` doesn't exist, which is part of the missing work. The `&&` stopped there, so the second group (mutation, borders, system branches) did not run.\n\n**What I checked, by reading and working through by hand (I ran nothing):**\n- **Rows:** EX-49, EX-50 and EX-51 match FRD-04.\n- **Rule text:** it matches TD-4 of TP-04 word for word, and covers what FR-CHAIN-04-9 lists.\n- **Test cases 1–4:** each gives the expected result against `projectOf` as SPEC-04-6 defines it and `readFormat` as it is in `scripts/format.ts`. This includes unparseable input, a broken config and a broken `.git` file.\n- **Test case 5:** the `hook-shell.ts` entries it expects come from SPEC-04-12 and SPEC-04-14, and the latter is listed under `Blocked by`.\n- **Files and existing tests:** the Files table covers the changes. I found nothing in the mutation, borders or system-branch tests, or in the current `hooks.json` test, that this build would break.\n\nOne behaviour might look like a conflict with EX-50: if git fails while `projectOf` is asking about a submodule, the rule is printed even inside a format 1 project. TD-7 of the approved TP asks for exactly that, so I did not count it.\n\n**Gap list:** empty, so there are no numbered items.",
+  "model": "claude-sonnet-5-6",
+  "date": "2026-12-24",
+  "done": "bun test v1.4.4 (38afee6c8)\nThe following filters did not match any test files in --cwd=\"<home>\\dev\\scriptorium\\.claude\\worktrees\\req-66\":\n test/hook-start.test.ts\n546 files were searched [26.00ms]\n\nnote: Tests need \".test\", \"_test_\", \".spec\" or \"_spec_\" in the filename (ex: \"MyApp.test.ts\")\nnote: To treat the \"test/hook-start.test.ts\" filter as a path, run \"bun test ./test/hook-start.test.ts\"\n\n",
+  "inARow": 0
+}
