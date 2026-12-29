@@ -23,7 +23,19 @@ const parseNameStatus = (nameStatus: string[]) =>
     .map((l) => l.split("\t"))
     .filter((c) => c.length >= 2)
     .map((c) => ({ s: c[0]![0]!, ps: c.slice(1).map((p) => toPosix(p)) }));
-const RELEASE_BUMP_FILES = new Set(["package.json", ".claude-plugin/plugin.json", "CHANGELOG.md"]);
+export const RELEASE_BUMP_FILES = new Set(["package.json", ".claude-plugin/plugin.json", "CHANGELOG.md"]);
+// Same exemptions as gate.ts: docs, changesets, tests.
+const exempt = (p: string) => p.startsWith("docs/") || p.startsWith(".changeset/") || isTest(p);
+// A path that a commit is judged by.
+export const gated = (p: string): boolean => !exempt(p) && !p.startsWith(".scriptorium/");
+// The texts of gateFile for the staged files, with their [format N] tag.
+export function commitRefusals(root: string, rows: string[], files: string[], state?: ReturnType<typeof chainState>): string[] {
+  const bump = releaseBump(rows);
+  const judged = files.map((f) => toPosix(f)).filter((f) => gated(f) && !(bump && RELEASE_BUMP_FILES.has(f)));
+  if (!judged.length) return [];
+  const s = state ?? chainState(root);
+  return judged.flatMap((f) => gateFile(root, f, s) ?? []);
+}
 // REQ-52/RB-1: a release bump changes only the version files and deletes a changeset.
 export function releaseBump(nameStatus: string[]): boolean {
   const rows = parseNameStatus(nameStatus);
@@ -37,7 +49,7 @@ export function changesetRule(nameStatus: string[]): string[] {
   const rows = parseNameStatus(nameStatus);
   const isChangeset = (r: { s: string; ps: string[] }) => r.s === "A" && /^\.changeset\/(?!README\.md$)[^/]+\.md$/.test(r.ps[0]!);
   // A rename or copy has two paths: code moved into docs/ is still a code change.
-  const codePath = rows.flatMap((r) => r.ps).find((p) => !p.startsWith("docs/") && !p.startsWith(".changeset/") && !isTest(p));
+  const codePath = rows.flatMap((r) => r.ps).find((p) => !exempt(p));
   if (!codePath || rows.some(isChangeset)) return [];
   return [`[format 2] Changeset missing: ${codePath} is staged without a new .changeset/*.md. Run \`bunx changeset\` (or \`bunx changeset --empty\` when no user notices the change) and stage it.`];
 }
@@ -79,7 +91,6 @@ if (import.meta.main) {
       if (now < was) fails.push(CONFIG + ": format " + was + " to " + now + ": migration is one-way, the pin only goes up");
     }
     const stagedRows = git(["diff", "--cached", "--name-status", "--diff-filter=ACMRD"], top).split("\n").filter(Boolean);
-    const bump = releaseBump(stagedRows);
     if (isChainProject(top)) {
       // a rework queue that fails blocks any commit
       const rw = gate(reworkFails(top), readFormat(top));
@@ -88,11 +99,7 @@ if (import.meta.main) {
       const staged = parseNameStatus(stagedRows)
         .filter((r) => r.s !== "D")
         .map((r) => r.ps[r.ps.length - 1]!);
-      const state = chainState(top);
-      const g = gate(
-        staged.filter((f) => !f.startsWith(".scriptorium/") && !(bump && RELEASE_BUMP_FILES.has(toPosix(f)))).flatMap((f) => gateFile(top, toPosix(f), state) ?? []),
-        readFormat(top),
-      );
+      const g = gate(commitRefusals(top, stagedRows, staged), readFormat(top));
       fails.push(...g.fails);
       warnings.push(...g.warnings);
     }
