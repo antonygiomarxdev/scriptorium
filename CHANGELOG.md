@@ -1,5 +1,11 @@
 # scriptorium
 
+## 0.19.1
+
+### Patch Changes
+
+- bf89709: The cross-cutting TP needs approved only the FRDs of the release being built. The FRDs of later releases stay as drafts, the TP names them, and each one is read against the TP when its turn comes (REQ-68).
+
 ## 0.19.0
 
 ### Minor Changes
