@@ -37,7 +37,7 @@ export const MAP: Record<string, string[]> = {
   "src/review/reader.ts": ["test/review-copy.test.ts", "test/review-reader.test.ts"],
   "src/review/record.ts": ["test/review-record.test.ts"],
   "src/shell/index.ts": ["test/shell-look.test.ts"],
-  "src/shell/look.ts": ["test/shell-look.test.ts"],
+  "src/shell/look.ts": ["test/shell-look.test.ts", "test/shell-changes.test.ts"],
 };
 
 const ROOT = join(import.meta.dir, "..");

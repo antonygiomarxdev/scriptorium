@@ -152,6 +152,174 @@ function cwdWorktrees(cwd: string): string[] {
   }
 }
 
+export type Changes = { rows: { line: string; at?: number }[]; files: { path: string; at: number }[] };
+
+type GitResult = { status: number; stdout: string; stderr: string };
+
+function gitIn(worktree: string, args: string[]): GitResult {
+  const r = Bun.spawnSync(["git", "--no-optional-locks", "-c", "core.quotepath=off", ...args], {
+    cwd: worktree,
+    stdout: "pipe",
+    stderr: "pipe",
+    maxBuffer: 2 ** 30,
+  });
+  return { status: r.exitCode ?? -1, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
+}
+
+function gitOk(worktree: string, args: string[]): string {
+  const r = gitIn(worktree, args);
+  if (r.status !== 0) throw new Error(r.stderr || `git ${args.join(" ")} failed`);
+  return r.stdout;
+}
+
+function isChangesetPath(path: string): boolean {
+  return /(^|\/)\.changeset\/[^/]+\.md$/.test(path);
+}
+
+function isBumpPath(path: string, bumpFiles: string[]): boolean {
+  return bumpFiles.some((b) => path === b || path.endsWith("/" + b));
+}
+
+function diffTreePairs(out: string): { letter: string; path: string; newId: string }[] {
+  const tokens = out.split("\0");
+  const pairs: { letter: string; path: string; newId: string }[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!token || !token.startsWith(":")) continue;
+    const m = /^:(\S+) (\S+) (\S+) (\S+) (\S+)$/.exec(token);
+    if (!m) continue;
+    const path = tokens[++i];
+    if (path === undefined) continue;
+    pairs.push({ newId: m[4]!, letter: m[5]!, path });
+  }
+  return pairs;
+}
+
+export function changedSince(worktree: string, since: number, until: number, bumpFiles: string[]): Changes[] {
+  const root = resolve(worktree);
+  const gitDir = resolve(root, gitOk(root, ["rev-parse", "--git-dir"]).trim());
+  const unfinished = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"];
+  if (unfinished.some((name) => existsSync(join(gitDir, name)))) return [];
+
+  const statusOut = gitOk(root, ["status", "--porcelain", "-z", "-uall", "--no-renames"]);
+  const entries: { path: string; letter: string }[] = [];
+  const statusPaths = new Set<string>();
+  const seen = new Set<string>();
+  for (const raw of statusOut.split("\0")) {
+    if (!raw) continue;
+    const x = raw[0];
+    const y = raw[1];
+    const path = raw.slice(3);
+    statusPaths.add(path);
+    if (x === "A" && y === "D") continue;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const letter = x === "D" || y === "D" ? "D" : x === "A" || y === "A" || (x === "?" && y === "?") ? "A" : "M";
+    entries.push({ path, letter });
+  }
+
+  const folderCache = new Map<string, { ctime: number; mtime: number }>();
+  const inRange = (t: number): boolean => t >= since && t <= until;
+
+  type Disk = { exists: boolean; isDir: boolean; time?: number };
+  const disk = (rel: string): Disk => {
+    const segments = rel.split("/").filter((s) => s.length > 0);
+    const full = join(root, ...segments);
+    const st = lstatOf(full);
+    if (!st) return { exists: false, isDir: false };
+    if (st.isDirectory()) return { exists: true, isDir: true };
+    let time = st.ctimeMs;
+    let folderRel = "";
+    for (let i = 0; i < segments.length - 1; i++) {
+      folderRel = folderRel ? folderRel + "/" + segments[i] : (segments[i] ?? "");
+      let info = folderCache.get(folderRel);
+      if (!info) {
+        const fst = lstatOf(join(root, ...folderRel.split("/")));
+        info = fst && fst.isDirectory() ? { ctime: fst.ctimeMs, mtime: fst.mtimeMs } : { ctime: Number.NaN, mtime: Number.NaN };
+        folderCache.set(folderRel, info);
+      }
+      if (Number.isFinite(info.ctime) && inRange(info.ctime) && info.mtime < since && info.ctime > time) time = info.ctime;
+    }
+    return { exists: true, isDir: false, time };
+  };
+
+  const firstRows: Changes["rows"] = [];
+  const firstFiles: Changes["files"] = [];
+  for (const { path, letter } of entries) {
+    const info = disk(path);
+    const time = info.exists && !info.isDir ? info.time : undefined;
+    if (time !== undefined && inRange(time)) {
+      firstFiles.push({ path, at: time });
+      firstRows.push({ line: letter + "\t" + path, at: time });
+    } else if (letter === "D" && isChangesetPath(path)) {
+      firstRows.push({ line: "D\t" + path });
+    } else if (time !== undefined && !inRange(time) && isBumpPath(path, bumpFiles)) {
+      firstRows.push({ line: letter + "\t" + path, at: time });
+    }
+  }
+  const first: Changes = { rows: firstRows, files: firstFiles };
+
+  const verify = gitIn(root, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+  if (verify.status === 1) return [first];
+  if (verify.status !== 0) throw new Error(verify.stderr || "git rev-parse --verify --quiet HEAD failed");
+
+  const reflogOut = gitOk(root, ["log", "-g", "--no-show-signature", "--date=unix", "--format=%H%x09%gd%x09%gs"]);
+  const reflog = reflogOut
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const a = line.indexOf("\t");
+      const b = line.indexOf("\t", a + 1);
+      const hash = line.slice(0, a);
+      const selector = line.slice(a + 1, b);
+      const text = line.slice(b + 1);
+      const m = /@\{(\d+)\}/.exec(selector);
+      return { hash, second: m ? Number(m[1]) : -1, text };
+    });
+
+  const sinceSecond = Math.floor(since / 1000);
+  let headTree: Map<string, string> | undefined;
+  const treeId = (path: string): string | undefined => {
+    if (!headTree) {
+      headTree = new Map();
+      for (const rec of gitOk(root, ["ls-tree", "-r", "-z", "HEAD"]).split("\0")) {
+        if (!rec) continue;
+        const tab = rec.indexOf("\t");
+        if (tab === -1) continue;
+        const id = rec.slice(0, tab).split(" ")[2] ?? "";
+        headTree.set(rec.slice(tab + 1), id);
+      }
+    }
+    return headTree.get(path);
+  };
+
+  const items: Changes[] = [first];
+  for (let index = 0; index < reflog.length; index++) {
+    const entry = reflog[index]!;
+    if (entry.second < sinceSecond) continue;
+    if (!entry.text.startsWith("commit")) continue;
+    if (entry.text.startsWith("commit (merge)") || entry.text.startsWith("commit (cherry-pick)")) continue;
+    if (entry.text.startsWith('commit: Revert "') || entry.text.startsWith('commit: Reapply "')) continue;
+
+    const pairArgs = ["diff-tree", "--no-commit-id", "--raw", "--no-renames", "--abbrev=40", "-r", "--root", "-z"];
+    const replaced = entry.text.startsWith("commit (amend)") ? reflog[index + 1]?.hash : undefined;
+    const pairs = diffTreePairs(gitOk(root, [...pairArgs, ...(replaced ? [replaced, entry.hash] : [entry.hash])]));
+    const rows: Changes["rows"] = pairs.map((p) => ({ line: p.letter + "\t" + p.path }));
+    const files: Changes["files"] = [];
+    for (const p of pairs) {
+      if (p.letter === "D") continue;
+      const info = disk(p.path);
+      if (!info.exists || info.isDir || info.time === undefined) continue;
+      if (!inRange(info.time)) continue;
+      if (statusPaths.has(p.path)) continue;
+      const id = treeId(p.path);
+      if (id !== undefined && id.slice(0, 40) === p.newId.slice(0, 40)) files.push({ path: p.path, at: info.time });
+    }
+    items.push({ rows, files });
+  }
+  return items;
+}
+
 export function worktreesNamed(command: string, cwd: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
