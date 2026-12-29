@@ -8,10 +8,10 @@ Status: Draft
 
 Last change: <YYYY-MM-DD, what changed>
 
-Cross-cutting (`docs/tp/TP.md`, written after the FRDs) or one per FRD (`docs/<slice>/tp/TP-NN-name.md`). A TP compares options and records the choice; an ADR is written only for an architecturally significant decision.
+Cross-cutting (`docs/tp/TP.md`, written once the FRDs of the release being built are approved) or one per FRD (`docs/<slice>/tp/TP-NN-name.md`). A TP compares options and records the choice; an ADR is written only for an architecturally significant decision.
 
 ## Context
-<What exists, what the FRD asks (FR ids), constraints and facts with sources.>
+<What exists, what the FRD asks (FR ids), constraints and facts with sources. Cross-cutting: which FRDs were approved when this was written, and which were read as drafts.>
 
 ## Decisions
 ### TD-1: <question>
