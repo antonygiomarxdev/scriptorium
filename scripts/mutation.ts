@@ -19,7 +19,7 @@ export const MAP: Record<string, string[]> = {
   "scripts/history.ts": ["test/history.test.ts", "test/last-approved.test.ts"],
   "scripts/hook-doc-check.ts": ["test/hooks.test.ts", "test/check.test.ts", "test/hook-gate-project.test.ts"],
   "scripts/hook-gate.ts": ["test/hooks.test.ts", "test/hook-gate-project.test.ts"],
-  "scripts/hook-shell.ts": ["test/hook-shell.test.ts"],
+  "scripts/hook-shell.ts": ["test/hook-shell.test.ts", "test/hook-shell-git.test.ts"],
   "scripts/hook-stop.ts": ["test/hooks.test.ts"],
   "scripts/install.ts": ["test/install.test.ts"],
   "scripts/kinds.ts": ["test/check.test.ts", "test/lint-docs.test.ts", "test/hooks.test.ts"],
