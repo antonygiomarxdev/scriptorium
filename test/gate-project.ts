@@ -75,3 +75,24 @@ export function hook(script: string, input: unknown, o: { cwd?: string; args?: s
   });
   return { code: r.exitCode ?? 1, out: r.stdout.toString(), err: r.stderr.toString() };
 }
+
+// Runs f after a wait long enough to separate its writes from earlier ones, then feeds the shell hook how long f took.
+export function shell(cwd: string, f: () => void, more: Record<string, unknown> = {}): { code: number; out: string; err: string } {
+  Bun.sleepSync(1700);
+  const start = Date.now();
+  f();
+  const duration_ms = Date.now() - start;
+  return hook("hook-shell.ts", {
+    session_id: "s",
+    cwd,
+    tool_name: "Bash",
+    tool_input: { command: "x" },
+    duration_ms,
+    ...more,
+  });
+}
+
+// Whether the result tells the agent that no approved spec names the file in its Files table.
+export function tells(r: { code: number; err: string }, file: string): boolean {
+  return r.code === 2 && r.err.includes(file + ": no approved spec names it in its Files table");
+}
