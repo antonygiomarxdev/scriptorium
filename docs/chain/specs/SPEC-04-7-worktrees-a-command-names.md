@@ -1,7 +1,7 @@
 # SPEC-04-7: The worktrees that a command names
 
 Status: Approved (2026-12-29)
-Approval: content 2KZzYfL_Qc2H; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content 2KZzYfL_Qc2H; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: none
 

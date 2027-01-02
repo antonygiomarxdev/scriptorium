@@ -1,16 +1,17 @@
 # Technical Proposal: The gate before code edits
 
-Status: Approved (2026-12-29)
-Approval: content IDammMUf_UGC; rests on ../frd/FRD-04-gate-before-code.md U0VOl7alasYm; rests on ../../tp/TP.md P_6uwzV11KDy
+Status: Approved (2027-01-02)
+Approval: content nfjz9Pce0K5z; rests on ../frd/FRD-04-gate-before-code.md C4Ipo4jmCbm8; rests on ../../tp/TP.md P_6uwzV11KDy
 
 ## Summary
 
 After each shell command a hook, `scripts/hook-shell.ts`, asks git which files differ or were committed and keeps those whose change time falls inside the command. It judges them with the rule of the commit check, moved to one shared function.
+It runs git only in the worktrees of the repository of the project of the session (TD-9), and judges no worktree with more than 1,000 changed files.
 The hook runs in the background and wakes the agent only when it has something to tell, so no command waits. The end of a turn is looked at only while a command of the session runs in the background.
 `scripts/hook-start.ts` tells the rule at every start of a session. `projectOf` walks up from the file and no longer needs the folder of the session.
-Eight steps, each a spec. The code that knows git and time is a new domain, `src/shell/`.
+Nine steps, each a spec. The code that knows git and time is a new domain, `src/shell/`.
 
-Last change: 2026-12-24, what the readers of the specs found: a path on another network share is not looked at (TD-5, EX-79), an amend counts only for what it changed (TD-1), a link leads to its real folder (TD-5), a `.git` folder with no `HEAD` is passed over (TD-5, TD-7)
+Last change: 2027-01-01, the project's repository says which folders are read, and a replaced worktree is not (TD-9); before that 2026-12-30, what the readers of the built code found (R-148, R-149): the check runs git only in the repository of the project of the session (TD-9, step B-9), and judges no more than 1,000 changed files of a worktree (TD-1); before that 2026-12-24, what the readers of the specs found: a path on another network share is not looked at (TD-5, EX-79), an amend counts only for what it changed (TD-1), a link leads to its real folder (TD-5), a `.git` folder with no `HEAD` is passed over (TD-5, TD-7)
 
 Rests on [FRD-04](../frd/FRD-04-gate-before-code.md); the cross-cutting choices are in [the cross-cutting TP](../../tp/TP.md). It covers what FRD-04 gained with REQ-66 (FR-CHAIN-04-9 to FR-CHAIN-04-15). The rest was built before D-13 and has no TP.
 
@@ -24,6 +25,8 @@ What the code does today, read or run on 2026-12-24 with Claude Code 2.1.358 on 
 - `ctimeMs` of a file moves on Windows with a write, `sed -i`, `mv`, `cp -p` and a `touch` to an old date; `mtimeMs` does not move with the last three. A file that was changed before keeps both.
 - The commit check leaves `.scriptorium/` and the files of a version bump out of the gate, in code of its own inside `pre-commit.ts`.
 - `git status` takes 130 to 250 ms in the projects of the owner; reading the chain, 0.05 to 1.3 s.
+- `git status` runs the programs that the configuration of its repository names: run on 2026-12-30 by the built check on a repository that a command only named, both the one of `core.fsmonitor` and a clean filter ran, and with the first switched off the filter still ran.
+- A hook of a plugin gets `CLAUDE_PROJECT_DIR`, the folder the session started in, which a `cd` of the agent does not move, by the documentation of Claude Code.
 
 ## Decisions
 
@@ -38,12 +41,13 @@ Chosen: Option A, because it reads the result and needs nothing from the project
 
 - The command started at the start of the hook process minus `duration_ms`, minus a margin of 500 ms. The start of the process is `Date.now() - performance.now()` on its first line. The margin needed was 12 ms at most on a quiet machine and 142 ms with every core busy twice over. When the next command starts within the margin, its check may tell the same file again: accepted, and a longer margin would make it frequent. A look ends at the start of the hook process: a file written later belongs to the next look, or to nobody when there is no note. The list of commits has no such end, because the next command may commit the file before the hook asks git (EX-77). For the same reason `git status` ends before `git log -g` starts: a commit made between the two shows the file in both, and in the other order in none.
 - Use `ctimeMs`, never `mtimeMs` (EX-40). Moving a folder leaves both times of its files as they were and moves only the `ctimeMs` of the folder. So a file also counts when a folder above it, below the worktree, has a `ctimeMs` inside the command and an `mtimeMs` before it (EX-54); a new entry in a folder moves both. A folder that is moved and then gets a new entry in the same command is not seen as moved, and one whose mode changes looks moved: both as FR-CHAIN-04-11 says.
-- `git --no-optional-locks -c core.quotepath=off status --porcelain -z -uall --no-renames`. Without `--no-optional-locks` the hook, which runs beside the next command, could hold the index lock while the agent commits. Every git call of the check passes `maxBuffer: 2 ** 30`, as `history.ts` does: the reflog and the list of a commit are long too.
+- `git --no-optional-locks -c core.quotepath=off status --porcelain -z -uall --no-renames --ignore-submodules=dirty`, so that git runs nothing inside a repository that the index of the worktree holds as a submodule. Without `--no-optional-locks` the hook, which runs beside the next command, could hold the index lock while the agent commits. Every git call of the check passes `maxBuffer: 2 ** 30`, as `history.ts` does: the reflog and the list of a commit are long too.
 - Take the times with `lstat`, and leave out a path that is no longer there and what it calls a folder: git lists a nested worktree and a changed submodule as folders. Git lists no ignored file (EX-53).
 - A deleted file has no time. Of the older changes of the working tree only two go in `rows`: a deleted changeset that the last commit holds and a changed file of `RELEASE_BUMP_FILES`. `changedSince` gives them from any folder, and once the rows are relative to their project a row that did not change during the command stays only when its path is exactly one of `RELEASE_BUMP_FILES` or `.changeset/<name>.md`. That holds also for a file that only a note of TD-6 brings: it is judged, but it does not turn a bump into something else. So `releaseBump` sees a bump whole, also when two commands make it (EX-74), and no other older change (EX-56). A commit gives all its rows.
 - Commits: `git log -g --no-show-signature --date=unix --format=%H%x09%gd%x09%gs`, which prints the time of each reflog entry, and of these the ones from the second of the start, rounded down, on. A commit whose committer date is set by hand has that date there too and is not seen: accepted, the check at commit time sees it. Count an entry whose subject starts with `commit`, except `commit (merge)`, `commit (cherry-pick)` `commit: Revert "` and `commit: Reapply "`, which are what git writes when a revert that stopped at a conflict is finished. It is the title that decides: a commit by hand with such a title is skipped, as FR-CHAIN-04-11 says, and a finished revert with another title counts, accepted; a pull, a merge, a rebase, a cherry-pick, a revert, an `am` and a checkout have other subjects. Its files come from `git diff-tree --no-commit-id --raw --no-renames --abbrev=40 -r --root -z`, which gives the letter and the id of the new content of each, and all of them go in `rows`. In `files` go only those written before the end of the look that `git status` did not list and whose id is the one that `git ls-tree -r -z HEAD` gives for the path, compared in the first 40 characters, since a SHA-256 repository has 64: the others no longer hold what that commit gave them (EX-78). A hash of the file on disk does not serve: with `core.autocrlf` it differs from the committed one for a file that is stored with CRLF. An amend is read as what it changed, in `rows` and in `files`: the same `git diff-tree` between the commit that it replaces, which is the next line of the reflog, and the new one; with no next line it is read as any other commit. That is what the check at commit time judges, and so `git merge side && git commit --amend -m n` counts nothing. `git diff` does not serve: it takes the index lock, or without that lists a file that was written again with the same content. Skip these calls when `git rev-parse --verify --quiet HEAD` exits 1: a repository with no commit is not a failure. The change time counts here too, so an amended message or a commit of what an earlier command wrote tells nothing again. A change of the mode of a file moves its `ctimeMs` and counts as a write: accepted.
 - A squashed merge and a cherry-pick with `-n` leave none of the marks below, so their files count (EX-67). Nothing counts while the git folder of the worktree (`git rev-parse --git-dir`) holds `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `rebase-merge`, `rebase-apply` or `sequencer`, which stays while a cherry-pick or a revert of several commits has some left.
 - Any other git call that fails is the failure of FR-CHAIN-04-15. So is a pin that `readFormat` cannot read, which is read only when there is a file to judge (EX-68), and any error of the hook itself, input that cannot be parsed included.
+- When the `files` of the items of one worktree are more than 1,000 paths, nothing of that worktree is judged: it is a failure of that worktree, with the words "more than 1,000 files changed", told like any other. Unlike the others it counts as a look: the note takes the `until` of the look, or it would count the same files at every look and judge nothing after them. Without a limit a command that unpacks or generates thousands of files keeps the hook busy for minutes.
 - Each worktree is looked at, and each project judged, by itself: a failure in one is told beside what the others give (EX-72), and the note of a worktree keeps its time when the look or the judging of a project in it failed.
 - A failure is told only when the folder of the session or the root of the worktree that failed is in a git repository and belongs to a project whose pin is 2 or later or cannot be read (EX-60, EX-63). When `projectOf` throws while this is asked, the failure is told. The folder of the session is `cwd` of the input, or `process.cwd()` when the input gives none.
 
@@ -91,7 +95,7 @@ Chosen: Option A, because the words of the command say only where to look, and w
 
 Chosen: Option A, because only a session with a command in the background pays for it. ADR: none: a file that can be deleted at any time.
 
-- The note of a command in the background is written before the first git call of the hook, so that a `Stop` that comes at once finds it: `since` is the start of the command and `told` is empty. A note that is already there is left as it is, since its time is earlier.
+- The note of a command in the background is written as soon as `sharesRepository` (TD-9) has said which of its worktrees are read, only for those, and before any other git call of the hook, so that a `Stop` that comes at once finds it. When `sharesRepository` throws, no note is written and its failure is all that is said. In the note `since` is the start of the command and `told` is empty. A note that is already there is left as it is, since its time is earlier.
 - The command is in the background when the input has `tool_input.run_in_background`, `tool_response.backgroundTaskId` or the tool name Monitor. Its worktrees are those of TD-5.
 - Only the agent reads the notes: a check with `agent_id` in its input, a subagent, looks at its own command alone. When that command is in the background it only creates the notes that are missing, with `since` the start of the command and `told` empty. It never changes a note that exists, not even after its look (EX-69).
 - `readNotes` deletes a note whose worktree no longer exists and leaves it out, and nothing is told.
@@ -112,6 +116,21 @@ Whether it is a submodule is asked to git, `git -C <folder> rev-parse --show-sup
 - **Option B** Repeat the two exceptions in the new hook. Failure: two checks that apply one rule differently is cause C-9 of the rework queue, with 9 findings.
 
 Chosen: Option A, because EX-28 and EX-31 then hold by construction. ADR: none: not architecturally significant.
+
+### TD-9: Which repositories the check reads
+- **Option A** The repository of the project of the session says which folders are its own, with `git worktree list` and the files of its submodules; only those are read. Cost: one or two git calls in the project at each command, and what a command writes in another project is left to its commit check (EX-81).
+- **Option B** Each folder that a command names is examined by reading its `.git` and following it. Failure: it imitates how git reads a folder, and a link after `..` made a downloaded folder pass for part of the project.
+- **Option C** Each folder that a command names is asked with `git rev-parse`. Failure: git runs in a folder nobody knows, and that it runs nothing there is no promise of git.
+- **Option D** Every repository that a command names, with `-c core.fsmonitor=false`. Failure: a clean filter still runs.
+
+Chosen: Option A, because a folder that was downloaded cannot write itself into the list, and a command that only lists it runs nothing from it (EX-80). ADR: none: one function, `sharesRepository`, to replace.
+
+- The project folder is `CLAUDE_PROJECT_DIR`, or the folder of the session when the host gives none. Its worktree is the nearest folder at or above it that holds `.git`, as TD-5 says; with none, the check reads nothing. That worktree is always one of those that may be read.
+- The others are read from what the project's repository records, each folder with the folder of git that holds it: the main checkout and each linked worktree that `git worktree list` names, the folder that `core.worktree` of the common git folder names when it has one, and each submodule whose git folder lies under `modules` of the common git folder or of a `worktrees/<name>` in it, nested ones included, with its `core.worktree`. A submodule that keeps a `.git` folder of its own, made from a clone that was already there (TD-7), is not recorded and is left out.
+- A recorded folder is read only when its `.git` is what git wrote for it: the folder of git itself, or a file of one line, `gitdir: ` and that folder, whole or from the folder, compared as text. So a worktree that was deleted without telling git, with another folder at its path, is left out, and git never reads the configuration that folder brings. Nothing the folder says is followed.
+- The rule holds for the worktree of `cwd`, for those of the words of the command and for those of the notes: a note lies in a folder that other users of a computer may share. A worktree that is left out gets no git call, no note and no line.
+- When git fails in the project's worktree, as in a linked worktree after its main checkout was moved, `sharesRepository` throws: one failure of TD-1, told once for the project folder, and no worktree is read.
+- Whether a failure is told is asked of the folder of the session only when its worktree is one that is read, and else of the project folder, so that `projectOf` runs no git in another repository.
 
 ## Architecture
 
@@ -140,6 +159,7 @@ A note: `{ "worktree": "<path>", "since": <time in ms>, "told": ["<path of a fil
 ```ts
 // src/shell
 worktreesNamed(command: string, cwd: string): string[] // absolute, each once, the one of cwd first
+sharesRepository(worktree: string, project: string): boolean // TD-9; runs git only in the project's repository
 changedSince(worktree: string, since: number, until: number, bumpFiles: string[]): { rows: { line: string; at?: number }[]; files: { path: string; at: number }[] }[]
 type Note = { worktree: string; since: number; told: string[] }
 readNotes(session: string): Note[]
@@ -178,11 +198,12 @@ projectOf(abs: string): string | undefined // of a file; for a folder, pass a na
 | B-1 | The edit hook judges a file by its own project from any folder | `scripts/hook-doc-check.ts`, `scripts/hook-gate.ts`, `scripts/mutation.ts` | EX-46 to EX-48, EX-59, EX-61, EX-62, EX-65 | none |
 | B-2 | `worktreesNamed` and `changedSince` work, each tested alone, and no hook uses them yet | `src/shell/look.ts`, `src/shell/index.ts`, `scripts/mutation.ts` | none | none |
 | B-3 | `commitRefusals` exists, `RELEASE_BUMP_FILES` is exported, and the check at commit time uses the first and prints what it did before | `scripts/pre-commit.ts` | none | none |
-| B-4 | The shell check runs after a command, with no note yet | `scripts/hook-shell.ts`, `hooks/hooks.json`, `scripts/mutation.ts` | EX-26 to EX-42, EX-52 to EX-56, EX-58, EX-60, EX-63, EX-64, EX-66 to EX-68, EX-72, EX-79, EX-74, EX-77, EX-78 | B-1, B-2, B-3 |
+| B-4 | The shell check runs after a command, with no note yet | `scripts/hook-shell.ts`, `hooks/hooks.json`, `scripts/mutation.ts` | EX-26 to EX-42, EX-52 to EX-56, EX-58, EX-60, EX-63, EX-64, EX-66 to EX-68, EX-72, EX-79, EX-74, EX-77, EX-78, EX-80 to EX-82 | B-1, B-2, B-3, B-9 |
 | B-5 | Notes are written, read back and dropped, and no hook uses them yet | `src/shell/note.ts`, `src/shell/index.ts`, `scripts/mutation.ts` | none | B-2 |
 | B-6 | A command in the background is followed | `scripts/hook-shell.ts`, `hooks/hooks.json`, `scripts/mutation.ts` | EX-43 to EX-45, EX-57, EX-69, EX-70, EX-75, EX-76 | B-4, B-5 |
 | B-7 | The rule is told at the start | `scripts/hook-start.ts`, `hooks/hooks.json`, `scripts/mutation.ts` | EX-49 to EX-51 | B-1, B-6 |
 | B-8 | The skill `scriptorium` says what each hook does | `skills/scriptorium/SKILL.md` | none | B-7 |
+| B-9 | `sharesRepository` works, and `git status` runs nothing in a submodule; no hook uses the first yet | `src/shell/look.ts`, `src/shell/index.ts`, `scripts/mutation.ts` | none | B-2 |
 
 - EX-71 and EX-73 are not in a step. The refusal of a built spec (FR-CHAIN-04-7, FR-CHAIN-04-8) was approved on 2026-11-26 and no spec has built it. When one adds it to `gateFile`, the edit hook, the check at commit time and the shell check have it at once. That spec takes both with EX-19 to EX-25, and passes to `gateFile` the time of the default branch to judge by, which `hook-shell.ts` knows: the start of the command or the last look.
 - A changeset goes with each step a user notices, B-1, B-4, B-6 and B-7, and is left out of the Files table, as TP-18 does.
@@ -192,7 +213,8 @@ projectOf(abs: string): string | undefined // of a file; for a folder, pass a na
 ## Threat model
 
 - **An agent that wants to get around it** can: it is told, not stopped. The commit check and CI are the wall, for a project that installed them. The aim here is that an agent in good faith knows in time.
-- **A word of the command that is a path to somewhere else**: the hook only reads there, with git and `lstat`, and says nothing of a folder with no chain project.
+- **A word of the command that is a path to somewhere else**: the hook looks there only with `lstat`, and runs git only when TD-9 lets it.
+- **A repository that was downloaded or unpacked**, also inside the project, can name programs in its configuration: TD-9 keeps git out of it. The configuration of the repository of the session is trusted, as the host and the agent already run git there.
 - **A file name or a git message reaches the agent as text**: as in the commit check today.
 
 ## Testing
@@ -201,6 +223,8 @@ projectOf(abs: string): string | undefined // of a file; for a folder, pass a na
 - A test that needs "before the command" waits until 700 ms have passed since the write, longer than the margin.
 - EX-51 reads `hooks/hooks.json`, as the test of EX-18 does.
 - B-2 tests, one by one: each way of writing of the Context, a file already changed, a file with an accent and a space, a nested worktree, a merge in progress, each kind of reflog entry of TD-1, a repository with no commit, and a git folder that is broken.
+- B-9 tests, one by one: the project's worktree, a linked worktree and a submodule of each are read; another repository, a repository inside the project and a `.git` file that only names the project's are not; a worktree replaced without telling git is not, and nothing in it runs; a project where git fails throws; and `status` runs nothing of a submodule of the index; the main checkout of a submodule seen from its linked worktree, and a submodule with a sparse checkout, are read.
+- B-6 tests also: a command in the background that leaves 1,001 files is told once as not checked, and a file written after it is judged.
 - Gates: `bun run test`, `bun run typecheck`, `bun run format:check`, the border test. `src/shell` imports only `paths.ts` from `scripts/`, so `hook-shell.ts` passes it the names of `RELEASE_BUMP_FILES`.
 
 ## Risks
@@ -209,6 +233,10 @@ projectOf(abs: string): string | undefined // of a file; for a folder, pass a na
 - **More questions to the owner.** Every change of code in a project with the chain now starts with a request to accept, also a small one. That is R-CHAIN-15 working, and the short path is the light way (D-1).
 - **A formatter or a generator that touches many files** is told as a whole, 10 lines and a count. A commit of them is refused today as well.
 - **A project in the middle of an adoption** hears it for its old code as soon as it is on format 2, as its commits do.
+- **Another project written from the shell** is not judged after the command; its own commit check judges it.
+- **A worktree whose folder was pruned or replaced** is left out with no line, though a command can still write in it.
+- **A program that the project's own configuration names by a relative path** is looked for among the files of the worktree that git runs in. The configuration is trusted; so are the files of a worktree it records.
+- **On Windows** a worktree cannot be removed while a git call of the check runs in it: a removal right after a command that named it may fail once. Accepted: the call takes under a second.
 - **The change time on macOS** was not tried; the server runs Linux and Windows.
 - **An older Claude Code with no `duration_ms`** counts as zero, so only what was written in the last 500 ms is seen. It needs a version from before 2.1.119.
 

@@ -1,7 +1,7 @@
 # SPEC-04-15: The agent hears the rule when its session starts
 
 Status: Approved (2026-12-29)
-Approval: content pKbkqqTcUkP2; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content pKbkqqTcUkP2; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: SPEC-04-6, SPEC-04-14
 

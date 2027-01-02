@@ -1,7 +1,7 @@
 # SPEC-04-6: The project of a file is found from the file
 
 Status: Approved (2026-12-29)
-Approval: content WmdH8nQRszpz; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content WmdH8nQRszpz; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: none
 

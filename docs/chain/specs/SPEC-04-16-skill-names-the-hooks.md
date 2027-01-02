@@ -1,7 +1,7 @@
 # SPEC-04-16: The skill says what each hook does
 
 Status: Approved (2026-12-29)
-Approval: content C3OjOf5-Xmf_; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content C3OjOf5-Xmf_; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: SPEC-04-15
 

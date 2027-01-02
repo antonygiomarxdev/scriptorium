@@ -1,7 +1,7 @@
 # SPEC-04-13: What the shell check remembers of a command in the background
 
 Status: Approved (2026-12-29)
-Approval: content Wxdp5h913j6I; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content Wxdp5h913j6I; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: SPEC-04-8
 

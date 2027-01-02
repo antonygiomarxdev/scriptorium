@@ -1,7 +1,7 @@
 # SPEC-04-11: The shell check says when it could not look, and leaves out what git brings
 
 Status: Approved (2026-12-29)
-Approval: content GMKD3xjpPoAP; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content GMKD3xjpPoAP; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: SPEC-04-10
 

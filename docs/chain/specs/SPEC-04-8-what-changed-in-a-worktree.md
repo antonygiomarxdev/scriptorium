@@ -1,7 +1,7 @@
 # SPEC-04-8: What changed in a worktree between two moments
 
 Status: Approved (2026-12-29)
-Approval: content ederTnUQdb2a; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content ederTnUQdb2a; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: SPEC-04-7
 

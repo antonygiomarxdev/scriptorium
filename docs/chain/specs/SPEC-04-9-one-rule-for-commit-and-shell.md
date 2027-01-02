@@ -1,7 +1,7 @@
 # SPEC-04-9: One rule for the commit and the shell
 
 Status: Approved (2026-12-29)
-Approval: content 6DFNIWyabnEp; rests on ../tp/TP-04-gate-before-code.md IDammMUf_UGC
+Approval: content 6DFNIWyabnEp; rests on ../tp/TP-04-gate-before-code.md nfjz9Pce0K5z
 Rests on: ../tp/TP-04-gate-before-code.md
 Blocked by: none
 
