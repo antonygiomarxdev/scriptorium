@@ -1,7 +1,7 @@
 # SPEC-04-18: Finding the project of a file runs no program of an unrecorded repository
 
 Status: Approved (2027-01-02)
-Approval: content kD5gVATfXDR_; rows ../frd/FRD-04-gate-before-code.md FR-CHAIN-04-1=G2aq8vOCNT-6,FR-CHAIN-04-3=YVVFluwIoSRo,FR-CHAIN-04-6=ZYVrONMG_HMQ,FR-CHAIN-04-7=wevBk2NT0SPH,FR-CHAIN-04-8=rj-zwG6aeh3X,FR-CHAIN-04-10=u2W-E8yo6LtI,FR-CHAIN-04-11=t_1CQ834GqeQ,FR-CHAIN-04-12=uwOXXj077EQP,FR-CHAIN-04-13=mV00XA1XnD7U,FR-CHAIN-04-15=FQxBWeSb_T3X,RULE-6=cib5HifmNxf7,EX-33=EfzVROz7LhQV,EX-79=kjHbjJRADrJi,EX-80=ESgAx_5X0tOV,EX-81=iJrw758IQemG,EX-82=Ijqqul_H-q2w
+Approval: content -WVlMdVu2LDT; rows ../frd/FRD-04-gate-before-code.md FR-CHAIN-04-1=G2aq8vOCNT-6,FR-CHAIN-04-3=YVVFluwIoSRo,FR-CHAIN-04-6=ZYVrONMG_HMQ,FR-CHAIN-04-7=wevBk2NT0SPH,FR-CHAIN-04-8=rj-zwG6aeh3X,FR-CHAIN-04-10=u2W-E8yo6LtI,FR-CHAIN-04-11=t_1CQ834GqeQ,FR-CHAIN-04-12=uwOXXj077EQP,FR-CHAIN-04-13=mV00XA1XnD7U,FR-CHAIN-04-15=FQxBWeSb_T3X,RULE-6=cib5HifmNxf7,EX-33=EfzVROz7LhQV,EX-79=kjHbjJRADrJi,EX-80=ESgAx_5X0tOV,EX-81=iJrw758IQemG,EX-82=Ijqqul_H-q2w
 Rests on: ../frd/FRD-04-gate-before-code.md
 Blocked by: SPEC-04-12, SPEC-04-17
 
@@ -21,6 +21,7 @@ Last change: 2027-01-01, first draft, from a security review of SPEC-04-12 and t
 | `scripts/hook-shell.ts` | Change | Every call of `projectOf` passes `mayAsk` (EX-80) |
 | `scripts/mutation.ts` | Change | `"test/shell-unrecorded.test.ts"` added to the lists of `"scripts/hook-doc-check.ts"` and `"scripts/hook-shell.ts"` in the `MAP` |
 | `test/shell-unrecorded.test.ts` | Create | The cases under Test cases (EX-80) |
+| `test/hook-shell-git.test.ts` | Change | The part of the EX-38 test with "bad/.git", as case 6 says (EX-80) |
 
 ## Reuses
 - `scripts/hook-doc-check.ts` `projectOf`: the walk that finds the project, which gets one argument more.
@@ -36,6 +37,7 @@ P, `shell` and "nothing" are those of SPEC-04-10. MARK and PROG are those of SPE
 3. EX-80. N; `hook("hook-gate.ts", { cwd: P, tool_input: { file_path: <P>/vendor/lib/sub/a.ts } })` ends with code 0, and there is no MARK.
 4. EX-80. N, where P also tracks "vendor/lib/docs/PRODUCT.md" and "vendor/lib/src/a.ts", both there before the `git init` of "vendor/lib"; `f` writes a new text in "vendor/lib/src/a.ts": nothing, and there is no MARK.
 5. EX-80, a submodule seen from inside. P has the submodule "vendor/lib", with no "docs/PRODUCT.md" (`git -c protocol.file.allow=always submodule add -q <another repository> vendor/lib`, committed); `cwd` and `project` are "vendor/lib" of P, `f` writes "vendor/lib/a.ts" and the command is `x`: tells `vendor/lib/a.ts`, with the folder of P.
+6. EX-80, a broken `.git` inside the project. In the test "EX-38: a broken repository is told as not checked, and one bad folder does not hide the others" of `test/hook-shell-git.test.ts`, where "bad/.git" holds `nonsense` and `f` writes "bad/a.ts" and "src/a.ts": exit code 2 and stderr is the block of P that tells `src/a.ts`, with no line of a failure before it. This replaces what case 5 of SPEC-04-11 says about "bad/.git"; the rest of that test stays.
 
 ## Build
 1. `projectOf(abs: string, mayAsk: (dir: string) => boolean = () => true): string | undefined`. At the first folder with a `.git` that it reaches, it asks `mayAsk(dir)` before anything else, also when it has already found a project below; at a further one it asks only when it would run git there, that is, when no project has been found yet, and else returns the project found. When the answer is `false` it returns `undefined`, and no git is run. Its git call becomes `git -c core.fsmonitor=false -C <dir> rev-parse --show-superproject-working-tree`.
