@@ -17,7 +17,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 
 | ID | Step | Cause | Open | Prevention | Since |
 |---|---|---|---|---|---|
-| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 64 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
+| C-1 | FRD | An example is missing, usually a negative one: another id, folder or slice, an error, a value going the wrong way. | 65 | judgment: a missing example is seen only by a mutant or a review; the rule check for FRD examples predates most findings | 2026-12-10 |
 | C-2 | Spec | A clause of a Files row's Holds column, or of the summary, has no row behind it. | 11 | judgment: whether a Holds clause has a row behind it is a reading of its meaning | 2026-12-10 |
 | C-3 | Spec | The Files table misses a file the change needs. | 9 | judgment: which file a change needs is known only once it is built | 2026-12-10 |
 | C-4 | Spec | The spec asks for behavior no row and no user needs. | 3 | judgment: whether a user needs a behavior is the owner's call | 2026-12-10 |
@@ -189,3 +189,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-149 | 2026-12-30 | SPEC-04-12 | C-1 | No row limits the work of the shell check: a command that leaves thousands of new files makes it judge each one, and it reads with git every repository it is shown, also one with no chain project, after every command. The reader of the built piece found both. |
 | R-150 | 2027-01-01 | FRD-18 | C-1 | The review before approval was defined as taking what `approve` takes, and `approve` takes no ADR, so an ADR is never read by a fresh reader. No example of FRD-18 says what happens with an ADR; a test added under EX-6, about a request, decided that a proposed one is refused. The owner found it. REQ-70. |
 | R-151 | 2027-01-01 | SPEC-04-17 | C-1 | The spec compared folders with `samePath`, which ignores case by rules that are not those of the Windows file system, so a folder whose name has U+212A where the project has a `k` passed as the project's own and git ran its programs. No test case had a look-alike folder. The censor reproduced it before any hook called the function. |
+| R-152 | 2027-01-01 | FRD-04 | C-1 | No example says what happens when the edit hook does not run or runs out of time, so the edit passes. EX-16 covers only an error inside the script. The owner found it by comparing with the host's documentation. REQ-71. |
