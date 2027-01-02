@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { chmodSync, existsSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gateFile } from "../scripts/gate.ts";
 import { typed } from "../scripts/paths.ts";
-import { chain, folder, git, hook, put, repo, shell, tells } from "./gate-project.ts";
+import { chain, folder, git, hook, put, repo, shell, specFor, tells } from "./gate-project.ts";
 
 type Result = { code: number; out: string; err: string };
 
@@ -90,4 +90,34 @@ test("EX-80: a submodule seen from inside is still the project of its superproje
   expect(tells(r, "vendor/lib/a.ts")).toBe(true);
   expect(r.out).toBe("");
   expect(r.err).toBe(refusalBlock(shown(P), [refusal(P, "vendor/lib/a.ts")]));
+}, 120000);
+
+// covers: chain/FRD-04/EX-80
+test("EX-80: a look-alike of a submodule's folder name does not take its answer, so its fsmonitor program does not run", () => {
+  const k = hostileKit();
+  const at = "vendor/li\u212A/";
+  const files = Object.fromEntries(
+    Object.entries({
+      ...chain(5),
+      "docs/a/specs/SPEC-01-1-x.md": specFor("src/a.ts", "| EX-4 | RULE-1 | positive | a | b | c |"),
+      "test/x.test.ts": "x\n",
+      "src/a.ts": "old\n",
+    }).map(([p, text]) => [at + p, text]),
+  );
+  const P = repo(files);
+  const Q = repo({ "a.ts": "q\n" });
+  git(P, "-c", "protocol.file.allow=always", "submodule", "add", "-q", Q, "vendor/lik");
+  git(P, "commit", "-q", "-m", "sub");
+  const lik = join(P, "vendor", "lik");
+  const look = join(P, "vendor", "li\u212A");
+  const a = statSync(lik, { bigint: true });
+  const b = statSync(look, { bigint: true });
+  if (a.dev === b.dev && a.ino === b.ino) return;
+  git(look, "init", "-q", "-b", "main");
+  git(look, "add", "-A");
+  git(look, "commit", "-q", "-m", "init");
+  git(look, "config", "core.fsmonitor", `"${typed(k.prog)}"`);
+  expect(existsSync(k.mark)).toBe(false);
+  shell(lik, () => put(P, { "vendor/lik/a.ts": "new\n", "vendor/li\u212A/src/a.ts": "new\n" }), { tool_input: { command: "cd .. && echo" } }, undefined, P);
+  expect(existsSync(k.mark)).toBe(false);
 }, 120000);

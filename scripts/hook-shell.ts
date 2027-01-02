@@ -73,7 +73,7 @@ try {
   let readWorktrees: string[] = [];
   const shared = new Map<string, boolean>();
   const mayAsk = (dir: string): boolean => {
-    const key = samePath(dir);
+    const key = dir;
     let answer = shared.get(key);
     if (answer === undefined) {
       answer = sharesRepository(dir, project);
