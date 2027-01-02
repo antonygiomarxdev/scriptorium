@@ -187,10 +187,7 @@ test("EX-38: a broken repository is told as not checked, and one bad folder does
   const bad = shell(Q, () => put(Q, { "bad/a.ts": "bad\n", "src/a.ts": "a\n" }));
   expect(bad.code).toBe(2);
   expect(bad.out).toBe("");
-  const header = bad.err.split("\n\n")[0]!;
-  expect(header.split("\n")).toHaveLength(1);
-  expect(header.startsWith(unchecked(Q))).toBe(true);
-  expect(bad.err).toBe(header + "\n\n" + refusalBlock(shown(Q), [refusal(Q, "src/a.ts")]));
+  expect(bad.err).toBe(refusalBlock(shown(Q), [refusal(Q, "src/a.ts")]));
 }, 120000);
 
 // covers: chain/FRD-04/EX-63

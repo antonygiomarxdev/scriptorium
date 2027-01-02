@@ -86,7 +86,7 @@ function chainAbove(dir: string): boolean {
 
 // Whether git says dir is a submodule: it prints the superproject for a submodule and nothing for any other repository.
 function isSubmodule(dir: string): boolean {
-  const r = Bun.spawnSync(["git", "-C", dir, "rev-parse", "--show-superproject-working-tree"]);
+  const r = Bun.spawnSync(["git", "-c", "core.fsmonitor=false", "-C", dir, "rev-parse", "--show-superproject-working-tree"]);
   if (r.exitCode !== 0) throw new Error(r.stderr.toString().trim());
   return r.stdout.toString().trim().length > 0;
 }
@@ -103,12 +103,17 @@ function hasGit(dir: string): boolean {
 }
 
 // The project a file belongs to: walking up from its folder, the latest folder that holds docs/PRODUCT.md, stopping at its repository.
+// It asks mayAsk at the first repository it reaches, and at a further one only when no project was found; a false answer gives no project.
 // At a repository with no project remembered, it goes on only for a submodule whose superproject may hold one; else there is no project.
-export function projectOf(abs: string): string | undefined {
+export function projectOf(abs: string, mayAsk: (dir: string) => boolean = () => true): string | undefined {
   let found: string | undefined;
+  let seen = false;
   for (let dir = dirname(abs); ; dir = dirname(dir)) {
     if (isChainProject(dir)) found = dir;
     if (hasGit(dir)) {
+      if (seen && found) return found;
+      if (!mayAsk(dir)) return undefined;
+      seen = true;
       if (found) return found;
       if (!chainAbove(dir) || !isSubmodule(dir)) return undefined;
     }

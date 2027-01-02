@@ -71,6 +71,16 @@ try {
   const candidates = worktreesNamed(command, cwd);
   if (!candidates.length) process.exit(0);
   let readWorktrees: string[] = [];
+  const shared = new Map<string, boolean>();
+  const mayAsk = (dir: string): boolean => {
+    const key = samePath(dir);
+    let answer = shared.get(key);
+    if (answer === undefined) {
+      answer = sharesRepository(dir, project);
+      shared.set(key, answer);
+    }
+    return answer;
+  };
 
   type Task = { files: Set<string>; rows: string[] };
   type Group = { worktrees: Set<string>; tasks: Task[] };
@@ -111,7 +121,7 @@ try {
         const abs = resolve(worktree, path);
         let root: string | undefined;
         try {
-          root = projectOf(abs);
+          root = projectOf(abs, mayAsk);
         } catch (e) {
           record(worktree, e);
           continue;
@@ -132,7 +142,7 @@ try {
         const abs = resolve(worktree, f.path);
         let root: string | undefined;
         try {
-          root = projectOf(abs);
+          root = projectOf(abs, mayAsk);
         } catch (e) {
           record(worktree, e);
           continue;
