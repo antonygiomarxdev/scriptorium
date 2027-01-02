@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { samePath, typed } from "../scripts/paths.ts";
 import { changedSince, sharesRepository } from "../src/shell/index.ts";
@@ -199,5 +199,33 @@ test("case 6: status runs nothing in a submodule of the index", () => {
   put(sub, { "a.ts": "changed\n" });
   const result = changedSince(P, Date.now() - 60000, Date.now(), []);
   expect(Array.isArray(result)).toBe(true);
+  expect(existsSync(k.mark)).toBe(false);
+}, 120000);
+
+// covers: chain/TP-04/B-9
+test("case 7: false for a look-alike folder name", () => {
+  const k = kit();
+  const base = folder();
+  const kitFolder = join(base, "kit");
+  const P = kitFolder;
+  put(P, { "a.ts": "x\n" });
+  git(P, "init", "-q", "-b", "main");
+  git(P, "add", "-A");
+  git(P, "commit", "-q", "-m", "init");
+
+  const W = join(folder(), "W");
+  git(P, "worktree", "add", "-q", W);
+
+  const K = join(base, "\u212Ait");
+  if (!existsSync(K)) mkdirSync(K);
+  const kitStat = statSync(kitFolder, { bigint: true });
+  const kStat = statSync(K, { bigint: true });
+  if (kStat.dev === kitStat.dev && kStat.ino === kitStat.ino) return;
+
+  git(K, "init", "-q", "-b", "main");
+  hostile(K, k);
+
+  expect(sharesRepository(K, P), "(K, P)").toBe(false);
+  expect(sharesRepository(K, W), "(K, W)").toBe(false);
   expect(existsSync(k.mark)).toBe(false);
 }, 120000);

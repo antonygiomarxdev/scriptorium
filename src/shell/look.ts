@@ -190,12 +190,25 @@ function folderNames(dir: string): string[] {
 
 function coreWorktree(root: string, gitFolder: string): string | undefined {
   for (const name of ["config.worktree", "config"]) {
-    const r = gitIn(root, ["config", "--file", join(gitFolder, name), "core.worktree"]);
+    const file = join(gitFolder, name);
+    if (!existsSync(file)) continue;
+    const r = gitIn(root, ["config", "--file", file, "core.worktree"]);
     if (r.status !== 0) continue;
     const value = r.stdout.replace(/\r?\n$/, "");
     if (value.length > 0) return value;
   }
   return undefined;
+}
+
+// Two paths are the same folder only when the disk says so.
+function sameFolder(a: string, b: string): boolean {
+  try {
+    const sa = statSync(a, { bigint: true });
+    const sb = statSync(b, { bigint: true });
+    return sa.dev === sb.dev && sa.ino === sb.ino && sa.ino !== 0n;
+  } catch {
+    return false;
+  }
 }
 
 export function sharesRepository(worktree: string, project: string): boolean {
@@ -213,7 +226,9 @@ export function sharesRepository(worktree: string, project: string): boolean {
 
   const realWorktree = realOf(worktree);
   if (!realWorktree) return false;
-  if (samePath(realWorktree) === samePath(root)) return true;
+  const realRoot = realOf(root);
+  if (realRoot !== undefined && realWorktree === realRoot) return true;
+  if (sameFolder(realWorktree, root)) return true;
 
   const pairs: { folder: string; git: string }[] = [];
   if (listed[0]) pairs.push({ folder: listed[0], git: commonPath });
@@ -221,7 +236,6 @@ export function sharesRepository(worktree: string, project: string): boolean {
   const mainCore = coreWorktree(root, commonPath);
   if (mainCore) pairs.push({ folder: resolve(commonPath, mainCore), git: commonPath });
 
-  const listedKeys = new Set(listed.map((p) => samePath(p)));
   const worktreeGitFolders: string[] = [];
   const worktreesDir = join(commonPath, "worktrees");
   for (const name of folderNames(worktreesDir)) {
@@ -232,7 +246,7 @@ export function sharesRepository(worktree: string, project: string): boolean {
     const value = raw.replace(/\r?\n$/, "");
     if (!value) continue;
     const parent = dirname(resolve(f, value));
-    if (listedKeys.has(samePath(parent))) pairs.push({ folder: parent, git: f });
+    if (listed.some((p) => sameFolder(p, parent))) pairs.push({ folder: parent, git: f });
   }
 
   const readModules = (modulesDir: string): void => {
@@ -250,14 +264,13 @@ export function sharesRepository(worktree: string, project: string): boolean {
   readModules(join(commonPath, "modules"));
   for (const f of worktreeGitFolders) readModules(join(f, "modules"));
 
-  const wtKey = samePath(realWorktree);
   for (const pair of pairs) {
-    if (samePath(pair.folder) !== wtKey) continue;
+    if (!sameFolder(pair.folder, realWorktree)) continue;
     const gitPath = join(realWorktree, ".git");
     const st = lstatOf(gitPath);
     if (!st || st.isSymbolicLink()) continue;
     if (st.isDirectory()) {
-      if (samePath(gitPath) === samePath(pair.git)) return true;
+      if (sameFolder(gitPath, pair.git)) return true;
       continue;
     }
     if (!st.isFile()) continue;
