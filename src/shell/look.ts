@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { samePath, typed } from "../../scripts/paths.ts";
+import { typed } from "../../scripts/paths.ts";
 
 // Take out the quotes around each quoted part of a shell word, keeping a quote of the other kind.
 function unquote(token: string): string {
@@ -432,11 +432,8 @@ export function changedSince(worktree: string, since: number, until: number, bum
 
 export function worktreesNamed(command: string, cwd: string): string[] {
   const out: string[] = [];
-  const seen = new Set<string>();
   const add = (p: string): void => {
-    const key = samePath(p);
-    if (seen.has(key)) return;
-    seen.add(key);
+    if (out.some((q) => q === p || sameFolder(q, p))) return;
     out.push(p);
   };
   for (const wt of cwdWorktrees(cwd)) add(wt);
