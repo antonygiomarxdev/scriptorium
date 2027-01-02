@@ -25,7 +25,7 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | C-6 | Lead | The lead wrote text or code with no review against its source. | 9 | judgment: the lead's own text has no source a tool can read | 2026-12-10 |
 | C-7 | Lead | One instruction says two opposite things. | 1 | none | n/a |
 | C-8 | Team practice | A rule lives only in prose or in a message, so nothing enforces it. | 12 | judgment: a rule only in prose has nothing a tool reads until it becomes a check | 2026-12-10 |
-| C-9 | Check | Two checks apply the same rule differently. | 9 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
+| C-9 | Check | Two checks apply the same rule differently. | 10 | judgment: each pair of checks that disagree is found one at a time; the kind parity test predates most findings | 2026-12-10 |
 | C-10 | Check | A document error no check catches. | 15 | judgment: by its definition no check catches it; each finding becomes its own check | 2026-12-10 |
 | C-11 | CI | A workflow step runs in a case it should not. | 1 | none | n/a |
 | C-12 | Test | A test fixture reads as a real tag or document to the repository's own checks. | 4 | judgment: whether a fixture reads as real depends on each check's own reading | 2026-12-10 |
@@ -190,3 +190,4 @@ A new cause needs the owner. Prevention: a checks row of the project's checks (c
 | R-150 | 2027-01-01 | FRD-18 | C-1 | The review before approval was defined as taking what `approve` takes, and `approve` takes no ADR, so an ADR is never read by a fresh reader. No example of FRD-18 says what happens with an ADR; a test added under EX-6, about a request, decided that a proposed one is refused. The owner found it. REQ-70. |
 | R-151 | 2027-01-01 | SPEC-04-17 | C-1 | The spec compared folders with `samePath`, which ignores case by rules that are not those of the Windows file system, so a folder whose name has U+212A where the project has a `k` passed as the project's own and git ran its programs. No test case had a look-alike folder. The censor reproduced it before any hook called the function. |
 | R-152 | 2027-01-01 | FRD-04 | C-1 | No example says what happens when the edit hook does not run or runs out of time, so the edit passes. EX-16 covers only an error inside the script. The owner found it by comparing with the host's documentation. REQ-71. |
+| R-153 | 2027-01-01 | SPEC-04-17 | C-9 | The commit check asks for a new changeset in each commit that stages code, and the review fails every file the spec does not name, so a second commit for the same spec cannot satisfy both. The censor found the extra empty changeset; the lead removed it at the merge. |
