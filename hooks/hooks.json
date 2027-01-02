@@ -22,6 +22,30 @@
             "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook-doc-check.ts"]
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook-shell.ts"],
+            "asyncRewake": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook-shell.ts"],
+            "asyncRewake": true
+          }
+        ]
       }
     ],
     "Stop": [

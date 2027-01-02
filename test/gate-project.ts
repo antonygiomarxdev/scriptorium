@@ -66,30 +66,37 @@ export function repo(files: Record<string, string>): string {
 }
 
 // Runs a hook script of this repository: a string goes to stdin as it is, anything else as JSON.
-export function hook(script: string, input: unknown, o: { cwd?: string; args?: string[]; tmp?: string } = {}): { code: number; out: string; err: string } {
+export function hook(script: string, input: unknown, o: { cwd?: string; args?: string[]; tmp?: string; project?: string } = {}): { code: number; out: string; err: string } {
   const text = typeof input === "string" ? input : JSON.stringify(input);
+  const env: Record<string, string | undefined> = { ...process.env, ...(o.tmp ? { TEMP: o.tmp, TMP: o.tmp, TMPDIR: o.tmp } : {}) };
+  if (o.project === undefined) delete env.CLAUDE_PROJECT_DIR;
+  else env.CLAUDE_PROJECT_DIR = o.project;
   const r = Bun.spawnSync([process.execPath, join(import.meta.dir, "..", "scripts", script), ...(o.args ?? [])], {
     cwd: o.cwd ?? realpathSync.native(tmpdir()),
     stdin: Buffer.from(text),
-    env: { ...process.env, ...(o.tmp ? { TEMP: o.tmp, TMP: o.tmp, TMPDIR: o.tmp } : {}) },
+    env,
   });
   return { code: r.exitCode ?? 1, out: r.stdout.toString(), err: r.stderr.toString() };
 }
 
 // Runs f after a wait long enough to separate its writes from earlier ones, then feeds the shell hook how long f took.
-export function shell(cwd: string, f: () => void, more: Record<string, unknown> = {}): { code: number; out: string; err: string } {
+export function shell(cwd: string, f: () => void, more: Record<string, unknown> = {}, tmp?: string, project?: string): { code: number; out: string; err: string } {
   Bun.sleepSync(1700);
   const start = Date.now();
   f();
   const duration_ms = Date.now() - start;
-  return hook("hook-shell.ts", {
-    session_id: "s",
-    cwd,
-    tool_name: "Bash",
-    tool_input: { command: "x" },
-    duration_ms,
-    ...more,
-  });
+  return hook(
+    "hook-shell.ts",
+    {
+      session_id: "s",
+      cwd,
+      tool_name: "Bash",
+      tool_input: { command: "x" },
+      duration_ms,
+      ...more,
+    },
+    { tmp, project },
+  );
 }
 
 // Whether the result tells the agent that no approved spec names the file in its Files table.
