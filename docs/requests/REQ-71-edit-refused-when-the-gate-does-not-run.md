@@ -1,11 +1,11 @@
 # REQ-71: An edit is refused when the gate does not run
 
-Status: Open
+Status: Accepted
 
 ## Summary
 The edit gate refuses when it fails inside, but when its hook does not run at all, or runs out of time, Claude Code lets the edit through. The ask: close that. The fix the host documents would also stop every Edit and Write, in any project, on a machine without Bun.
 
-Last change: 2027-01-01, first draft
+Last change: 2027-01-01, accepted by the owner with the strict block, after REQ-66 and before 0.20.0
 
 ## Who asked and when
 The owner, 2027-01-01, in a working session.
@@ -23,4 +23,4 @@ Comparing Scriptorium with the official documentation of Claude Code showed a sm
 - How often the hook failed to run: unknown.
 
 ## Decision
-Waiting for the owner.
+Accepted by the owner, 2027-01-01: the strict block, `"onFailure": "block"` on the PreToolUse hook, knowing that without Bun no Edit or Write passes in any project. It is built after REQ-66 and before 0.20.0, and this acceptance publishes nothing (D-81). It rests on FRD-04, which gets the examples.
