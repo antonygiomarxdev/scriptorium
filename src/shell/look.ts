@@ -1,6 +1,6 @@
-import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { samePath, typed } from "../../scripts/paths.ts";
 
 // Take out the quotes around each quoted part of a shell word, keeping a quote of the other kind.
@@ -172,6 +172,103 @@ function gitOk(worktree: string, args: string[]): string {
   return r.stdout;
 }
 
+function readFileText(p: string): string | undefined {
+  try {
+    return readFileSync(p, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+function folderNames(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter((name) => lstatOf(join(dir, name))?.isDirectory() ?? false);
+  } catch {
+    return [];
+  }
+}
+
+function coreWorktree(root: string, gitFolder: string): string | undefined {
+  for (const name of ["config.worktree", "config"]) {
+    const r = gitIn(root, ["config", "--file", join(gitFolder, name), "core.worktree"]);
+    if (r.status !== 0) continue;
+    const value = r.stdout.replace(/\r?\n$/, "");
+    if (value.length > 0) return value;
+  }
+  return undefined;
+}
+
+export function sharesRepository(worktree: string, project: string): boolean {
+  const root = cwdWorktrees(project)[0];
+  if (!root) return false;
+
+  const commonOut = gitOk(root, ["rev-parse", "--git-common-dir"]).trim();
+  const commonPath = realOf(resolve(root, commonOut));
+  if (!commonPath) throw new Error(`cannot resolve git common dir: ${commonOut}`);
+  const listOut = gitOk(root, ["worktree", "list", "--porcelain", "-z"]);
+  const listed: string[] = [];
+  for (const token of listOut.split("\0")) {
+    if (token.startsWith("worktree ")) listed.push(token.slice("worktree ".length));
+  }
+
+  const realWorktree = realOf(worktree);
+  if (!realWorktree) return false;
+  if (samePath(realWorktree) === samePath(root)) return true;
+
+  const pairs: { folder: string; git: string }[] = [];
+  if (listed[0]) pairs.push({ folder: listed[0], git: commonPath });
+
+  const mainCore = coreWorktree(root, commonPath);
+  if (mainCore) pairs.push({ folder: resolve(commonPath, mainCore), git: commonPath });
+
+  const listedKeys = new Set(listed.map((p) => samePath(p)));
+  const worktreeGitFolders: string[] = [];
+  const worktreesDir = join(commonPath, "worktrees");
+  for (const name of folderNames(worktreesDir)) {
+    const f = join(worktreesDir, name);
+    worktreeGitFolders.push(f);
+    const raw = readFileText(join(f, "gitdir"));
+    if (raw === undefined) continue;
+    const value = raw.replace(/\r?\n$/, "");
+    if (!value) continue;
+    const parent = dirname(resolve(f, value));
+    if (listedKeys.has(samePath(parent))) pairs.push({ folder: parent, git: f });
+  }
+
+  const readModules = (modulesDir: string): void => {
+    for (const name of folderNames(modulesDir)) {
+      const candidate = join(modulesDir, name);
+      if (lstatOf(join(candidate, "HEAD"))?.isFile()) {
+        const value = coreWorktree(root, candidate);
+        if (value) pairs.push({ folder: resolve(candidate, value), git: candidate });
+        readModules(join(candidate, "modules"));
+      } else {
+        readModules(candidate);
+      }
+    }
+  };
+  readModules(join(commonPath, "modules"));
+  for (const f of worktreeGitFolders) readModules(join(f, "modules"));
+
+  const wtKey = samePath(realWorktree);
+  for (const pair of pairs) {
+    if (samePath(pair.folder) !== wtKey) continue;
+    const gitPath = join(realWorktree, ".git");
+    const st = lstatOf(gitPath);
+    if (!st || st.isSymbolicLink()) continue;
+    if (st.isDirectory()) {
+      if (samePath(gitPath) === samePath(pair.git)) return true;
+      continue;
+    }
+    if (!st.isFile()) continue;
+    const raw = readFileText(gitPath);
+    if (raw === undefined) continue;
+    const text = raw.replace(/\r?\n$/, "");
+    if (text === `gitdir: ${typed(pair.git)}` || text === `gitdir: ${typed(relative(realWorktree, pair.git))}`) return true;
+  }
+  return false;
+}
+
 function isChangesetPath(path: string): boolean {
   return /(^|\/)\.changeset\/[^/]+\.md$/.test(path);
 }
@@ -201,7 +298,7 @@ export function changedSince(worktree: string, since: number, until: number, bum
   const unfinished = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"];
   if (unfinished.some((name) => existsSync(join(gitDir, name)))) return [];
 
-  const statusOut = gitOk(root, ["status", "--porcelain", "-z", "-uall", "--no-renames"]);
+  const statusOut = gitOk(root, ["status", "--porcelain", "-z", "-uall", "--no-renames", "--ignore-submodules=dirty"]);
   const entries: { path: string; letter: string }[] = [];
   const statusPaths = new Set<string>();
   const seen = new Set<string>();
