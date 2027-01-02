@@ -5,14 +5,14 @@ Approval: content BMfnbBBfaq3i; rests on ../PRD.md jpxC7kHvFpu_
 
 ## Summary
 
-A project that adopts the chain keeps its existing ADR file names and its accepted ADRs as they are, and a formatter run at commit does not invalidate an approval. An ADR file may be named NNNN-name.md or ADR-NNNN-name.md, an ADR numbered at or below the cutoff set at adoption is not held to the ADR line cap or template, and the approval fingerprint ignores spacing, blank lines and table padding.
+A project that adopts the chain keeps its existing ADR file names and its accepted ADRs as they are, and a formatter run at commit does not invalidate an approval. An ADR file may be named NNNN-name.md or ADR-NNNN-name.md, a slice TP finds a cited ADR in its own slice first and then in docs/adr/, an ADR numbered at or below the cutoff set at adoption is not held to the ADR line cap or template, and the approval fingerprint ignores spacing, blank lines and table padding.
 
-Last change: 2026-12-19, the summary check of a pull request leaves out the Status and Approval lines as the fingerprint does, so clearing a document needs no waiver (FR-CHAIN-08-19, EX-38, EX-39, REQ-61); before that 2026-11-22, every check reads a document's kind from its path by one rule, so an accepted ADR-NNNN-name.md is not asked for a Last change line (RULE-4, EX-28 to EX-37; owner)
+Last change: 2027-01-02, a slice TP finds a cited ADR in its own slice first, then in docs/adr/, never in another slice (RULE-1, EX-40 to EX-48, REQ-73); before that 2026-12-19, the summary check of a pull request leaves out the Status and Approval lines as the fingerprint does, so clearing a document needs no waiver (FR-CHAIN-08-19, EX-38, EX-39, REQ-61)
 
 One feature of the [slice PRD](../PRD.md). No technology names. Every row has an id; tests, specs and review findings cite the ids.
 
 ## Why
-Issue #3 and reports from another adopting project: renaming 26 accepted ADRs touched 70 files and forced unrelated cleanups; 16 accepted ADRs are over the 80-line cap and none of the legacy ADRs has the template sections, and accepted decisions must not be rewritten; a formatter that pads tables at commit made every approval fail with "body changed since approval".
+Issue #3 and reports from another adopting project: renaming 26 accepted ADRs touched 70 files and forced unrelated cleanups; 16 accepted ADRs are over the 80-line cap and none of the legacy ADRs has the template sections, and accepted decisions must not be rewritten; a formatter that pads tables at commit made every approval fail with "body changed since approval". REQ-73: Deputy keeps ADRs in docs/<slice>/adr/, and status looked for cited ADRs only in docs/adr/.
 
 ## Requirements covered
 R-CHAIN-5, R-CHAIN-6, R-CHAIN-9.
@@ -91,6 +91,15 @@ R-CHAIN-5, R-CHAIN-6, R-CHAIN-9.
 | EX-37 | RULE-4 | negative | The files docs/research/PRD.md, docs/research/frd/FRD-01-a.md, docs/retro/specs/SPEC-01-1-a.md and docs/decisions/adr/ADR-001-a.md | status, the edit hook and the docs lint read them | none treats any of them as a chain document, as status already skips the research, retro and decisions folders |
 | EX-38 | RULE-3 | boundary | A pull request changes only the "Approval:" line of an approved spec, as clearing it does, and its Summary is the same | the summary check runs | it passes that spec and asks for no waiver line |
 | EX-39 | RULE-3 | negative | A pull request changes one word of the body of the same spec and not its Summary | the summary check runs | it fails that spec and names the waiver line |
+| EX-40 | RULE-1 | positive | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Accepted and docs/adr/ holds no ADR-014 | status runs under format 5 and the TP check runs with docs/adr | neither reports a failure |
+| EX-41 | RULE-1 | positive | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/adr/ADR-014-y.md is Accepted and docs/knowledge/ holds no ADR-014 | status runs under format 5 and the TP check runs with docs/adr | neither reports a failure |
+| EX-42 | RULE-1 | boundary | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Accepted and docs/adr/ADR-014-y.md is Proposed | status runs under format 5 | it reports no failure |
+| EX-43 | RULE-1 | negative | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Proposed and docs/adr/ADR-014-y.md is Accepted | status runs under format 5 | it fails with "ADR-014 is still Proposed" |
+| EX-44 | RULE-1 | negative | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", and only docs/orders/adr/ADR-014-z.md exists, Accepted | status runs under format 5 and the TP check runs with docs/adr | status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr" |
+| EX-45 | RULE-1 | negative | The approved docs/tp/TP.md says "ADR: ADR-014", and only docs/knowledge/adr/ADR-014-x.md exists, Accepted | status runs under format 5 and the TP check runs with docs/adr | status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr" |
+| EX-46 | RULE-1 | boundary | The approved docs/tp/TP.md says "ADR: ADR-014", docs/adr/ADR-014-y.md is Proposed and docs/knowledge/adr/ADR-014-x.md is Accepted | status runs under format 5 | it fails with "ADR-014 is still Proposed" |
+| EX-47 | RULE-1 | negative | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014" and no ADR file exists | status runs under format 5 and the TP check runs with docs/adr | status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr" |
+| EX-48 | RULE-1 | boundary | The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014" and no ADR file exists | status runs under format 4 | it warns "WARN (format 5): " followed by "ADR-014 has no ADR file" and reports no failure |
 
 ## Decision table
 n/a: each rule is one condition; the examples cover them.
@@ -119,7 +128,7 @@ n/a: the repository keeps no invariants register yet; RULE-1 to RULE-4 are cover
 n/a: the repository keeps no cross-cutting register yet.
 
 ## Information
-Reads: documents, the ADR folder, stored fingerprints. Keeps nothing new.
+Reads: documents, the ADR folder of docs/ and of the citing TP's slice, stored fingerprints. Keeps nothing new.
 
 ## Open questions
 None.
@@ -166,3 +175,12 @@ Generated from the examples, decision table and states; never edited by hand.
 - **AC-37** (EX-37): Given The files docs/research/PRD.md, docs/research/frd/FRD-01-a.md, docs/retro/specs/SPEC-01-1-a.md and docs/decisions/adr/ADR-001-a.md, when status, the edit hook and the docs lint read them, then none treats any of them as a chain document, as status already skips the research, retro and decisions folders.
 - **AC-38** (EX-38): Given A pull request changes only the "Approval:" line of an approved spec, as clearing it does, and its Summary is the same, when the summary check runs, then it passes that spec and asks for no waiver line.
 - **AC-39** (EX-39): Given A pull request changes one word of the body of the same spec and not its Summary, when the summary check runs, then it fails that spec and names the waiver line.
+- **AC-40** (EX-40): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Accepted and docs/adr/ holds no ADR-014, when status runs under format 5 and the TP check runs with docs/adr, then neither reports a failure.
+- **AC-41** (EX-41): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/adr/ADR-014-y.md is Accepted and docs/knowledge/ holds no ADR-014, when status runs under format 5 and the TP check runs with docs/adr, then neither reports a failure.
+- **AC-42** (EX-42): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Accepted and docs/adr/ADR-014-y.md is Proposed, when status runs under format 5, then it reports no failure.
+- **AC-43** (EX-43): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", docs/knowledge/adr/ADR-014-x.md is Proposed and docs/adr/ADR-014-y.md is Accepted, when status runs under format 5, then it fails with "ADR-014 is still Proposed".
+- **AC-44** (EX-44): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014", and only docs/orders/adr/ADR-014-z.md exists, Accepted, when status runs under format 5 and the TP check runs with docs/adr, then status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr".
+- **AC-45** (EX-45): Given The approved docs/tp/TP.md says "ADR: ADR-014", and only docs/knowledge/adr/ADR-014-x.md exists, Accepted, when status runs under format 5 and the TP check runs with docs/adr, then status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr".
+- **AC-46** (EX-46): Given The approved docs/tp/TP.md says "ADR: ADR-014", docs/adr/ADR-014-y.md is Proposed and docs/knowledge/adr/ADR-014-x.md is Accepted, when status runs under format 5, then it fails with "ADR-014 is still Proposed".
+- **AC-47** (EX-47): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014" and no ADR file exists, when status runs under format 5 and the TP check runs with docs/adr, then status fails with "ADR-014 has no ADR file" and the TP check fails with "ADR-014 has no file in docs/adr".
+- **AC-48** (EX-48): Given The approved docs/knowledge/tp/TP-01-a.md says "ADR: ADR-014" and no ADR file exists, when status runs under format 4, then it warns "WARN (format 5): " followed by "ADR-014 has no ADR file" and reports no failure.
