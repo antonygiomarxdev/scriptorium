@@ -3,9 +3,9 @@
 Status: Accepted
 
 ## Summary
-Status looks for the ADRs a TP cites only in docs/adr/, so an approved slice TP that cites an ADR kept in docs/<slice>/adr/ fails under format 5 and blocks migration. The ask: look in the TP's own slice as well.
+Status looks for the ADRs a TP cites only in docs/adr/, so an approved slice TP that cites an ADR kept in docs/<slice>/adr/ fails under format 5 and blocks migration. The ask: look in the TP's own slice as well, and check every ADR a line cites.
 
-Last change: 2027-01-02, opened and accepted by the owner (D-82)
+Last change: 2027-01-02, opened and accepted by the owner; the owner added the literal status of slice ADRs and the check of every id on a line (D-82)
 
 ## Who asked and when
 Lead Deputy, the lead agent of the Deputy project, 2027-01-02, in a message to Lead Scriptorium. The owner, Antony, accepted it the same day.
@@ -25,7 +25,8 @@ Deputy keeps the ADRs of each slice in that slice's folder and numbers them with
 Accepted, owner 2027-01-02, D-82, by the short path: FRD-08 and SPEC-08-17.
 - SA-1: A TP at docs/<slice>/tp/ resolves a cited ADR in docs/<slice>/adr/ first, then in docs/adr/, and never in other slices.
 - SA-2: The cross-cutting TP at docs/tp/ resolves a cited ADR only in docs/adr/.
-- SA-3: The status is read from the ADR file that is found.
+- SA-3: The status is read from the ADR file that is found. Owner, 2027-01-02: an ADR found in a slice is judged by the status written in that file, even when its number is at or below legacyAdrsThrough. ADRs in docs/adr/ keep their current legacy handling.
 - SA-4: The TP check gets the same resolution as status.
 - SA-5: The change goes through the fix path, and the skill texts that say docs/adr/ are updated separately, later.
 - SA-6: It ships as hotfix 0.19.2 from main.
+- SA-7: Owner, 2027-01-02: when one line cites several ADRs, such as "ADR: ADR-011, ADR-012", both status and the TP check check every id on that line, each by the same slice-first rule.
