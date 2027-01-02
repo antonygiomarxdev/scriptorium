@@ -1,11 +1,11 @@
 # REQ-70: An ADR gets a clean reading too
 
-Status: Open
+Status: Accepted
 
 ## Summary
 `review-doc` refuses an ADR, so the decisions that are hardest to reverse are the only documents of the chain that no fresh reader compares with their parents and the code. The ask: the review takes ADRs.
 
-Last change: 2027-01-01, first draft
+Last change: 2027-01-01, accepted by the owner
 
 ## Who asked and when
 The owner, 2027-01-01, in a working session.
@@ -24,4 +24,4 @@ Read in version 0.19.1 (commit 2a39558):
 - How many ADRs were accepted with a gap that a reading would have found: unknown.
 
 ## Decision
-Open. To be decided with it: whether the reading of an ADR only informs, or whether a proposed ADR can become accepted only after a clean reading of that version.
+Accepted. A clean reading is required: `approve` takes an ADR and writes `Accepted` under its Status heading only after a clean reading of that version. ADRs already accepted stay as they are. It rests on FRD-18, which gets the examples.
